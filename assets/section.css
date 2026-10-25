@@ -174,3 +174,165 @@ h1{font-size:clamp(40px,4.2vw,66px)}
    WHAT-IT-IS line sits in the result strip (site-owned; engine untouched). */
 #result-what{grid-column:1/-1;font-size:14px;line-height:1.5;margin:0;max-width:62ch}
 .rw-tag{font:9px var(--mono);letter-spacing:.08em;color:var(--muted)}
+
+/* Stage 6 — THE INK BODY. One timing spec: UI <300ms ease-out; physical moves
+   (erase→draw, thunk, sheet rise, arrival) ≤600ms total; keyboard-initiated
+   actions instant (Kowalski). transform/opacity/stroke-weight for continuous
+   motion; the sheet-rise keyframes carry a one-shot box-shadow bloom on user
+   activation only (never per-frame). RM = final states; pointer layers are
+   fine-pointer + .js gated. */
+
+/* nib pressure: hover swells the stroke; the door swing inks in */
+@media(hover:hover){
+ .plan-link .walls{transition:stroke-width .15s ease-out}
+ .plan-link:hover .walls{stroke-width:2.5}
+ .plan-link:hover .swing{animation:swing-ink .18s ease-out forwards}
+ .station:before{content:"";position:absolute;inset:-3px;border:1px solid var(--ink);opacity:0;transition:opacity .15s ease-out;pointer-events:none}
+ .station:hover:before{opacity:1}
+ .switch:hover{box-shadow:inset 0 -2px 0 var(--ink)}
+}
+@keyframes swing-ink{from{stroke-dasharray:100;stroke-dashoffset:100}to{stroke-dasharray:100;stroke-dashoffset:0}}
+
+/* emboss press, spring release (180ms, overshoot on the way back) */
+.switch,#view-toggle,#motion,#rewire-selected,#reset-engine,.next-route{transition:transform .18s cubic-bezier(.25,1.5,.4,1)}
+.switch:active,#view-toggle:active,#motion:active,#rewire-selected:active,#reset-engine:active,.next-route:active{transform:translateY(1px)}
+
+/* two-beat sheet lift: the shadow blooms (edge lifting), then the sheet rises and settles */
+.js .room.active{animation:sheet-rise .33s cubic-bezier(.2,.9,.25,1)}
+@keyframes sheet-rise{0%{transform:translateY(8px) rotate(.3deg);box-shadow:0 26px 46px #24312f30,0 3px 0 #24312f20}55%{transform:translateY(-1.5px) rotate(0);box-shadow:0 18px 34px #24312f24,0 2px 0 #24312f18}100%{transform:none;box-shadow:0 18px 34px #24312f24,0 2px 0 #24312f18}}
+.js .rooms.kb .room.active{animation:none} /* Kowalski: keyboard-initiated is instant */
+
+/* the registration thunk: the world takes the patch's weight, transform-only */
+.js .world{transform-origin:50% 44%}
+.js .thunk .world{animation:thunk .32s cubic-bezier(.25,1.4,.35,1)}
+@keyframes thunk{0%{transform:translateY(0)}35%{transform:translateY(2px) scale(.998)}70%{transform:translateY(-.5px)}100%{transform:none}}
+
+/* materiality: paper tooth (3% static grain) + one warm lamp over the table */
+.drawing-set:after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.03;mix-blend-mode:multiply;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.structure:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 55% 42% at 50% 30%,rgba(247,235,205,.05),transparent 72%)}
+
+/* the instrument cursor: crosshair + mm ticks, 20px grid snap, magnetic door
+   capture at 24px. Fine pointers only; the system cursor is never hidden. */
+.cursor-rig{pointer-events:none;color:var(--ink)}
+.cursor-rig path{fill:none;stroke:currentColor;stroke-width:1;vector-effect:non-scaling-stroke}
+.cursor-rig .capture{fill:none;stroke:var(--signal);stroke-width:1;vector-effect:non-scaling-stroke;display:none}
+.cursor-rig.captured{color:var(--signal)}
+.cursor-rig.captured .capture{display:block}
+@media(pointer:fine){.js .plan{cursor:crosshair}}
+
+/* arrival: the sheet is finished as you arrive, then the machine powers on */
+.border-draw{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:none}
+.js .drawing-set.arriving{border-color:transparent}
+.js .drawing-set.arriving .border-draw{display:block}
+.border-draw rect{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1}
+.js .arriving .border-draw rect{animation:border-draw .6s ease-out forwards}
+@keyframes border-draw{to{stroke-dashoffset:0}}
+.js .arriving .sheet-floor .plane{transform-origin:left center;animation:plane-draw .25s .55s ease-out both}
+@keyframes plane-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.js .world.powering #wiring{opacity:0;transition:opacity .45s ease-out .3s}
+.js .world.powering .hub{opacity:0;transition:opacity .4s ease-out .18s}
+.js .world.powering .station{opacity:0;transition:opacity .35s ease-out}
+.js .world.powering .station:nth-of-type(2){transition-delay:.32s}
+.js .world.powering .station:nth-of-type(3){transition-delay:.38s}
+.js .world.powering .station:nth-of-type(4){transition-delay:.44s}
+.js .world.powering .station:nth-of-type(5){transition-delay:.5s}
+.js .world.powering .station:nth-of-type(6){transition-delay:.56s}
+
+@media (prefers-reduced-motion:reduce){
+ .js .thunk .world{animation:none}
+ .plan-link:hover .swing{animation:none}
+ .js .world.powering :is(#wiring,.hub,.station){transition:none;opacity:1}
+ .js .arriving .border-draw rect,.js .arriving .sheet-floor .plane{animation:none}
+}
+@media print{.drawing-set:after,.border-draw{display:none}}
+/* Stage 6 end */
+
+/* Stage 7 — CASE FILES + PUBLIC WORKS. Native details/summary: content is
+   complete no-JS, keyboard-native, SR-native, silent under reduced motion.
+   The drawer motion is a single 300ms ease-out on open (pointer-era chrome;
+   never information). The C-sheets live in the foundation — never a seventh
+   room: the plan, the route, and the engine registry stay six. */
+.room-dates{font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:9px 0 0}
+.case-file{margin-top:30px;border:1px solid var(--ink);background:var(--paper)}
+.case-file>summary{cursor:pointer;font:10px var(--mono);letter-spacing:.12em;padding:13px 16px;display:flex;justify-content:space-between;gap:14px;list-style:none}
+.case-file>summary::-webkit-details-marker{display:none}
+.case-file>summary .cf-hint{color:var(--muted);font-size:8px}
+.case-file>summary:hover{color:var(--signal)}
+.case-file[open]>summary{border-bottom:1px dashed var(--ink)}
+.dossier{padding:18px 20px 22px}
+.cf-stratum{border-top:1px solid var(--line);padding:6px 0}
+.cf-stratum:first-child{border-top:0}
+.cf-stratum>summary{cursor:pointer;font:9px var(--mono);letter-spacing:.14em;padding:8px 0;list-style:none}
+.cf-stratum>summary::-webkit-details-marker{display:none}
+.cf-stratum>summary:before{content:"+ ";color:var(--muted)}
+.cf-stratum[open]>summary:before{content:"– "}
+.cf-stratum ol,.cf-stratum ul{margin:6px 0 10px;padding-left:18px}
+.cf-stratum li{font-size:14px;line-height:1.6;margin-bottom:10px;max-width:64ch}
+.cf-stratum strong{font:9px var(--mono);letter-spacing:.08em;display:block;margin-bottom:3px}
+.cf-stratum em{font-style:normal;font:9px var(--mono);letter-spacing:.06em;color:var(--muted)}
+.case-file[open] .dossier,.c-sheet[open] .cs-body{animation:drawer-out .3s ease-out}
+@keyframes drawer-out{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.c-sheets{grid-column:1/-1;border-top:1px solid var(--ink);margin-top:26px;padding-top:16px;display:grid;gap:12px}
+.c-sheets>.eyebrow{margin:0 0 4px}
+.c-sheet{border:1px solid var(--ink);background:var(--paper)}
+.c-sheet>summary{cursor:pointer;font:10px var(--mono);letter-spacing:.1em;padding:13px 16px;list-style:none;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.c-sheet>summary::-webkit-details-marker{display:none}
+.c-sheet>summary:hover{color:var(--signal)}
+.cs-id{border:1px solid var(--ink);padding:2px 6px;font-size:8px}
+.cs-dates{margin-left:auto;font-size:8px;color:var(--muted)}
+.cs-body{padding:4px 18px 18px;max-width:70ch}
+.cs-body .is-line{font-size:15px;line-height:1.5;margin:6px 0 8px}
+.cs-body .my-part{font:10px/1.6 var(--mono);color:var(--muted)}
+.cs-proof{font-size:13px;line-height:1.6;border-left:2px solid var(--ink);padding-left:12px;margin:12px 0 8px}
+.cs-boundary{font:9px/1.6 var(--mono);color:var(--muted);margin:0}
+@media (prefers-reduced-motion:reduce){.case-file[open] .dossier,.c-sheet[open] .cs-body{animation:none}}
+@media print{.case-file .dossier,.cf-stratum :not(summary),.c-sheet .cs-body{display:block!important}}
+/* Stage 7 end */
+
+/* Stage 8 — GENERAL NOTES plate + labeled voids. Provenance as furniture:
+   every number measured / linked / labeled (the plate), and unfinished or
+   non-public figures drawn as dashed, labeled voids — noted, not erased.
+   Static text; no motion; prints. */
+.general-notes{grid-column:1/-1;border-top:1px solid var(--ink);margin-top:26px;padding-top:16px;max-width:70ch}
+.general-notes ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.general-notes li{font:10px/1.65 var(--mono);color:var(--ink);border-top:1px dashed var(--line);padding-top:8px}
+.general-notes li:first-child{border-top:0}
+.general-notes strong{letter-spacing:.1em;color:var(--muted);margin-right:8px}
+.void{border:1px dashed var(--ink);padding:13px 15px;margin-top:22px;max-width:320px}
+.void span{font:8px var(--mono);letter-spacing:.16em}
+.void p{font:10px/1.6 var(--mono);color:var(--muted);margin:6px 0 0}
+/* Stage 8 end */
+.task-label{font:9px var(--mono);letter-spacing:.14em;color:var(--muted);margin:20px 0 8px;border-top:1px dashed var(--line);padding-top:10px}
+.assay-drawing .task-label:first-child{border-top:0;margin-top:0;padding-top:0}
+
+/* Stage 9 — THE CAUSED ARC: each room demonstrates its own content once, on
+   the visitor's hand. Armed states are .js-only (no-JS shows the finished
+   drawing); RM and keyboard presses jump to final (Kowalski); every moment
+   reverses on a second press. The completion sheet mints at six visits. */
+.cause{font:9px var(--mono);letter-spacing:.12em;border:1px solid var(--ink);background:var(--paper);padding:8px 14px;min-height:44px;margin-top:16px;cursor:pointer;transition:transform .18s cubic-bezier(.25,1.5,.4,1)}
+.cause:active{transform:translateY(1px)}
+.cause[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.iter-pin,.pass{display:none}
+.js .room.armed .iter-pin,.js .room.armed .pass{display:block}
+.js #opensight.armed #topic-token{transform:translate(35px,56px);transition:transform .6s ease-out}
+.js #opensight.armed #budget-token{opacity:0;transition:opacity .3s ease-out .35s}
+.js #opensight.played #topic-token{transform:translate(35px,221px)}
+.js #opensight.played #budget-token{opacity:1}
+.js #vt .iter-pin{transition:transform .5s ease-out}
+.js #vt.played .iter-pin{transform:translateY(-124px)}
+.js #nomic.armed #embedding-points{opacity:.2;transform:translateY(24px);transition:transform .55s ease-out,opacity .55s ease-out}
+.js #nomic.played #embedding-points{transform:none;opacity:.55}
+.js #production .latency-before i{transform-origin:left;transition:transform .5s cubic-bezier(.2,.9,.25,1)}
+.js #production.played .latency-before i{transform:scaleX(.5556)} /* 500/900, the drawn scale */
+.js #wildfire .pass{transition:transform .6s ease-out}
+.js #wildfire.played .pass{transform:translateX(1100px)}
+.js #algae.armed .range-marker{left:0;width:100%;opacity:.3;transition:left .5s ease-out,width .5s ease-out,opacity .5s ease-out}
+.js #algae.played .range-marker{left:58%;width:11%;opacity:1}
+.room.instant :is(#topic-token,#budget-token,.iter-pin,#embedding-points,.latency-before i,.pass,.range-marker){transition:none!important}
+.completion{grid-column:1/-1;border:2px solid var(--ink);background:var(--paper);padding:18px 22px;margin-top:26px;max-width:540px}
+.completion .eyebrow{margin-bottom:8px}
+.comp-route{font:13px var(--mono);letter-spacing:.1em;margin:0 0 6px}
+.comp-meta{font:10px/1.7 var(--mono);color:var(--muted);margin:0}
+@media (prefers-reduced-motion:reduce){.js .room :is(#topic-token,#budget-token,.iter-pin,#embedding-points,.latency-before i,.pass,.range-marker){transition:none}}
+@media print{.completion{break-inside:avoid}}
+/* Stage 9 end */

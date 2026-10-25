@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-10-24 · Plan Table stages 6–9
+
+- Add the ink body's hover/press feedback, patch registration thunk, instrument cursor, grain/lamp treatment, capability-gated room-reorder view transitions, and skippable one-time arrival. Only the arrival-completion flag uses localStorage.
+- Add OpenSight's native-disclosure case file and Top 3 recognition wording, plus two unrouted public-works sheets in the foundation.
+- Add a GENERAL NOTES provenance plate and three labeled evidence voids. Keep algae's satellite bloom-detection and toxin-prediction tasks and metrics separate.
+- Add six reversible drawing demonstrations, instant under keyboard/reduced motion, and a completion sheet with a shareable visited-sequence URL. Replay is labeled as a visit record, not a change to machine-route state.
+- Apply approved production past-tense copy and the dual-task algae introduction. Pin the engine copy delta explicitly rather than claiming whole-file byte identity.
+- Supersede the earlier all-four-riders deferral: view transitions, arrival, and visited-URL replay are adopted. Only the designed print artifact remains deferred.
+- Keep the release feature-branch-preview only. No merge or production change. Rendered browser, Safari, phone, and screen-reader QA remain pending.
+
+The corrected 13-file freeze passed 68 static, 57 plan, five web, six route, and seven initialization checks. Root Node suites, six WHAT checks, independent initialization/replay checks, runtime integrity, motif sweeps, syntax, IDs/fragments, and all five localhost HTTP bodies pass. Release preflight caught and resolved arrival-gated initialization and desktop replay-order defects before porting; regression checks cover both.
+
 ## 2026-10-23 · Plan Table stage 5, the web machine
 
 - Remove the rejected section motif everywhere, including the foundation stamp and dead styles. The eyebrow now reads `SELECTED WORK`; normalized DOM-text sweeps catch split-markup variants, with one documented content-preservation allowance for the old eyebrow.

@@ -2,6 +2,7 @@
   'use strict';
   // Stage 1 is content/layout only. The joint scroll design will get its own release stage.
   const engine=document.querySelector('#engine');
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const container=document.querySelector('.rooms');
   const rooms=[...container.querySelectorAll('.room')];
   const known=rooms.map(room=>room.id),byKey=new Map(rooms.map(room=>[room.id,room]));
@@ -14,17 +15,19 @@
     if(signature===routeSignature)return;
     routeSignature=signature;
     const focused=document.activeElement,restore=focused?.closest?.('.room');
-    order.forEach((key,index)=>{
+    const applyOrder=()=>{order.forEach((key,index)=>{
       const room=byKey.get(key),at=container.children[index];
       if(at!==room)container.insertBefore(room,at||null);
-    });
+    });};
+    // Stage 6: rooms re-sort physically — move, not cut (feature-detected; RM instant).
+    if(!reducedMotion.matches&&document.startViewTransition)document.startViewTransition(applyOrder);else applyOrder();
     if(restore&&focused.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
   }
   // Stage 5: the machine carries content. The selected station's approved
   // WHAT-IT-IS line (copy-deck §10, verbatim) surfaces in the result strip;
   // the engine's sr-only #result-text updates on the same selection, so the
   // visible line and the SR text stay in sync. Site-owned; engine untouched.
-  const whats={opensight:'A voice-first assistant for blind and low-vision users: speak a request, it acts on the live web and speaks the result back.',vt:'An applied NLP research system we built from zero — the first working version became the baseline for everything after.',nomic:'The infrastructure underneath embedding-visualization: the ETL pipelines and visualization systems that let people explore embedding data.',production:'A live production ML system that surfaces time-sensitive course announcements.',wildfire:'A deep-learning model for predicting wildfire spread, trained on 100K+ NASA VIIRS/MODIS datapoints and deployed on Kubernetes/Helm.',algae:'Research toward detecting harmful algal blooms, using EPA-measured microcystin concentrations as ground truth rather than a proxy.'};
+  const whats={opensight:'A voice-first assistant for blind and low-vision users: speak a request, it acts on the live web and speaks the result back.',vt:'An applied NLP research system we built from zero — the first working version became the baseline for everything after.',nomic:'The infrastructure underneath embedding-visualization: the ETL pipelines and visualization systems that let people explore embedding data.',production:'A production ML system that surfaces time-sensitive course announcements.',wildfire:'A deep-learning model for predicting wildfire spread, trained on 100K+ NASA VIIRS/MODIS datapoints and deployed on Kubernetes/Helm.',algae:'Research toward detecting harmful algal blooms in satellite imagery, and predicting toxin levels with EPA-measured microcystin concentrations as ground truth.'};
   function readSelection(){
     const link=document.querySelector('#result-link'),key=link.getAttribute('href').slice(1);
     link.textContent=(names[key]||'Selected work')+' ↓';
@@ -145,6 +148,15 @@ function checkStamp(){
     stampRoute.textContent=[...visited].map(k=>CODES[k]).join('·');
     stamp.hidden=false;
   }
+  // Stage 9: the visit mints an artifact — a completion sheet with a replayable URL.
+  const comp=document.querySelector('#completion');
+  if(comp&&comp.hidden&&visited.size===known.length){
+    const codes=[...visited].map(k=>CODES[k]).join('.');
+    comp.querySelector('#comp-route').textContent=codes.split('.').join('·');
+    comp.querySelector('#comp-link').href=location.origin+location.pathname+'?visited='+codes+'#about';
+    comp.querySelector('#comp-date').textContent=replayedVisit?'shared route — replayed visit':new Date().toISOString().slice(0,10);
+    comp.hidden=false;
+  }
 }
 const roomParent=plan.querySelector('#plan-rooms');
 const figures=new Map([...roomParent.querySelectorAll('.plan-room')].map(g=>[g.id.slice(5),g]));
@@ -156,10 +168,10 @@ const buttons=new Map();
 rooms.forEach(r=>{
   const b=document.createElement('button');
   b.type='button';b.className='next-route';
-  b.addEventListener('click',()=>{
+  b.addEventListener('click',e=>{
     const t=b.dataset.target;
     if(t==='about'){deactivate();location.hash='about';}
-    else activate(t);
+    else activate(t,true,e.detail===0);
   });
   r.append(b);buttons.set(r.id,b);
 });
@@ -171,15 +183,31 @@ function replot(){
     if(g){g.classList.toggle('unfiled',!route.includes(k));roomParent.append(g);} // figure DOM order = route order = SR order
   });
   const pts=waypoints(route),d=pathFrom(pts);
-  if(lastD&&d!==lastD){
+  const changed=lastD&&d!==lastD;
+  if(changed){
     const span=changedSpan(waypoints(lastOrder.filter(k=>route.includes(k))),pts);
-    if(span&&!reduced.matches){
-      flash.setAttribute('d',pathFrom(span));
-      flash.classList.remove('run');void flash.getBoundingClientRect();flash.classList.add('run');
-      if(miniFlash){miniFlash.setAttribute('d',pathFrom(span));miniFlash.classList.remove('run');void miniFlash.getBoundingClientRect();miniFlash.classList.add('run');}
-    }
+    // The key-plan keeps its stage-3 oxide flash; the plan itself now moves.
+    if(span&&!reduced.matches&&miniFlash){miniFlash.setAttribute('d',pathFrom(span));miniFlash.classList.remove('run');void miniFlash.getBoundingClientRect();miniFlash.classList.add('run');}
   }
-  circ.setAttribute('d',d);if(mini)mini.setAttribute('d',d);
+  // Stage 6: erase, then draw — replots move, they don't cut (RM/narrow: instant).
+  if(changed&&!reduced.matches&&wide.matches){
+    const len=circ.getTotalLength();
+    circ.style.transition='none';circ.style.strokeDasharray=String(len);circ.style.strokeDashoffset='0';
+    void circ.getBoundingClientRect();
+    circ.style.transition='stroke-dashoffset .25s ease-in';circ.style.strokeDashoffset=String(len);
+    circ.addEventListener('transitionend',function erase(){
+      circ.removeEventListener('transitionend',erase);
+      circ.style.transition='none';circ.setAttribute('d',d);
+      const nl=circ.getTotalLength();circ.style.strokeDasharray=String(nl);circ.style.strokeDashoffset=String(nl);
+      void circ.getBoundingClientRect();
+      circ.style.transition='stroke-dashoffset .35s ease-out';circ.style.strokeDashoffset='0';
+      circ.addEventListener('transitionend',function drawn(){
+        circ.removeEventListener('transitionend',drawn);
+        circ.style.transition='';circ.style.strokeDasharray='';circ.style.strokeDashoffset='';
+      });
+    });
+  }else circ.setAttribute('d',d);
+  if(mini)mini.setAttribute('d',d);
   lastD=d;lastOrder=order;
   order.forEach((k,i)=>{
     const nxt=order[i+1],b=buttons.get(k);
@@ -189,8 +217,9 @@ function replot(){
     if(a){const n=a.querySelector('.mnum');if(n)n.textContent=String(i+1).padStart(2,'0');a.classList.toggle('ghost',!route.includes(k));}
   });
 }
-function activate(key,user=true){
+function activate(key,user=true,kb=false){
   active=key;
+  container.classList.toggle('kb',!!kb||!user); // Kowalski: keyboard-initiated and programmatic activations are instant
   rooms.forEach(r=>r.classList.toggle('active',r.id===key));
   plan.classList.add('reading');
   figures.forEach((g,k)=>g.classList.toggle('current',k===key));
@@ -228,7 +257,7 @@ document.querySelectorAll('.plan a.plan-link,.mini-map a').forEach(a=>{
     const key=a.getAttribute('href').slice(1);
     if(!byKey.has(key)||!wide.matches)return; // contact link and mobile stay native
     e.preventDefault();
-    if(active===key)deactivate();else activate(key);
+    if(active===key)deactivate();else activate(key,true,e.detail===0);
   });
 });
 addEventListener('keydown',e=>{
@@ -260,8 +289,95 @@ miniRooms.forEach((a,k)=>{
   a.onmouseenter=a.onfocus=on;a.onmouseleave=a.onblur=off;
 });
 wide.addEventListener('change',()=>{if(wide.matches){if(!active&&lastOrder.length)activate(lastOrder[0],false);}else deactivate();});
+// A shared ?visited= replay is authoritative for the visit set: parse it
+// BEFORE any bootstrap visit so the minted route equals the shared order.
+const replaySeq=(()=>{
+  const seq=(new URLSearchParams(location.search).get('visited')||'').split('.').map(c=>known[['OS','VT','NM','ML','WF','AB'].indexOf(c)]).filter(Boolean);
+  return seq.length===known.length&&new Set(seq).size===known.length?seq:null;
+})();
 replot();
 // Flagship evidence with zero prior interaction: the lead room's sheet
-// starts lifted on the wide plan. No focus or scroll is taken.
-if(wide.matches&&lastOrder.length)activate(lastOrder[0],false);
+// starts lifted on the wide plan — unless a replay owns the visit set.
+// No focus or scroll is taken.
+if(wide.matches&&lastOrder.length&&!replaySeq)activate(lastOrder[0],false);
+/* Stage 6: the registration thunk — the world takes the patch's weight. */
+new MutationObserver(()=>{
+  if(reduced.matches)return;
+  engine.classList.remove('thunk');void engine.getBoundingClientRect();engine.classList.add('thunk');
+  engine.addEventListener('animationend',()=>engine.classList.remove('thunk'),{once:true});
+}).observe(engine,{attributes:true,attributeFilter:['data-last-patch']});
+/* Stage 6: the instrument cursor — crosshair + mm ticks over the plan, 20px
+   grid snap, magnetic capture onto door nodes inside 24px. Fine-pointer only;
+   the system cursor stays (crosshair) — nothing is hidden, nothing replaced. */
+if(matchMedia('(pointer:fine)').matches){
+  const svg=plan.querySelector('.plan-drawing'),NS='http://www.w3.org/2000/svg';
+  const rig=document.createElementNS(NS,'g');
+  rig.setAttribute('class','cursor-rig');rig.setAttribute('visibility','hidden');
+  rig.innerHTML='<path d="M-14 0H-3M3 0H14M0 -14V-3M0 3V14"/><path d="M-7 -2V2M7 -2V2M-2 -7H2M-2 7H2"/><rect class="capture" x="-5" y="-5" width="10" height="10"/>';
+  svg.append(rig);
+  const doors=Object.values(DOORS);
+  let raf=0,px=0,py=0;
+  const place=()=>{
+    raf=0;
+    let x=Math.round(px/20)*20,y=Math.round(py/20)*20,cap=false;
+    for(const dr of doors)if(Math.hypot(px-dr[0],py-dr[1])<24){x=dr[0];y=dr[1];cap=true;break;}
+    rig.setAttribute('transform',`translate(${x} ${y})`);
+    rig.setAttribute('visibility','visible');
+    rig.classList.toggle('captured',cap);
+  };
+  svg.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch')return;
+    const r=svg.getBoundingClientRect();
+    px=(e.clientX-r.left)*1200/r.width;py=(e.clientY-r.top)*760/r.height;
+    if(!raf)raf=requestAnimationFrame(place);
+  });
+  svg.addEventListener('pointerleave',()=>{rig.setAttribute('visibility','hidden');});
+}
+/* Stage 9: the caused arc — six demonstrations, visitor-triggered, reversible.
+   Armed = the pre-demonstration state (JS-only; no-JS keeps the finished
+   drawing). RM and keyboard presses jump to final via .instant. */
+rooms.forEach(r=>r.classList.add('armed'));
+document.querySelectorAll('.cause').forEach(b=>b.addEventListener('click',e=>{
+  const room=b.closest('.room'),on=b.getAttribute('aria-pressed')!=='true';
+  b.setAttribute('aria-pressed',String(on));
+  room.classList.toggle('played',on);
+  room.classList.toggle('instant',reduced.matches||e.detail===0);
+}));
+/* Stage 9: the visit mints an artifact. A shared link (?visited=OS.VT.…)
+   replays a completed visit's reading order; the replayed sheet says so. */
+const replayedVisit=(()=>{
+  const seq=replaySeq; // parsed before the bootstrap lift — the set is pristine
+  if(!seq)return false;
+  seq.forEach(k=>visited.add(k));
+  seq.forEach((k,i)=>{const room=byKey.get(k);if(container.children[i]!==room)container.insertBefore(room,container.children[i]||null);});
+  paintMini(null);
+  return true;
+})();
+if(replayedVisit)checkStamp();
+})();
+
+/* Stage 6: the arrival — once, skippable, ≤1.4s, and it teaches the grammar by
+   drawing it in order: the sheet's border (600ms), the cutting plane, then the
+   machine powers on. Return visits, reduced motion, and no-JS see the finished
+   sheet instantly. Content is never gated: everything is in the DOM and the SR
+   tree from first paint; the ritual is additive. */
+(() => {
+'use strict';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let seen=false;try{seen=localStorage.getItem('as6-arrived')==='1';}catch(e){}
+if(reduced.matches||seen)return;
+const set=document.querySelector('.drawing-set'),world=document.querySelector('#engine');
+if(!set||!world)return;
+set.classList.add('arriving');world.classList.add('powering');
+let finished=false;
+const finish=()=>{
+  if(finished)return;finished=true;
+  set.classList.remove('arriving');world.classList.remove('powering'); // border restores beneath the completed draw; the machine inks in via its transitions
+  try{localStorage.setItem('as6-arrived','1');}catch(e){}
+};
+const rect=set.querySelector('.border-draw rect');
+if(rect)rect.addEventListener('animationend',finish);
+addEventListener('pointerdown',finish,{once:true,capture:true}); // skippable
+addEventListener('keydown',finish,{once:true,capture:true});
+
 })();

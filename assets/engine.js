@@ -8,7 +8,7 @@
   const projects={
     opensight:{id:'AS—101',text:'OpenSight: I owned multi-agent orchestration and planning for a voice-first assistant for blind and low-vision users. The public demo carries research context into shopping with a budget.',href:'#opensight'},
     nomic:{id:'AS—102',text:'At Nomic AI, I built embedding-visualization infrastructure and ETL used by 250K+ monthly users.',href:'#nomic'},
-    production:{id:'AS—103',text:'At a stealth EdTech startup, I work on production ML for time-sensitive course announcements. Workflow latency went from 900 ms to 500 ms. Company and implementation details remain private.',href:'#production'},
+    production:{id:'AS—103',text:'At a stealth EdTech startup, I worked on production ML for time-sensitive course announcements. Workflow latency went from 900 ms to 500 ms. Company and implementation details remain private.',href:'#production'},
     vt:{id:'AS—104',text:'At Virginia Tech’s NLP Research Lab, I led a ten-person team. Later iterations improved MAP by 40%+ relative to our own first working version, not an external benchmark.',href:'#vt'},
     wildfire:{id:'AS—105',text:'Wildfire spread prediction: deep-learning work with 100K+ NASA VIIRS/MODIS data points, plus Kubernetes and Helm infrastructure. Input scope, not a claim of model quality.',href:'#wildfire'},
     algae:{id:'AS—106',text:'Ongoing algal-bloom research uses EPA-measured microcystin ground truth and cross-validation designed to prevent leakage. Current ROC-AUC is 0.58–0.69: modest results, not operational readiness.',href:'#algae'}

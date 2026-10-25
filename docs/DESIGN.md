@@ -18,7 +18,7 @@ Drawing-set chrome is honest about these views and the visitor's reading route. 
 
 This stage is feature-branch/PR preview only. It has not replaced the current production website. Options A–D and D-plus remain private research artifacts, not shipped interfaces.
 
-**Four riders remain deferred:** shareable route URLs, view transitions, a designed print artifact, and a cover ritual. Existing print rules are a fallback, not the deferred print artifact.
+Stages 6–9 adopt view transitions, a one-time arrival ritual, and shareable visited URLs with a completion sheet, superseding the earlier four-riders deferral. **Only the designed print artifact remains deferred.** Existing print rules are a fallback, not that artifact.
 
 ### Stage 4: air, clarity, and underlay
 
@@ -32,17 +32,27 @@ The sheet underlay uses a static grid, construction datums, ruler ticks, and reg
 
 ### Stage 5: site-owned rendering, frozen logic
 
-The rejected section motif is removed everywhere it rendered, not merely moved into navigation. Its foundation stamp and dead styles are gone. Runtime sweeps include normalized DOM text to catch split-element letter/arrow variants. The v3-copy preservation check has one documented `allowed_drops` entry for the old eyebrow string; the rest of the approved content remains preserved.
+The rejected section motif is removed everywhere it rendered, not merely moved into navigation. Its foundation stamp and dead styles are gone. Runtime sweeps include normalized DOM text to catch split-element letter/arrow variants. The copy-preservation check records explicit `allowed_drops` for retired copy: the old eyebrow and subsequent approved production-tense, recognition, and dual-task algae revisions.
 
 The owner-approved web renderer is adopted from the private `engine-web-1` prototype. All priority modes now use straight point-to-point drafting wires rather than curves or orthogonal doglegs. Six hub-to-station spokes and a ring connecting stations in angular order draw at 1px and 35% ink beneath the full-weight reading route. That mesh follows station movement through the existing frame loop; no new clock or listener is introduced.
 
 **The whole engine file is no longer byte-identical to v3.** The new invariant is function-level: logic is byte-identical and test-pinned; rendering is site-owned. The parity harness pins these twelve logic functions: `renderRoute`, `showProject`, `setTargets`, `choose`, `patchRoute`, `findGap`, `previewDrop`, `positionNodes`, `frame`, `start`, `resize`, and `updateMotion`.
 
-Only `wireFor`, `wirePoint`, and `draw` change. `test-web.cjs` verifies that stripping those three functions leaves the canonical engine unchanged, that wire sampling still meets the gap/insertion contract, and that the listener inventory and `preventDefault` count remain unchanged. There are zero new listeners. This is a logic/render boundary, not a claim of measured browser performance.
+Only `wireFor`, `wirePoint`, and `draw` change, apart from the documented owner-approved production-copy delta, “I work” → “I worked.” `test-web.cjs` verifies that stripping those three functions leaves the canonical engine unchanged modulo `COPY_DELTAS`, that wire sampling still meets the gap/insertion contract, and that the engine listener inventory and `preventDefault` count remain unchanged. There are zero new engine listeners. This is a logic/render boundary, not a claim of measured browser performance.
 
 The selected station's owner-approved WHAT line appears in `#result-what`, verbatim from copy-deck §10 and the full introductions below. The existing `#result-link` observer updates the visible strip, and the engine's screen-reader text follows the same selected project. The status region still announces the responsibility sentence, not a new verbatim WHAT announcement. Synchronization is authored by construction; real assistive-technology output remains untested.
 
 OpenSight's default WHAT line is authored into static HTML rather than generated only by JavaScript. The no-JavaScript page has real default content, and the linear print document retains the same approved introduction. The prototype remains private historical material; its approved rendering is now part of the site's runtime.
+
+### Stages 6–9: response, depth, provenance, and caused moments
+
+The ink body adds hover ink, press feedback, a patch-triggered registration thunk, a fine-pointer instrument cursor, static grain/lamp treatment, and capability-gated room-reorder view transitions. The first-visit arrival is skippable and never gates content. Only its completion flag uses localStorage; reduced motion and return visits bypass the ritual.
+
+OpenSight's native-disclosure case file contains construction notes, decision records, and an annex. Its recognition line is “Top 3 Winner · 2026 GDG on Campus NA Solution Challenge”; Round 1 context stays in the annex. Two public-works disclosures, C-101 and C-102, remain in the foundation and outside the six-room engine.
+
+The GENERAL NOTES plate classifies figures as measured, public record/on file, or labeled scope. Three dashed voids state where evidence is pending or unavailable. Algae keeps satellite bloom detection and EPA-microcystin toxin prediction separately labeled, with their own metrics and limits.
+
+Each room adds one reversible drawing demonstration, triggered by its button rather than scrolling. Keyboard and reduced-motion activation jump to the final state; no-JavaScript drawings remain complete. Six visits mint a completion sheet with the actual first-visit sequence and a date generated in the visitor's browser. Its `?visited=` link replays the reading-column sequence and visit marks, not the engine's own route state. A replay is labeled as shared and carries no invented visit date; the URL contains room codes, not a timestamp.
 
 ## How it was built
 
@@ -81,7 +91,7 @@ The states describe the open-page visit, not a stored reading history:
 
 Hover and focus cross-highlight the corresponding real plan figure and register its route number and name in the corner. Every mark remains a named fragment link, progressively enhanced to sheet activation on wide screens. The correspondence link is a stamp-chip with a transform-only registration effect and pre-rendered shadow states.
 
-When all six rooms have been visited, the corner reveals its **ROUTE AS VISITED** certificate once. Codes come from the visited Set's insertion order, so they retain actual first-visit order rather than masquerading as the current route. Sheet activation counts immediately, including OpenSight when presented already lifted. Column visits latch through the observer. The record is page-local and forgotten on reload; later route patches do not rewrite the certificate.
+When all six rooms have been visited, the corner reveals its **ROUTE AS VISITED** certificate once. Codes come from the visited Set's insertion order, so they retain actual first-visit order rather than masquerading as the current route. Sheet activation counts immediately, including OpenSight when presented already lifted. Column visits latch through the observer. The record is page-local unless explicitly replayed from a shared visited URL; later route patches do not rewrite the certificate.
 
 A shared IntersectionObserver tracks article ratios, latches visits at half visibility, and selects the highest-ratio room in the column. The discrete current flag carries position, including under reduced motion. No bead implies an exact between-room location, and no scroll, wheel, or touch listeners are added.
 
@@ -98,9 +108,9 @@ These full introductions and plan tags are approved site copy, quoted verbatim f
 | OpenSight | “A voice-first assistant for blind and low-vision users: speak a request, it acts on the live web and speaks the result back.” | VOICE WEB TASKS |
 | VT NLP Lab | “An applied NLP research system we built from zero — the first working version became the baseline for everything after.” | APPLIED RESEARCH |
 | Nomic AI | “The infrastructure underneath embedding-visualization: the ETL pipelines and visualization systems that let people explore embedding data.” | EMBEDDING INFRASTRUCTURE |
-| Production ML | “A live production ML system that surfaces time-sensitive course announcements.” | COURSE ANNOUNCEMENTS |
+| Production ML | “A production ML system that surfaces time-sensitive course announcements.” | COURSE ANNOUNCEMENTS |
 | Wildfire | “A deep-learning model for predicting wildfire spread, trained on 100K+ NASA VIIRS/MODIS datapoints and deployed on Kubernetes/Helm.” | SPREAD PREDICTION |
-| Algal-bloom research | “Research toward detecting harmful algal blooms, using EPA-measured microcystin concentrations as ground truth rather than a proxy.” | BLOOM DETECTION |
+| Algal-bloom research | “Research toward detecting harmful algal blooms in satellite imagery, and predicting toxin levels with EPA-measured microcystin concentrations as ground truth.” | BLOOM DETECTION |
 
 ### Evidence and its limits
 
@@ -120,13 +130,13 @@ Each plan figure adapts that room's existing evidence: OpenSight's research/shop
 Motion should explain a change or clarify the reading path, not gate access to content.
 
 - The engine's movement shows a change of priority or route.
-- Project evidence drawings retain their complete static states. Only the decorative ground follows document scroll progress through a capability-gated CSS timeline; the key-plan bead is gone.
-- A sheet rises for 250ms using only a transform, with a pre-rendered shadow rather than an animated shadow.
+- No-JavaScript project drawings retain their complete states; JavaScript adds reversible, visitor-triggered demonstrations. Only the decorative ground follows document scroll progress through a capability-gated CSS timeline; the key-plan bead is gone.
+- A mouse-activated sheet uses a two-beat, 330ms lift with a one-shot shadow bloom. Keyboard activation is instant. Shadow transitions remain forbidden; the bloom is an explicit keyframe exception.
 - Circulation re-plotting flashes only changed segments in oxide. The title-block mini-map mirrors the same coordinates and route.
 - Matched-pair drawing morphs play for 600ms at the entered room's door. They transform a reading instrument, not project data or dependencies. OpenSight has no entry morph.
 - Native scrolling remains intact, with no wheel or touch interception.
 - Decorative engine animation is suspended when its region is offscreen or the document is hidden.
-- Reduced motion removes the sheet rise and oxide flash, keeps the underlay static, and skips door morphs to their final state. The current-room flag remains available. The pause control stops decorative engine movement without removing project records or route controls.
+- Reduced motion removes the sheet rise, arrival ritual, and oxide flash, keeps the underlay static, and skips door morphs and drawing demonstrations to their final state. The current-room flag remains available. The pause control stops decorative engine movement without removing project records or route controls.
 - The no-JavaScript page retains the authored project records and real links even when generated decoration is absent.
 
 Responsive layout and a compact, non-panned OpenSight drawing are authored in CSS. Their presence is not proof of containment, touch behavior, or smoothness on a physical phone.
@@ -148,7 +158,9 @@ The route is a reading aid. Its wires do not assert dependencies, partnerships, 
 
 ## Validation boundary
 
-The corrected stage 5 source passed 55 static checks, 36 plan checks, five engine-parity/wire-contract checks, and six route-projection checks. Root runtime passes the plan, web, and route suites plus six isolated WHAT-selection checks. Independent root sweeps strip tags/whitespace and check tag-split motif patterns; positive fixtures verify the sweep catches the former failure. Listener inventory matches the canonical engine exactly, with 15 registrations and three `preventDefault` occurrences. Runtime parity, syntax, approved copy, IDs/fragments, and all five localhost HTTP body checks pass.
+The corrected stage 9 freeze passed all 13 manifest entries, 68 static checks, 57 plan checks, five engine-parity/wire-contract checks, six route checks, and seven whole-shell initialization checks. Root passes those four Node suites plus six isolated WHAT-selection checks. Independent mocks verify fresh/return/reduced-motion initialization, non-default desktop and narrow replay order, the certificate/completion sequence, honest replay labeling, and duplicate-code rejection. The arrival path no longer gates caused controls, and replay owns its visit sequence before the desktop bootstrap lift.
+
+Independent root motif sweeps normalize tags/whitespace and test split-markup forms, with 18 positive fixtures. Engine listener inventory remains canonical: 15 registrations and three `preventDefault` occurrences. Five-file runtime parity, syntax, approved copy, 65 unique IDs/29 fragments, and five exact-body HTTP 200 checks pass. These are source and mocked-execution checks, not rendered QA.
 
 **Rendered browser QA is still pending.** Abhi previews manually; owner approval does not stand in for a browser QA pass. Figure legibility, sheet-lift feel, door-morph staging, native drag and keyboard insertion, focus visibility and retention, status announcements, drawing descriptions, computed contrast, reduced-motion changes, and frame timing remain unverified. Safari, physical phones, and real screen readers are untested.
 
