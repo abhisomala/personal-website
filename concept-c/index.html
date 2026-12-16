@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Abhijit Somala builds useful machine learning systems, from voice agents to production infrastructure.">
+  <meta name="theme-color" content="#234be8">
+  <title>Abhijit Somala — Built to be useful</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23234be8'/%3E%3Cpath d='M10 29 20 9l10 20M14 22h12' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icon-library" aria-hidden="true"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="eye" viewBox="0 0 48 48"><path d="M4 24S12 10 24 10s20 14 20 14-8 14-20 14S4 24 4 24Z"/><circle cx="24" cy="24" r="6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="restart" viewBox="0 0 24 24"><path d="M4 5v5h5M4.4 10A8 8 0 1 1 4 15"/></symbol>
+  </defs></svg>
+
+  <a href="#work" class="skip-link">Skip to the work</a>
+  <header class="site-header wrap">
+    <a class="identity" href="#top" aria-label="Abhijit Somala, back to top">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 31 19 7h5l11 24h-7l-7-16-9 16Z"/><path d="m16 25 4-6h6l3 6Z"/></svg>
+      <span>Abhijit Somala<span class="identity-role">Engineer &amp; builder</span></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#work">Work</a>
+      <a href="#about">About</a>
+      <a class="nav-contact" href="mailto:somala.abhi@gmail.com">Let’s talk<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="introduction wrap" aria-labelledby="intro-title">
+      <h1 id="intro-title">I turn models into<br class="desktop-break"> things people use.</h1>
+      <div class="intro-side">
+        <p>I’m Abhijit. I build ML systems that move from research to the real world.</p>
+        <a href="#work" class="text-link">See what I’m building<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+
+    <section class="flagship wrap" id="work" aria-labelledby="opensight-title">
+      <div class="product-stage">
+        <div class="product-story">
+          <h2 id="opensight-title"><svg class="product-mark" aria-hidden="true"><use href="#eye"/></svg>OpenSight</h2>
+          <p class="product-premise">Don’t just read<br>the web. Act on it.</p>
+          <p class="product-description">A task-executing voice assistant for blind and low-vision users. Built to turn a spoken request into action.</p>
+          <a class="product-link" href="https://github.com/abhisomala/OpenSight_GDGChallenge_2026" target="_blank" rel="noopener noreferrer">Explore the project<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+
+        <div class="walkthrough" data-step="0">
+          <div class="walkthrough-caption"><span>From voice to action</span><span>Illustrative walkthrough</span></div>
+          <div class="step-controls" aria-label="Walkthrough steps" hidden>
+            <button type="button" data-index="0" aria-pressed="true"><span>1</span> Speak</button>
+            <button type="button" data-index="1" aria-pressed="false"><span>2</span> Understand</button>
+            <button type="button" data-index="2" aria-pressed="false"><span>3</span> Execute</button>
+          </div>
+          <div class="demo-surface">
+            <div class="demo-top"><span class="demo-brand"><svg aria-hidden="true"><use href="#eye"/></svg>OpenSight</span><span class="demo-status">Voice request</span></div>
+            <div class="demo-content">
+              <div class="demo-visual" id="voice-visual" aria-hidden="true">
+                <svg class="wave" viewBox="0 0 360 110" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M20 52v6m10-14v22m10-30v38m10-21v4m10-24v42m10-49v56m10-67v78m10-60v42m10-30v18m10-42v66m10-77v88m10-62v36m10-53v70m10-91v112m10-74v36m10-27v18m10-40v62m10-75v88m10-56v24m10-44v64m10-79v94m10-60v26m10-39v52m10-62v72m10-48v24m10-15v6m10-27v48m10-59v70m10-45v20m10-32v44m10-28v12m10-6v1m10-12v22" transform="translate(0 -1)"/></svg>
+              </div>
+              <div class="demo-visual" id="plan-visual" aria-hidden="true" hidden>
+                <div class="plan-node">Navigate</div><div class="plan-connector"></div><div class="plan-node">Find</div><div class="plan-connector"></div><div class="plan-node">Act</div>
+              </div>
+              <div class="demo-visual" id="result-visual" aria-hidden="true" hidden><div class="result-check"><svg><use href="#check"/></svg></div></div>
+              <div class="demo-text" aria-live="polite" aria-atomic="true">
+                <p id="demo-announcement" class="sr-only">Step 1 of 3. Voice request.</p>
+                <p class="demo-title">“Find the application form.”</p>
+                <p class="demo-detail">Start with a request, in your own words.</p>
+              </div>
+            </div>
+            <div class="demo-bottom" hidden><span class="step-counter">Step <span id="step-number">1</span> of 3</span><button id="next-step" type="button" aria-label="Next walkthrough step"><span id="next-label">Next</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button></div>
+          </div>
+          <p class="demo-disclosure">A concept illustration, not the actual interface or a live agent.</p>
+        </div>
+      </div>
+      <div class="project-footnote"><p><svg class="recognition-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/></svg><strong>Top 10 of 2,500+ teams</strong><span>GDG Solution Challenge 2026, North America</span></p><span class="work-type">Voice agents / Accessibility</span></div>
+    </section>
+
+    <section class="building wrap section-space" aria-labelledby="building-title">
+      <div class="section-heading"><h2 id="building-title">Good systems.<br>Real-world stakes.</h2><p>From early ideas to production infrastructure,<br class="desktop-break"> I like working where the work matters.</p></div>
+      <div class="experience-list">
+        <article class="experience"><div class="company-name"><span class="company-symbol focara-symbol" aria-hidden="true">f</span><div><h3>Focara</h3><p>ML Engineer</p></div></div><div class="experience-description"><p>Helping students catch what matters, before the deadline.</p><span>Canvas webhooks and LLM classification. Inference latency reduced from 900 ms to 500 ms.</span></div><span class="experience-date">2026 — present</span></article>
+        <article class="experience"><div class="company-name"><span class="company-symbol vt-symbol" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M5 7v6c0 10 18 10 18 0V7M14 7v15M8 7h12"/></svg></span><div><h3>Virginia Tech NLP Lab</h3><p>Applied ML Lead</p></div></div><div class="experience-description"><p>Leading applied ML, from an open problem to a working system.</p><span>Led a 10-person team. Research work reports a 40%+ MAP gain, serving 45k users.</span></div><span class="experience-date">2025 — present</span></article>
+        <article class="experience"><div class="company-name"><span class="company-symbol nomic-symbol" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M5 22V6l18 16V6M5 14h18"/></svg></span><div><h3>Nomic AI</h3><p>AI Data Engineering Intern</p></div></div><div class="experience-description"><p>Making complex data easier to see and work with.</p><span>Built embedding visualization and ETL infrastructure for 250k+ monthly users.</span></div><span class="experience-date">Summer 2024</span></article>
+      </div>
+    </section>
+
+    <section class="more-work wrap section-space" aria-labelledby="more-work-title">
+      <div class="section-heading"><h2 id="more-work-title">Other problems<br>I’m working on.</h2><p>Prediction, detection, and the space<br class="desktop-break"> between a model and a useful answer.</p></div>
+      <div class="research-grid">
+        <article class="research-project wildfire">
+          <div class="research-art" aria-hidden="true"><svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M-30 230C80 300 90 80 210 130S330 330 440 170 570 0 640 80"/><path d="M-30 210C80 280 90 60 210 110S330 310 440 150 570-20 640 60"/><path d="M-30 190C80 260 90 40 210 90S330 290 440 130 570-40 640 40"/><path d="M-30 170C80 240 90 20 210 70S330 270 440 110 570-60 640 20"/><path d="M-30 150C80 220 90 0 210 50S330 250 440 90 570-80 640 0"/><path d="M-30 130C80 200 90-20 210 30S330 230 440 70 570-100 640-20"/><path d="M-30 250C80 320 90 100 210 150S330 350 440 190 570 20 640 100"/><path d="M-30 270C80 340 90 120 210 170S330 370 440 210 570 40 640 120"/><path d="M-30 290C80 360 90 140 210 190S330 390 440 230 570 60 640 140"/><path d="M-30 310C80 380 90 160 210 210S330 410 440 250 570 80 640 160"/></g><circle cx="320" cy="185" r="45" fill="#f5a478"/><circle cx="320" cy="185" r="24" fill="#a43e20"/><circle cx="320" cy="185" r="6" fill="#ffeadd"/></svg><span>Concept illustration</span></div>
+          <div class="research-body"><span class="research-domain">Environmental ML</span><h3>Wildfire</h3><p>Predicting how wildfire spreads with deep learning and NASA environmental data.</p><details><summary>Inside the project<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><div class="project-detail"><p>Trained on 100k+ environmental datapoints from NASA VIIRS and MODIS. Containerized with Kubernetes and Helm.</p><p>No public project repository is linked on the current site.</p></div></details></div>
+        </article>
+        <article class="research-project algae">
+          <div class="research-art" aria-hidden="true"><svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M-20 110Q130 250 280 110T620 110M-20 126Q130 266 280 126T620 126M-20 142Q130 282 280 142T620 142M-20 158Q130 298 280 158T620 158M-20 174Q130 314 280 174T620 174M-20 190Q130 330 280 190T620 190M-20 206Q130 346 280 206T620 206M-20 94Q130 234 280 94T620 94M-20 78Q130 218 280 78T620 78M-20 62Q130 202 280 62T620 62"/></g><g fill="#cadfa1"><circle cx="278" cy="135" r="28"/><circle cx="333" cy="114" r="16"/><circle cx="310" cy="175" r="12"/><circle cx="257" cy="183" r="8"/></g><circle cx="278" cy="135" r="12" fill="#24523f"/></svg><span>Concept illustration</span></div>
+          <div class="research-body"><span class="research-domain">Research in progress</span><h3>Algae Bloom</h3><p>Detecting harmful algal blooms, grounded in EPA microcystin measurements.</p><details><summary>Inside the research<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><div class="project-detail"><p>Leak-free cross-validation, with a reported ROC-AUC of 0.58–0.69. This is ongoing research, not a production detection product.</p><a class="text-link" href="https://github.com/abhisomala/Capstone" target="_blank" rel="noopener noreferrer">View the repository<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></div></details></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="about wrap section-space" id="about" aria-labelledby="about-title"><h2 id="about-title">An engineer’s curiosity.<br>A builder’s instinct.</h2><div class="about-copy"><p>I work across the ML stack, from finding structure in unlabeled data to running inference in production. I’m interested in the whole path, not just the model.</p><p>Currently at Cornell, after transferring from Virginia Tech. Building at Focara and leading applied ML at Virginia Tech’s NLP Research Lab.</p><div class="toolset"><span>PyTorch</span><span>FastAPI</span><span>LLM agents</span><span>Kubernetes</span></div></div></section>
+  </main>
+
+  <footer class="contact" id="contact"><div class="wrap"><div class="contact-top"><h2>Something useful<br>starts with a conversation.</h2><a class="contact-action" href="mailto:somala.abhi@gmail.com" aria-label="Email Abhijit Somala"><svg aria-hidden="true"><use href="#external"/></svg></a></div><a class="email-link" href="mailto:somala.abhi@gmail.com">somala.abhi@gmail.com</a><div class="footer-bottom"><span>Abhijit Somala</span><div><a href="https://github.com/abhisomala" target="_blank" rel="noopener noreferrer">GitHub<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a><a href="https://linkedin.com/in/abhijitsomala" target="_blank" rel="noopener noreferrer">LinkedIn<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a><a href="#top">Back to top<svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a></div></div><p class="prototype-note">Concept C / Modern founder portfolio. Homepage design exploration only.</p></div></footer>
+</body>
+</html>
