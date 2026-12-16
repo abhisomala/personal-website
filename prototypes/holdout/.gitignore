@@ -1,0 +1,6 @@
+.impeccable/
+.impeccable-cache/
+.impeccable-seed.txt
+.taste-skill/
+shots/
+*.log

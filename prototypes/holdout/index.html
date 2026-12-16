@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2849dc">
+  <meta name="description" content="An interactive look at Abhijit Somala’s engineering work. Predict a research result, then inspect the evidence.">
+  <title>Elsewhere — Abhijit Somala</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%232849dc'/%3E%3Cpath d='M9 29 20 9l11 20M13 23h14' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/space-grotesk.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="experiment.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#experiment">Skip to experiment</a>
+  <header class="masthead">
+    <a class="identity" href="#experiment" aria-label="Abhijit Somala, experiment home">Abhijit Somala<span>Engineering, in practice.</span></a>
+    <nav aria-label="Main navigation">
+      <button type="button" data-dialog="work-dialog">Work index <span aria-hidden="true">(3)</span></button>
+      <button type="button" data-dialog="about-dialog">About</button>
+      <a href="mailto:somala.abhi@gmail.com">Get in touch <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M4 4h12v12"/></svg></a>
+    </nav>
+  </header>
+
+  <main id="experiment" tabindex="-1">
+    <div class="exhibition">
+      <section class="stage" aria-labelledby="question">
+        <div class="stage-top"><span>Capstone</span><span>Algal bloom research</span></div>
+        <h1 id="question">A good score.<br>A new place.<br>What changes?</h1>
+        <div class="geography" aria-hidden="true">
+          <div class="known-land"><span class="land-label">Familiar geography</span><div class="patchwork" id="patchwork"></div><span class="known-score">0.761</span><span class="score-caption">Station-grouped CV</span></div>
+          <div class="boundary"><span>Geographic holdout</span><svg viewBox="0 0 40 40"><path d="M5 20h29M24 10l10 10-10 10"/></svg></div>
+          <div class="new-land"><div class="state-names"><span>Michigan</span><span>Missouri</span></div><span class="unknown-score" id="art-score">?</span><span class="new-caption" id="art-caption">Never seen by the model</span></div>
+        </div>
+        <p class="diagram-note">Schematic evaluation sets, not sample locations.</p>
+        <div class="stage-bottom"><span id="stage-status">Same model. Different geography.</span><button type="button" data-dialog="facts-dialog">Project facts <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
+      </section>
+
+      <section class="interaction" aria-labelledby="interaction-title">
+        <div class="interaction-top"><span class="step-indicator" id="step-indicator">Your turn</span><span class="local-label">A local evidence replay</span></div>
+        <div id="prediction-panel">
+          <h2 id="interaction-title">How well will it<br>travel?</h2>
+          <p>A model scores <strong>0.761</strong> on station-grouped cross-validation. Now test it in two states left out of development.</p>
+          <form id="prediction-form">
+            <label class="range-label" for="prediction">Your predicted ROC-AUC <output id="prediction-output" for="prediction">0.650</output></label>
+            <input id="prediction" type="range" min="0" max="1000" step="1" value="650" aria-describedby="auc-explanation">
+            <div class="range-ends" aria-hidden="true"><span>0.0</span><span>0.5 · chance</span><span>1.0</span></div>
+            <p class="small" id="auc-explanation">ROC-AUC measures how well a model ranks the two classes. 0.5 is chance-level; 1.0 is perfect ranking.</p>
+            <button class="primary" type="submit">Reveal measured result <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
+          </form>
+          <button class="text-button" id="skip-prediction" type="button">Skip prediction and read the evidence</button>
+        </div>
+
+        <div id="result-panel" hidden>
+          <h2 id="result-title" tabindex="-1">It didn’t<br>generalize.</h2>
+          <p class="result-number">0.512<span>ROC-AUC on new states</span></p>
+          <p id="prediction-comparison" class="comparison"></p>
+          <p>The reported holdout result is near chance. A promising score in familiar geography did not carry to Michigan and Missouri.</p>
+          <p class="small">95% confidence interval: 0.445–0.587.<br>Project-reported result, not rerun here.</p>
+          <div class="result-actions"><a class="primary" href="#evidence">Inspect the comparison <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 13l7 7 7-7"/></svg></a><button class="text-button" id="reset" type="button">Make another prediction</button></div>
+        </div>
+        <p class="persistent-conclusion">Research outcome: <strong>not a deployable detector.</strong><br>This interaction reveals reported results. It runs no model.</p>
+      </section>
+    </div>
+
+    <section class="evidence" id="evidence" aria-labelledby="evidence-heading">
+      <div class="evidence-heading"><h2 id="evidence-heading">The result is the work.</h2><p>A geographic holdout asks a harder question than a new station in a familiar state.</p></div>
+      <div class="comparison-plot" role="img" aria-label="ROC-AUC comparison: station-grouped cross-validation 0.761, fold range 0.717 to 0.787. Untouched new-state holdout 0.512, 95 percent confidence interval 0.445 to 0.587. Chance reference is 0.5. The ranges represent different kinds of uncertainty.">
+        <div class="plot-labels"><span>Station-grouped CV</span><span>Untouched new states</span></div>
+        <div class="plot-area"><div class="chance-line"><span>Chance 0.5</span></div><div class="plot-row"><i class="interval cv-range"></i><b class="plot-dot cv-dot"></b><span class="plot-value cv-value">0.761</span></div><div class="plot-row"><i class="interval holdout-range"></i><b class="plot-dot holdout-dot"></b><span class="plot-value holdout-value">0.512</span></div><div class="plot-axis"><span>0.0</span><span>ROC-AUC</span><span>1.0</span></div></div>
+      </div>
+      <div class="evidence-details">
+        <div><h3>What stayed the same</h3><p>The model and collection pipeline. The 0.761 result already used station-grouped folds; this is not a random-image split being corrected.</p></div>
+        <div><h3>What changed</h3><p>Geography. Michigan and Missouri were held out during feature engineering, then collected and scored once through the same pipeline.</p></div>
+        <div><h3>What the project concluded</h3><p>Region-associated signal and coarse satellite resolution limited transfer. A negative result is a reason to change the question, not hide the test.</p></div>
+      </div>
+      <details class="source-table"><summary>Read the numbers and their scope</summary><div class="table-scroll"><table><caption>Capstone README-reported measurements</caption><thead><tr><th scope="col">Evaluation</th><th scope="col">ROC-AUC</th><th scope="col">Reported range</th></tr></thead><tbody><tr><th scope="row">Station-grouped 5-fold CV</th><td>0.761</td><td>Fold range 0.717–0.787</td></tr><tr><th scope="row">Untouched holdout (MI, MO)</th><td>0.512</td><td>Bootstrap 95% CI 0.445–0.587</td></tr></tbody></table></div><p>Fold ranges and confidence intervals are different summaries; they are not interchangeable. These are ranking scores, not percentages of correct predictions.</p></details>
+      <a class="source-link" href="https://github.com/abhisomala/Capstone/tree/d6f42daf98bbd37ec49157ef875f16617e8a96c7">Read the source investigation <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M4 4h12v12"/></svg></a>
+    </section>
+    <section class="next-work" aria-labelledby="next-heading"><span>Another kind of engineering problem</span><h2 id="next-heading">What if an interface<br>could act, not just describe?</h2><button type="button" class="primary light" data-dialog="opensight-dialog">Meet OpenSight <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></section>
+  </main>
+
+  <footer><span>Abhijit Somala</span><span>Prototype: Elsewhere</span><a href="mailto:somala.abhi@gmail.com">Let’s talk</a></footer>
+  <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
+
+  <dialog id="work-dialog" aria-labelledby="work-title"><button class="close" type="button" aria-label="Close work index">Close <span aria-hidden="true">×</span></button><h2 id="work-title">Work, by question.</h2><div class="work-list"><button type="button" data-switch="facts-dialog"><span>Capstone<small>Can a model generalize to new geography?</small></span><span>Research</span></button><button type="button" data-switch="opensight-dialog"><span>OpenSight<small>Can a voice request become a web action?</small></span><span>Assistive AI</span></button><button type="button" data-switch="wildfire-dialog"><span>Wildfire<small>How does environmental data become a pipeline?</small></span><span>Deep learning</span></button></div><p class="small">Project facts are available without completing the experiment.</p></dialog>
+  <dialog id="facts-dialog" aria-labelledby="facts-title"><button class="close" type="button" aria-label="Close Capstone facts">Close <span aria-hidden="true">×</span></button><h2 id="facts-title">Capstone</h2><p class="dialog-lead">Algal bloom research with an honest negative result.</p><p>The project pairs public satellite imagery with lab-measured microcystin concentrations from the EPA/USGS Water Quality Portal. Its target is measured toxin, not image greenness.</p><dl><dt>Evaluation</dt><dd>Station-aware cross-validation and untouched geographic holdouts.</dd><dt>Reported evidence</dt><dd>0.761 station-grouped CV; 0.512 untouched MI/MO holdout (95% CI 0.445–0.587).</dd><dt>Status</dt><dd>Research pipeline. Not a deployable toxin detector or a source of current water-safety advice.</dd></dl><a class="source-link" href="https://github.com/abhisomala/Capstone/tree/d6f42daf98bbd37ec49157ef875f16617e8a96c7">Read the source investigation</a><button class="text-button return-experiment" type="button">Return to experiment</button></dialog>
+  <dialog id="opensight-dialog" aria-labelledby="opensight-title"><button class="close" type="button" aria-label="Close OpenSight facts">Close <span aria-hidden="true">×</span></button><h2 id="opensight-title">OpenSight</h2><p class="dialog-lead">Voice-first task execution for blind and low-vision users.</p><p>A documented task moves from researching a topic to shopping within a budget, opening a result, and reading details from the active page. Context follows the request between agents.</p><div class="handoff-diagram" aria-label="Documented context handoff"><span>Research topic</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5"/></svg><span>Budget</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5"/></svg><span>Active page</span></div><p class="small">Conceptual diagram of source-documented behavior. No microphone, live search, purchases or account access.</p><p>Team project by Abhi Somala, Dhruv Mulajkar and Nico Parong. Stack includes FastAPI, WebSockets, Gemini on Vertex AI, Deepgram and Google Cloud TTS.</p><a class="source-link" href="https://github.com/abhisomala/OpenSight_GDGChallenge_2026">Explore the OpenSight repository</a><button class="text-button" type="button" data-switch="work-dialog">Back to work index</button></dialog>
+  <dialog id="wildfire-dialog" aria-labelledby="wildfire-title"><button class="close" type="button" aria-label="Close Wildfire facts">Close <span aria-hidden="true">×</span></button><h2 id="wildfire-title">Wildfire</h2><p class="dialog-lead">Environmental data to a deep-learning pipeline.</p><p>The existing portfolio describes spread-prediction work using 100k+ NASA environmental datapoints from VIIRS and MODIS, containerized with Kubernetes and Helm.</p><p class="small">Portfolio-reported work. No operational fire forecasts, benchmark accuracy or live warning service are demonstrated here.</p><button class="text-button" type="button" data-switch="work-dialog">Back to work index</button></dialog>
+  <dialog id="about-dialog" aria-labelledby="about-title"><button class="close" type="button" aria-label="Close about">Close <span aria-hidden="true">×</span></button><h2 id="about-title">Abhijit Somala</h2><p class="dialog-lead">Machine learning, agents, and the systems around them.</p><p>At Cornell University, after transferring from Virginia Tech. Building at Focara and leading applied ML work at Virginia Tech’s NLP Research Lab.</p><dl><dt>Focara · ML Engineer</dt><dd>Canvas webhooks and an LLM classifier to surface critical announcements before deadlines.</dd><dt>Virginia Tech NLP Lab · Applied ML Lead</dt><dd>Leading a 10-person team on applied ML.</dd><dt>Nomic AI · Summer 2024 intern</dt><dd>Embedding visualization and ETL infrastructure.</dd></dl><p class="small">Background preserved from the existing portfolio.</p><div class="contact-links"><a href="mailto:somala.abhi@gmail.com">Email</a><a href="https://github.com/abhisomala">GitHub</a><a href="https://linkedin.com/in/abhijitsomala">LinkedIn</a></div></dialog>
+  <noscript><style>#prediction-form,#skip-prediction,.masthead button,.stage-bottom button,.next-work{display:none}</style><p class="no-script">The interactive prediction uses JavaScript. All reported evidence is readable below. Contact: <a href="mailto:somala.abhi@gmail.com">somala.abhi@gmail.com</a>.</p></noscript>
+</body>
+</html>
