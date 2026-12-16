@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore Abhijit Somala's engineering work through a local, illustrative OpenSight task rehearsal.">
+  <meta name="theme-color" content="#f2f3f6">
+  <meta property="og:title" content="Abhijit Somala — Task rehearsal">
+  <meta property="og:description" content="An interactive portfolio concept. Try OpenSight's contextual task handoff.">
+  <link rel="icon" href="assets/opensight-icon.png">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <title>Abhijit Somala — Task rehearsal</title>
+  <script src="rehearsal.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the experience</a>
+  <header class="site-header">
+    <a class="identity" href="#rehearsal" aria-label="Abhijit Somala, return to rehearsal">Abhijit Somala<span>Engineering, through the work.</span></a>
+    <nav aria-label="Portfolio"><a href="#work">The work</a><a href="#about">About</a><a class="contact-link" href="mailto:somala.abhi@gmail.com">Say hello <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M4 4h12v12"/></svg></a></nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="page rehearsal" id="rehearsal" aria-labelledby="project-title">
+      <div class="project-bar">
+        <div class="project-name"><img src="assets/opensight-icon.png" width="36" height="36" alt=""><h1 id="project-title">OpenSight</h1></div>
+        <p>A task, not just a description of a page.</p>
+        <a href="#facts">Read project facts <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <div class="rehearsal-heading"><p>Try this project</p><span>Local, illustrative rehearsal · no live AI</span></div>
+      <div class="stage" id="stage" data-step="0">
+        <div class="request-side">
+          <div class="cue-top"><span id="cue-label">Your first request</span><span id="step-count">Ready when you are</span></div>
+          <div class="request-content">
+            <span class="quote-mark" aria-hidden="true">“</span>
+            <h2 id="request-text">Find me research on omega-3 and brain health.</h2>
+            <p id="request-note">OpenSight is a voice-first assistant for blind and low-vision users. Here, you choose the requests instead of speaking.</p>
+          </div>
+          <div class="request-controls">
+            <button class="primary" id="advance" type="button"><span id="advance-label">Rehearse the task</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+            <div class="replay-controls"><button id="previous" type="button" disabled aria-label="Previous rehearsal step">Back</button><button id="reset" type="button" disabled>Reset</button></div>
+          </div>
+        </div>
+
+        <div class="action-side" aria-labelledby="action-title">
+          <div class="action-top"><span>What the system does</span><span class="status" id="action-status">Waiting for you</span></div>
+          <div id="action-content" class="action-content">
+            <div class="ready-state"><svg class="handoff-mark" viewBox="0 0 280 160" fill="none" aria-hidden="true"><path d="M8 80h72c28 0 28-48 56-48h64M80 80c28 0 28 48 56 48h64"/><path d="m182 14 18 18-18 18m0 60 18 18-18 18"/><circle cx="28" cy="80" r="19"/><circle cx="246" cy="32" r="21"/><circle cx="246" cy="128" r="21"/></svg><h3 id="action-title">One request.<br>Then another, connected.</h3><p>Follow a research topic into a shopping task, open a result, then ask about that page.</p><p class="ready-footnote">You set the pace. Nothing runs in the background.</p></div>
+          </div>
+          <div class="artifact-caption"><span class="sample-dot" aria-hidden="true"></span>Example pages and data, not live results.</div>
+        </div>
+      </div>
+
+      <div class="memory" aria-label="Context carried between tasks">
+        <div class="memory-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM1 9h4m-4 6h4m14-6h4m-4 6h4M9 1v4m6-4v4M9 19v4m6-4v4"/></svg><span>Carried<br>forward</span></div>
+        <dl><div><dt>Topic</dt><dd id="memory-topic">Not set yet</dd></div><div><dt>Budget</dt><dd id="memory-budget">—</dd></div><div><dt>Active page</dt><dd id="memory-page">None</dd></div></dl>
+      </div>
+
+      <nav class="step-nav" aria-label="Rehearsal steps"><a href="?step=1#rehearsal" data-step="1"><span>1</span>Research<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></a><a href="?step=2#rehearsal" data-step="2"><span>2</span>Carry the context<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></a><a href="?step=3#rehearsal" data-step="3"><span>3</span>Open a result<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></a><a href="?step=4#rehearsal" data-step="4"><span>4</span>Ask about it</a></nav>
+      <p class="boundary">Illustrative replay of OpenSight’s documented demo. No microphone, live search, purchases or account access. Fixed example content; not medical advice.</p>
+      <div class="afterword"><p>The interesting part isn’t the second search.<br>It’s what you don’t have to repeat.</p><a href="#work">What else have I worked on? <span aria-hidden="true">↗</span></a></div>
+    </section>
+
+    <section class="page reading-page" id="facts" hidden aria-labelledby="facts-title">
+      <a class="back-link" href="#rehearsal">← Return to the rehearsal</a>
+      <h1 id="facts-title" tabindex="-1">OpenSight, without<br>the rehearsal.</h1>
+      <div class="facts-grid"><div class="facts-intro"><p>A voice-first, multi-agent assistant for blind and low-vision users. It translates spoken requests into web tasks, with context shared between agents.</p><a class="text-link" href="https://github.com/abhisomala/OpenSight_GDGChallenge_2026">Read the project source <span aria-hidden="true">↗</span></a><a class="text-link" href="https://youtu.be/mI7sG241MZM">Watch the project’s video <span aria-hidden="true">↗</span></a></div><div class="facts-detail"><h2>The engineering choice</h2><p>A follow-up like “for that under $30” needs both the previous topic and the new budget. Opening “the first one” needs the previous result list. Questions about ingredients need the selected page, not a new search.</p><h2>What this prototype proves</h2><p>Only the interaction model. The requests and responses here are fixed and run locally in your browser. They illustrate documented behavior; they do not test the model, accessibility with real users, scientific evidence, prices or performance.</p><h2>Project stack</h2><p>FastAPI and WebSockets; Gemini on Vertex AI; Deepgram; Google Cloud TTS; Playwright for web actions.</p><h2>Team & attribution</h2><p>OpenSight is team work by Abhi Somala, Dhruv Mulajkar and Nico Parong. The project icon is an original OpenSight asset, used under its MIT license. This portfolio does not assign individual feature ownership.</p><h2>Read the source, not a stronger claim</h2><p>The sequence is documented in <a href="https://github.com/abhisomala/OpenSight_GDGChallenge_2026/blob/e19f2f51af9322d0cd7c00bace124ca5f0a06c06/DEMO.md">DEMO.md</a> and the project code. Deployment and study outcomes reported by the project have not been independently reproduced here.</p></div></div>
+    </section>
+
+    <section class="page reading-page" id="work" hidden aria-labelledby="work-title">
+      <a class="back-link" href="#rehearsal">← Return to the rehearsal</a>
+      <h1 id="work-title" tabindex="-1">Different problems.<br>Different kinds of proof.</h1>
+      <div class="work-index">
+        <a href="#facts"><span class="work-no">Voice & action</span><span><strong>OpenSight</strong><small>Turning a request into a web task, without losing the thread.</small></span><span class="work-arrow" aria-hidden="true">↗</span></a>
+        <a href="#capstone"><span class="work-no">Environmental ML</span><span><strong>Harmful algal blooms</strong><small>When a model’s performance depends on where you test it.</small></span><span class="work-arrow" aria-hidden="true">↗</span></a>
+        <a href="#experience"><span class="work-no">Applied engineering</span><span><strong>Work & research</strong><small>Focara, Virginia Tech’s NLP Lab and Nomic AI.</small></span><span class="work-arrow" aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="page reading-page" id="capstone" hidden aria-labelledby="capstone-title"><a class="back-link" href="#work">← All work</a><h1 id="capstone-title" tabindex="-1">A model is only as good<br>as its test.</h1><div class="facts-grid"><div class="facts-intro"><h2>Harmful algal bloom detection</h2><p>An environmental ML project using measured microcystin concentrations from the EPA as ground truth, rather than a heuristic label.</p><a class="text-link" href="https://github.com/abhisomala/Capstone">Explore the code & results <span aria-hidden="true">↗</span></a></div><div class="facts-detail"><h2>The question behind the score</h2><p>Does a model recognize a bloom, or recognize the locations it has already seen? Leak-free evaluation and held-out locations matter more than a flattering aggregate score.</p><p>The repository documents experiments and their limitations. This concept links to that evidence instead of creating an invented live prediction.</p><a class="text-link" href="#rehearsal">Try OpenSight’s context handoff <span aria-hidden="true">↗</span></a></div></div></section>
+
+    <section class="page reading-page" id="experience" hidden aria-labelledby="experience-title"><a class="back-link" href="#work">← All work</a><h1 id="experience-title" tabindex="-1">Between the model<br>and the person using it.</h1><div class="facts-grid"><div class="facts-intro"><p>Applied ML, data infrastructure and the details that make research usable.</p><p class="small-note">Experience details carried over from Abhijit’s existing portfolio.</p></div><div class="facts-detail"><h2>Focara · ML Engineer</h2><p>Canvas webhooks and an LLM classifier for surfacing important announcements before deadlines.</p><h2>Virginia Tech NLP Lab · Applied ML Lead</h2><p>Applied ML research and team leadership.</p><h2>Nomic AI · AI Data Engineering Intern</h2><p>Embedding visualization infrastructure and ETL.</p><a class="text-link" href="mailto:somala.abhi@gmail.com">Ask me about the work <span aria-hidden="true">↗</span></a></div></div></section>
+
+    <section class="page reading-page" id="about" hidden aria-labelledby="about-title"><a class="back-link" href="#rehearsal">← Return to the rehearsal</a><h1 id="about-title" tabindex="-1">Abhijit Somala.</h1><div class="facts-grid"><div class="facts-intro"><p>I’m at Cornell, after transferring from Virginia Tech. My work spans applied machine learning, data infrastructure and systems that act on the web.</p><a class="text-link" href="mailto:somala.abhi@gmail.com">somala.abhi@gmail.com <span aria-hidden="true">↗</span></a><a class="text-link" href="https://github.com/abhisomala">GitHub <span aria-hidden="true">↗</span></a><a class="text-link" href="https://linkedin.com/in/abhijitsomala">LinkedIn <span aria-hidden="true">↗</span></a></div><div class="facts-detail"><h2>Start with something I’ve built.</h2><p>This portfolio concept opens with a rehearsal of OpenSight, rather than a list of tools. You can see the handoff that makes a second request possible without repeating the first.</p><a class="text-link" href="#rehearsal">Try the project <span aria-hidden="true">↗</span></a><a class="text-link" href="#work">Go straight to the work <span aria-hidden="true">↗</span></a></div></div></section>
+  </main>
+  <footer class="site-footer"><span>Abhijit Somala</span><span>Private concept · not the production site</span><a href="mailto:somala.abhi@gmail.com">Get in touch <span aria-hidden="true">↗</span></a></footer>
+  <p class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+  <noscript><style>.page[hidden]{display:block!important}.request-controls,.step-nav{display:none}</style><p class="noscript-note">JavaScript is off. The interactive rehearsal is unavailable; all project facts and contact details follow on this page.</p></noscript>
+</body>
+</html>
