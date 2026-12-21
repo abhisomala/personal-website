@@ -146,7 +146,7 @@ export function stage(P) {
   const link = (n) => `<a href="#work-${n.to}">${esc(BY_ID[n.to].name)} <span class="score">${fmt(n.score)}</span></a>`;
   return `<header class="bar"><a class="name" href="#top">${esc(C.person.name)}</a><p class="role">${esc(C.copy.person.short.replace(/\.$/, ''))}</p></header>
 <nav class="pill" aria-label="Sections"><span class="ul" aria-hidden="true"></span>${navLinks()}<button type="button" class="find" disabled aria-keyshortcuts="/" aria-label="Search"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><kbd aria-hidden="true">/</kbd></button></nav>
-<div class="statement" id="statement"><p class="eyebrow" aria-hidden="true">My opening line</p><p class="line" aria-hidden="true">${esc(C.person.line)}</p><nav class="nearest" aria-label="Nearest work to my opening line"><span>nearest:</span> ${near.slice(0, 3).map(link).join(' <i aria-hidden="true">·</i> ')}</nav></div>
+<div class="statement" id="statement"><p class="eyebrow" aria-hidden="true">Abhijit Somala · opening line, measured against my work</p><p class="line" aria-hidden="true">${esc(C.person.line)}</p><nav class="nearest" aria-label="Nearest work to my opening line"><span>nearest:</span> ${near.slice(0, 3).map(link).join(' <i aria-hidden="true">·</i> ')}</nav></div>
 <aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips">${near.slice(0, 3).map(link).join('')}</div><nav class="dock-nav" aria-label="Sections">${navLinks()}</nav></aside>`;
 }
 

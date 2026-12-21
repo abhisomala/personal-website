@@ -56,29 +56,42 @@ function place(P, layout, W, H, m, hero, heroAt, clear = null, keep = []) {
   const [hx, hy] = h;
   pts = pts.map(([x, y]) => [warp(x, hx, x0, x1, heroAt[0]), warp(y, hy, y0, y1, heroAt[1])]);
   const d = W < 600 ? 22 : 24;
-  for (let it = 0; it < 60; it++)
-    for (let i = 0; i < pts.length; i++)
-      for (let j = i + 1; j < pts.length; j++) {
-        const dx = pts[j][0] - pts[i][0];
-        const dy = pts[j][1] - pts[i][1];
-        const r = Math.hypot(dx, dy);
-        if (r > 0 && r < d) {
-          const k = (d - r) / 2 / r;
-          const a = i === hero ? 0 : j === hero ? 2 : 1; // the opening line holds its place
-          const b = j === hero ? 0 : i === hero ? 2 : 1;
-          pts[i][0] -= dx * k * a; pts[i][1] -= dy * k * a;
-          pts[j][0] += dx * k * b; pts[j][1] += dy * k * b;
+  const separate = (n) => {
+    for (let it = 0; it < n; it++)
+      for (let i = 0; i < pts.length; i++)
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[j][0] - pts[i][0];
+          const dy = pts[j][1] - pts[i][1];
+          const r = Math.hypot(dx, dy);
+          if (r > 0 && r < d) {
+            const k = (d - r) / 2 / r;
+            const a = i === hero ? 0 : j === hero ? 2 : 1; // the opening line holds its place
+            const b = j === hero ? 0 : i === hero ? 2 : 1;
+            pts[i][0] -= dx * k * a; pts[i][1] -= dy * k * a;
+            pts[j][0] += dx * k * b; pts[j][1] += dy * k * b;
+          }
         }
-      }
-  // the opening line's neighbours stay visible: any that fall under the statement step out below or beside it
+  };
+  separate(60);
+  // nothing is drawn under the statement: every point that falls beneath it steps out to the nearer free side
   if (clear)
-    for (const i of keep) {
-      const [x, y] = pts[i];
-      if (x > clear.x && x < clear.x + clear.w && y > clear.y && y < clear.y + clear.h) {
-        const below = clear.y + clear.h + 26 - y;
-        const right = clear.x + clear.w + 26 - x;
-        if (below < right) pts[i][1] += below; else pts[i][0] += right;
-      }
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      pts.forEach(([x, y], i) => {
+        if (i === hero) return;
+        if (x > clear.x && x < clear.x + clear.w && y > clear.y && y < clear.y + clear.h) {
+          const below = clear.y + clear.h + 14 - y;
+          const right = clear.x + clear.w + 14 - x;
+          const left = x - (clear.x - 14);
+          const up = y - (clear.y - 14);
+          const opts = [[below, 1, 1], [right, 0, 1], ...(clear.x > 120 ? [[left, 0, -1]] : []), ...(clear.y > 110 ? [[up, 1, -1]] : [])].sort((a, b) => a[0] - b[0]);
+          const [dist, k, sgn] = opts[0];
+          pts[i][k] += sgn * dist;
+          moved = true;
+        }
+      });
+      if (!moved) break;
+      separate(16);
     }
   return pts;
 }
@@ -86,16 +99,16 @@ function place(P, layout, W, H, m, hero, heroAt, clear = null, keep = []) {
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 // First free spot around (x, y), nearest rings first. Labels never overlap labels, and avoid marks when they can.
-function spot(x, y, w, h, taken, marks, W, H, from = 8) {
-  for (const strict of [true, false])
-    for (let r = from; r < 220; r += 5)
+function spot(x, y, w, h, taken, marks, W, H, from = 8, max = 64, loose = false) {
+  for (const strict of loose ? [true, false] : [true])
+    for (let r = from; r < max; r += 4)
       for (const deg of [0, 180, -90, 90, -35, 35, -145, 145, -65, 65, -115, 115]) {
         const c = Math.cos((deg * Math.PI) / 180);
         const s = Math.sin((deg * Math.PI) / 180);
         const box = { x: x + c * r - (w * (1 - c)) / 2, y: y + s * r - (h * (1 - s)) / 2, w, h };
         if (box.x < 6 || box.y < 6 || box.x + w > W - 6 || box.y + h > H - 6) continue;
         if (taken.some((t) => overlap(t, box))) continue;
-        if (strict && marks.some(([mx, my]) => overlap(box, { x: mx - 5, y: my - 5, w: 10, h: 10 }))) continue;
+        if (strict && marks.some(([mx, my]) => overlap(box, { x: mx - 6, y: my - 6, w: 12, h: 12 }))) continue;
         return box;
       }
   return null;
@@ -139,7 +152,23 @@ export function createField(root, { P, E }) {
     ['Impact', (p) => p.g === 'impact'],
   ];
   const terrIdx = TERRS.map(([, f]) => P.map((p, i) => (f(p) ? i : -1)).filter((i) => i >= 0));
+  // verbatim openings of real sentences: the first five words, then an ellipsis. Nothing is paraphrased.
+  const excerpt = (p) => {
+    const words = p.text.trim().split(/\s+/);
+    const frag = words.slice(0, 5);
+    if (/[—;"]|:|\.\s|\.$/.test(frag.slice(0, -1).join(' ')) || /^\d/.test(frag[0])) return null;
+    const last = frag[frag.length - 1].replace(/[,.:;]+$/, '');
+    return `${[...frag.slice(0, -1), last].join(' ')}${words.length > 5 ? '…' : ''}`;
+  };
+  const heroV = P[hero].v;
+  const exc = [...workAt.keys()]
+    .filter((i) => i !== hero)
+    .sort((a, b) => dotp(heroV, P[b].v) - dotp(heroV, P[a].v))
+    .map((i) => ({ i, text: excerpt(P[i]) }))
+    .filter((x) => x.text)
+    .slice(0, 36);
   const L = createLabels($('#labels'), $('#terr'), {
+    excerpts: exc,
     works: WORKS.map((w) => ({ id: w.id, name: w.name, fan: near5.has(w.id), color: near5.has(w.id) ? groupTextColor(w.g) : '' })),
     terrs: TERRS.map(([name]) => ({ name })),
     fan: fan.map((n) => ({ first: n.rank === 0, text: fmt(n.score), color: groupTextColor(BY_ID[n.to].g) })),
@@ -163,8 +192,17 @@ export function createField(root, { P, E }) {
   let stacked = false;
   let phone = false;
 
+  let centrals = new Set(); // the sentence each work name sits beside
+  const lit = spring({ k: 520, c: 46, from: 0, eps: 0.002, onUpdate: () => request() });
+  const moi = spring({ k: 200, c: 26, from: 0, eps: 0.002, onUpdate: () => request() });
+  let litI = -1;
+  let moiTimer = 0;
+  const pulse = (id) => {
+    const l = L.W.find((w) => w.id === id);
+    if (l && !reduced.matches) l.el.animate([{ fontWeight: 600 }, { fontWeight: 690 }, { fontWeight: 600 }], { duration: 260, easing: 'ease-out' });
+  };
   const amp = P.map((_, i) => ({ T: 9 + ((i * 7) % 6), ph: i * 2.399, k: 1.3 + (i % 3) * 0.17 }));
-  const wander = (i, t) => (i === hero || reduced.matches ? [0, 0] : [1.0 * Math.sin((2 * Math.PI * t) / amp[i].T + amp[i].ph), 1.0 * Math.sin((2 * Math.PI * t) / (amp[i].T * amp[i].k) + amp[i].ph * 1.7)]);
+  const wander = (i, t) => (i === hero || reduced.matches ? [0, 0] : [1.2 * Math.sin((2 * Math.PI * t) / amp[i].T + amp[i].ph), 1.2 * Math.sin((2 * Math.PI * t) / (amp[i].T * amp[i].k) + amp[i].ph * 1.7)]);
 
   // ---- render scheduling: on demand, plus a throttled ambient that sleeps when nobody is there ----
   let queued = 0;
@@ -195,10 +233,14 @@ export function createField(root, { P, E }) {
   let focus = hero;
   let focusScores = P.map((p) => dotp(P[hero].v, p.v));
   let sets = { now: null, old: null, at: 0, dur: 250 };
+  let moiSet = null;
+  let moiI = -1;
   let lastSolve = 0;
+  const moiCache = new Map();
   function resolve(dur = 250, pts = base) {
     const next = solve(pts, focusScores, WORLD());
     sets = { old: dur ? sets.now : null, now: next, at: performance.now(), dur };
+    moiCache.clear();
     lastSolve = performance.now();
   }
   const strokeSets = (t) => {
@@ -207,23 +249,38 @@ export function createField(root, { P, E }) {
     const z = cam[0].x;
     // the lines fade with distance from the focus, so the rings read as ripples from the opening line
     const [fx, fy] = base[focus];
-    const R = 0.62 * Math.max(W, H);
-    const shade = (peak) => { const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, R); g.addColorStop(0, `rgba(19,26,34,${peak})`); g.addColorStop(1, `rgba(19,26,34,${peak * 0.22})`); return g; };
+    const R = 0.85 * Math.max(W, H);
+    const shade = (peak) => { const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, R); g.addColorStop(0, `rgba(19,26,34,${peak})`); g.addColorStop(1, `rgba(19,26,34,${peak * 0.5})`); return g; };
     const paint = (set, a) => {
       if (!set || a <= 0.01) return;
       ctx.globalAlpha = a;
+      const band = new Path2D();
+      for (const { level, path } of set) if (level === 0.4 || level === 0.45) band.addPath(path);
+      ctx.fillStyle = 'rgba(19,26,34,0.035)';
+      ctx.fill(band, 'evenodd');
       for (const { level, path } of set) {
         const ring = level === LEVELS[LEVELS.length - 1];
-        ctx.lineWidth = (ring ? 1.5 : 1) / z;
+        ctx.lineWidth = (ring ? 1.6 : 1) / z;
         ctx.strokeStyle = ring ? ringShade : lineShade;
         ctx.stroke(path);
       }
       ctx.globalAlpha = 1;
     };
-    const lineShade = shade(0.24);
-    const ringShade = shade(0.5);
+    const lineShade = shade(0.4);
+    const ringShade = shade(0.75);
     paint(sets.old, 1 - f);
     paint(sets.now, f);
+    // the interference follows the hand: a second contour set for the mark under the pointer, over the first
+    if (moiSet && moi.x > 0.01) {
+      ctx.globalAlpha = 0.35 * moi.x;
+      const [mx, my] = base[moiI];
+      const g = ctx.createRadialGradient(mx, my, 0, mx, my, R);
+      g.addColorStop(0, 'rgba(19,26,34,0.5)'); g.addColorStop(1, 'rgba(19,26,34,0.25)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 1 / z;
+      for (const { path } of moiSet) ctx.stroke(path);
+      ctx.globalAlpha = 1;
+    }
   };
 
   // ---- drawing ----
@@ -243,7 +300,8 @@ export function createField(root, { P, E }) {
       sx[i] = W / 2 + (drift[i][0] - cx) * z;
       sy[i] = H / 2 + (drift[i][1] - cy) * z;
     }
-    if (ambient && !reduced.matches && t - lastSolve > 250) resolve(250, drift);
+    // contours breathe three times as far as points do, six solves a second, 160 ms crossfades
+    if (ambient && !reduced.matches && t - lastSolve > 166) resolve(160, base.map((b, i) => [b[0] + 3 * (drift[i][0] - b[0]), b[1] + 3 * (drift[i][1] - b[1])]));
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -275,20 +333,27 @@ export function createField(root, { P, E }) {
     }
 
     // points
-    const sources = new Set(fan.map((n) => n.i));
     P.forEach((q, i) => {
       if (i === hero) return;
       const G = GROUPS[q.g];
       const work = workAt.has(i);
-      const r = sources.has(i) ? 4.5 : 3.5;
-      drawMark(ctx, G.mark, sx[i], sy[i], r, work ? rgba(G.color, 1) : rgba(q.g === 'skills' || q.g === 'contact' || q.id.startsWith('copy.') ? INK3 : G.color, 0.5));
+      const isC = centrals.has(i);
+      const quiet = q.g === 'skills' || q.g === 'contact' || q.id.startsWith('copy.') || q.id.startsWith('award.') || q.id.startsWith('education.');
+      let r = isC ? 6 : work ? 4.5 : 3.5;
+      if (i === litI) r *= 1 + 0.6 * lit.x;
+      drawMark(ctx, G.mark, sx[i], sy[i], r, work ? rgba(G.color, isC ? 1 : 0.72) : rgba(quiet ? INK3 : G.color, 0.45));
     });
     // opening line: filled, ringed
-    drawMark(ctx, 'circle', sx[hero], sy[hero], 4.5, INK);
+    drawMark(ctx, 'circle', sx[hero], sy[hero], 5, INK);
     ctx.beginPath();
-    ctx.arc(sx[hero], sy[hero], 10, 0, 7);
-    ctx.lineWidth = 1.3;
+    ctx.arc(sx[hero], sy[hero], 13, 0, 7);
+    ctx.lineWidth = 1.4;
     ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(sx[hero], sy[hero], 22, 0, 7);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(19,26,34,0.25)';
     ctx.stroke();
     // 24px leader from the statement to the ring
     {
@@ -298,7 +363,7 @@ export function createField(root, { P, E }) {
       const d = Math.hypot(dx, dy) || 1;
       ctx.beginPath();
       ctx.moveTo(lx, ly);
-      ctx.lineTo(sx[hero] - (dx / d) * 11, sy[hero] - (dy / d) * 11);
+      ctx.lineTo(sx[hero] - (dx / d) * 14, sy[hero] - (dy / d) * 14);
       ctx.lineWidth = 1.3;
       ctx.strokeStyle = INK;
       ctx.stroke();
@@ -310,19 +375,37 @@ export function createField(root, { P, E }) {
       if (!ride.running && t - ride.at > 6000) { ride.running = true; ride.at = t; }
       if (ride.running) {
         const u = clamp((t - ride.at) / 1400);
-        if (u >= 1) { ride.running = false; ride.n++; ride.at = t; }
+        if (u >= 1) { ride.running = false; pulse(fan[ride.n % fan.length].to); ride.n++; ride.at = t; }
         else {
           const [x1, y1, qx, qy, x2, y2] = bow(fan[ride.n % fan.length]);
           const e = u * u * (3 - 2 * u);
           const v = 1 - e;
-          drawMark(ctx, 'circle', v * v * x1 + 2 * v * e * qx + e * e * x2, v * v * y1 + 2 * v * e * qy + e * e * y2, 2, INK);
+          for (let k = 4; k >= 0; k--) {
+            const eu = Math.max(0, e - k * 0.035);
+            const vu = 1 - eu;
+            ctx.globalAlpha = k ? 0.5 - k * 0.1 : 1;
+            drawMark(ctx, 'circle', vu * vu * x1 + 2 * vu * eu * qx + eu * eu * x2, vu * vu * y1 + 2 * vu * eu * qy + eu * eu * y2, k ? 2 : 3, INK);
+          }
+          ctx.globalAlpha = 1;
         }
       }
     }
 
+    if (hairA.x > 0.01 && hair.i >= 0) {
+      ctx.beginPath();
+      ctx.moveTo(hair.x, hair.y);
+      ctx.lineTo(sx[hair.i], sy[hair.i]);
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.45 * hairA.x;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      hl.style.opacity = hairA.x.toFixed(2);
+      hl.style.transform = `translate3d(${((hair.x + sx[hair.i]) / 2).toFixed(1)}px,${((hair.y + sy[hair.i]) / 2 - 9).toFixed(1)}px,0)`;
+    } else if (hl.style.opacity !== '0') hl.style.opacity = '0';
     if (cursor !== null) {
       ctx.beginPath();
-      ctx.arc(sx[cursor], sy[cursor], 9, 0, 7);
+      ctx.arc(sx[cursor], sy[cursor], 11, 0, 7);
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = INK;
       ctx.stroke();
@@ -330,9 +413,10 @@ export function createField(root, { P, E }) {
 
     // DOM follows by transform
     for (const l of L.W) L.put(l, sx[l.i] + l.dx, sy[l.i] + l.dy);
+    for (const l of L.X) if (l.shown) L.put(l, sx[l.i] + l.dx, sy[l.i] + l.dy);
     TERRS.forEach((_, k) => { const c = cen(k, z, cx, cy); L.put(L.T[k], c[0] - L.T[k].w / 2, c[1] - L.T[k].h / 2); });
     for (const [k, n] of fan.entries()) {
-      const [x, y] = chipAt(bow(n));
+      const [x, y] = chipAt(bow(n), L.S[k].t);
       L.put(L.S[k], x - L.S[k].w / 2, y - L.S[k].h / 2);
     }
     placeStatement(z, cx, cy);
@@ -341,10 +425,10 @@ export function createField(root, { P, E }) {
   const cenWorld = [];
   const cen = (k, z, cx, cy) => [W / 2 + (cenWorld[k][0] - cx) * z, H / 2 + (cenWorld[k][1] - cy) * z];
 
-  // a score sits on its edge, at least 30px from the ring
-  const chipAt = ([x1, y1, qx, qy, x2, y2]) => {
+  // a score sits on its edge, at least 30px from the ring; t can be moved to keep chips apart
+  const chipAt = ([x1, y1, qx, qy, x2, y2], t0) => {
     const len = Math.hypot(x2 - x1, y2 - y1) || 1;
-    const t = clamp(Math.max(0.5, 34 / len), 0, 0.8);
+    const t = t0 ?? clamp(Math.max(0.5, 34 / len), 0, 0.8);
     const u = 1 - t;
     return [u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2];
   };
@@ -369,43 +453,76 @@ export function createField(root, { P, E }) {
   }
 
   // ---- label offsets, solved once per camera destination ----
+  const rectOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  const pad = (r, a, b = a) => ({ x: r.x - a, y: r.y - b, w: r.w + 2 * a, h: r.h + 2 * b });
+  const centralOf = (id, at, fanAt) => {
+    if (fanAt.has(id)) return fanAt.get(id);
+    const m = members(id, P).map((p) => idx.get(p.id));
+    const mx = m.reduce((s, i) => s + at[i][0], 0) / m.length;
+    const my = m.reduce((s, i) => s + at[i][1], 0) / m.length;
+    return m.reduce((b, i) => (Math.hypot(at[i][0] - mx, at[i][1] - my) < Math.hypot(at[b][0] - mx, at[b][1] - my) ? i : b));
+  };
+  const fanAt = new Map(fan.map((n) => [n.to, n.i]));
+  const edgeSamples = (at) => fan.flatMap((n) => {
+    const [x1, y1, qx, qy, x2, y2] = curvePoints(at, hero, n.i, [W / 2, H / 2]);
+    return Array.from({ length: 12 }, (_, k) => { const t = (k + 0.5) / 12; const u = 1 - t; return [u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2]; });
+  });
+  const uiRects = () => [els.bar, els.pill, els.zoom, phone ? els.dock : els.figcap].map(rectOf).filter((r) => r.w);
+
   function arrange() {
     if (!base.length || !L.W[0].w) return;
     const at = project(base, target, W, H);
     const hs = [at[hero][0], at[hero][1]];
     const stm = statementBox(hs[0], hs[1]);
-    const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-    const taken = [
-      { x: stm.x - 18, y: stm.y - 18, w: stm.w + 36, h: stm.h + 36 },
-      { x: hs[0] - 14, y: hs[1] - 14, w: 28, h: 28 },
-      ...[els.bar, els.pill, els.zoom, phone ? els.dock : els.figcap].map(rect).filter((r) => r.w),
-    ];
-    // score chips sit on their edges
+    const taken = [pad(stm, 18), { x: hs[0] - 24, y: hs[1] - 24, w: 48, h: 48 }, ...uiRects().map((r) => pad(r, 4))];
+    const marks = [...at, ...edgeSamples(at)];
+    // score chips sit on their edges and keep 30px apart
+    const placed = [];
     for (const [k, n] of fan.entries()) {
-      const [x1, y1, qx, qy, x2, y2] = curvePoints(at, hero, n.i, [W / 2, H / 2]);
-      [L.S[k].tx, L.S[k].ty] = chipAt([x1, y1, qx, qy, x2, y2]);
-      taken.push({ x: L.S[k].tx - L.S[k].w / 2 - 2, y: L.S[k].ty - L.S[k].h / 2 - 2, w: L.S[k].w + 4, h: L.S[k].h + 4 });
+      const bowPts = curvePoints(at, hero, n.i, [W / 2, H / 2]);
+      let t = null;
+      let c = chipAt(bowPts);
+      if (placed.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 30))
+        for (const alt of [0.62, 0.38, 0.72, 0.28]) { c = chipAt(bowPts, alt); t = alt; if (!placed.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 30)) break; }
+      L.S[k].t = t;
+      [L.S[k].tx, L.S[k].ty] = c;
+      placed.push(c);
+      taken.push({ x: c[0] - L.S[k].w / 2 - 3, y: c[1] - L.S[k].h / 2 - 3, w: L.S[k].w + 6, h: L.S[k].h + 6 });
     }
-    const fanAt = new Map(fan.map((n) => [n.to, n.i]));
-    const central = (id) => {
-      if (fanAt.has(id)) return fanAt.get(id);
-      const m = members(id, P).map((p) => idx.get(p.id));
-      const mx = m.reduce((s, i) => s + at[i][0], 0) / m.length;
-      const my = m.reduce((s, i) => s + at[i][1], 0) / m.length;
-      return m.reduce((b, i) => (Math.hypot(at[i][0] - mx, at[i][1] - my) < Math.hypot(at[b][0] - mx, at[b][1] - my) ? i : b));
-    };
-    const order = [...L.W].sort((a, b) => (b.fan - a.fan) || 0);
-    for (const l of order) {
-      l.i = central(l.id);
+    centrals = new Set();
+    for (const l of L.W) { l.i = centralOf(l.id, at, fanAt); centrals.add(l.i); }
+    const drop = (it) => { it.el.style.opacity = '0'; it.el.classList.remove('on'); it.dx = 0; it.dy = 0; it.shown = false; };
+    const put = (it, b) => { taken.push(pad(b, 6, 4)); it.el.style.opacity = ''; it.el.classList.add('on'); it.dx = b.x - at[it.i][0]; it.dy = b.y - at[it.i][1]; it.shown = true; };
+    // fan labels first and never hide: they may reach further and fall back to overlapping marks
+    for (const l of L.W.filter((w) => w.fan)) {
       const [x, y] = at[l.i];
-      const b = spot(x, y, l.w, l.h, taken, at, W, H, 9);
-      if (!b) { l.el.style.opacity = '0'; l.dx = 0; l.dy = 0; continue; }
-      taken.push({ x: b.x - 2, y: b.y - 1, w: b.w + 4, h: b.h + 2 });
-      l.el.style.opacity = '';
-      l.dx = b.x - x;
-      l.dy = b.y - y;
+      const b = spot(x, y, l.w, l.h, taken, marks, W, H, 10, 90, true) || spot(x, y, l.w, l.h, taken, marks, W, H, 10, 260, true);
+      if (b) put(l, b); else drop(l);
+    }
+    // territory words are back plane, but the remaining labels still keep clear of them
+    terrRects(at).forEach((r) => taken.push(r));
+    const rest = L.W.filter((w) => !w.fan);
+    rest.forEach((l, n) => {
+      const [x, y] = at[l.i];
+      const b = n < (phone ? 3 : 99) ? spot(x, y, l.w, l.h, taken, marks, W, H, 10, 64) : null;
+      if (b) put(l, b); else drop(l);
+    });
+    // excerpts: the field is made of his words
+    const cap = phone ? 5 : W >= 1180 ? 18 : W >= 700 ? 10 : 8;
+    let n = 0;
+    for (const x of L.X) {
+      if (n >= cap || centrals.has(x.i)) { drop(x); continue; }
+      const [px, py] = at[x.i];
+      const b = spot(px, py, x.w, x.h, taken, marks, W, H, 7, 40);
+      if (b) { put(x, b); n++; } else drop(x);
     }
     request();
+  }
+  function terrRects(at) {
+    return L.T.map((t, k) => {
+      const [x, y] = project([cenWorld[k]], target, W, H)[0];
+      return { x: x - t.w / 2, y: y - t.h / 2, w: t.w, h: t.h };
+    });
   }
 
   // ---- layout ----
@@ -419,30 +536,47 @@ export function createField(root, { P, E }) {
     stacked = phone || H > W * 1.1;
     const m = phone ? { l: 22, r: 22, t: 84, b: 190 } : stacked ? { l: 40, r: 40, t: 100, b: 130 } : { l: 56, r: 56, t: 104, b: 78 };
     // statement size first: it decides where the opening line can sit, and keeps its neighbours in sight
-    statement.style.width = `${Math.round(stacked ? Math.min(W - 2 * (phone ? 20 : 40), 640) : Math.max(300, W * 0.38 - 34 - 56))}px`;
+    const hx = stacked ? W * 0.5 : W * 0.47;
+    statement.style.width = `${Math.round(stacked ? Math.min(W - 2 * (phone ? 20 : 40), 640) : Math.max(300, Math.min(W * 0.4, hx - 90)))}px`;
     const bh = statement.offsetHeight;
-    heroAt = stacked ? [W * 0.5, Math.max(H * (phone ? 0.4 : 0.42), bh + 100 + 38)] : [W * 0.38, Math.max(H * 0.46, bh + 100 + 16)];
+    heroAt = stacked ? [hx, Math.max(H * (phone ? 0.4 : 0.3), bh + 100 + 38)] : [hx, Math.max(H * 0.5, bh + 100 + 16)];
     const sb = statementBox(heroAt[0], heroAt[1]);
-    base = place(P, E.layout, W, H, m, hero, heroAt, { x: sb.x - 20, y: sb.y - 20, w: sb.w + 40, h: sb.h + 40 }, fan.map((n) => n.i));
+    if (stacked) m.t = Math.min(sb.y + sb.h + 18, heroAt[1] - 40);
+    base = place(P, E.layout, W, H, m, hero, heroAt, { x: sb.x - 20, y: sb.y - 20, w: sb.w + 40, h: sb.h + 40 }, []);
     drift = base.map((b) => [...b]);
     mid = [W / 2, H / 2];
-    terrIdx.forEach((list, k) => { cenWorld[k] = [list.reduce((s, i) => s + base[i][0], 0) / list.length, list.reduce((s, i) => s + base[i][1], 0) / list.length]; });
-    // a territory word never sits under the opening line
-    cenWorld.forEach((c, k) => {
-      const dx = c[0] - base[hero][0];
-      const dy = c[1] - base[hero][1];
-      const d = Math.hypot(dx, dy) || 1;
-      if (d < 190) cenWorld[k] = [base[hero][0] + (dx / d) * 190 + (dy ? 0 : 190), base[hero][1] + (dy / d) * 190];
-    });
-    for (const l of L.W) { const m = members(l.id, P).map((p) => idx.get(p.id)); l.i = m[0]; }
+    for (const l of L.W) l.i = fanAt.get(l.id) ?? idx.get(members(l.id, P)[0].id);
     L.measure();
-    // territory words keep apart from each other
-    for (let k = 0; k < TERRS.length; k++)
-      for (let j = 0; j < k; j++) {
-        const a = { x: cenWorld[j][0] - L.T[j].w / 2, y: cenWorld[j][1] - L.T[j].h / 2, w: L.T[j].w, h: L.T[j].h };
-        const b = { x: cenWorld[k][0] - L.T[k].w / 2, y: cenWorld[k][1] - L.T[k].h / 2, w: L.T[k].w, h: L.T[k].h };
-        if (overlap(a, b)) cenWorld[k][1] += (cenWorld[k][1] >= cenWorld[j][1] ? 1 : -1) * (Math.min(a.y + a.h - b.y, b.y + b.h - a.y) + 12);
+    // territory words sit at density peaks: the member with the most same-group neighbours, then the freest rect nearby
+    const ctrSet = new Set(WORKS.map((w) => centralOf(w.id, base, fanAt)));
+    const obst = [pad(sb, 18), ...uiRects().map((r) => pad(r, 6)), ...(stacked ? [{ x: 0, y: 0, w: W, h: sb.y + sb.h + 12 }] : [])];
+    const edgePts = edgeSamples(base);
+    const placedT = [];
+    terrIdx.forEach((list, k) => {
+      let best = list[0];
+      let bn = -1;
+      for (const i of list) {
+        let n = 0;
+        for (const j of list) if (Math.hypot(base[i][0] - base[j][0], base[i][1] - base[j][1]) < 160) n++;
+        if (n > bn) { bn = n; best = i; }
       }
+      const [px, py] = base[best];
+      const { w, h } = L.T[k];
+      let pick = null;
+      let cost = Infinity;
+      for (let dy = -0.3 * H; dy <= 0.3 * H; dy += 40)
+        for (let dx = -0.3 * W; dx <= 0.3 * W; dx += 40) {
+          const r = { x: px + dx - w / 2, y: py + dy - h / 2, w, h };
+          if (r.x < 16 || r.y < 16 || r.x + w > W - 16 || r.y + h > H - 16) continue;
+          if (obst.some((o) => overlap(o, r)) || placedT.some((o) => overlap(pad(o, 10), r))) continue;
+          const under = (q) => q[0] > r.x && q[0] < r.x + w && q[1] > r.y && q[1] < r.y + h;
+          const c = base.reduce((n, q, i) => n + (i === hero ? 6 : under(q) ? (ctrSet.has(i) ? 4 : 0.4) : 0), 0) + edgePts.filter(under).length * 0.5 + Math.hypot(dx, dy) * 0.012;
+          if (c < cost) { cost = c; pick = r; }
+        }
+      pick ||= { x: Math.min(Math.max(px - w / 2, 16), W - w - 16), y: Math.min(Math.max(py - h / 2, 16), H - h - 16), w, h };
+      placedT.push(pick);
+      cenWorld[k] = [pick.x + w / 2, pick.y + h / 2];
+    });
     target = [1, W / 2, H / 2];
     cam.forEach((s, k) => s.snap(target[k]));
     FIT[1] = W / 2;
@@ -519,7 +653,7 @@ export function createField(root, { P, E }) {
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
   let parT = 0;
-  function parallax() { if (parT) return; parT = requestAnimationFrame(() => { parT = 0; root.style.setProperty('--px', par[0].toFixed(3)); root.style.setProperty('--py', par[1].toFixed(3)); }); }
+  function parallax() { if (parT || reduced.matches) return; parT = requestAnimationFrame(() => { parT = 0; root.style.setProperty('--px', par[0].toFixed(3)); root.style.setProperty('--py', par[1].toFixed(3)); }); }
 
   // ---- keyboard: arrows walk the points, 0 fits, + and - zoom ----
   const tag = document.createElement('div');
@@ -562,6 +696,86 @@ export function createField(root, { P, E }) {
     }
     if (best !== null) point(best);
   });
+
+  // ---- hand: proximity moire, press light, cursor hairline, one-time hint ----
+  const nearestTo = (x, y, rad) => {
+    let best = -1;
+    let d0 = rad;
+    for (let i = 0; i < P.length; i++) { const d = Math.hypot(sx[i] - x, sy[i] - y); if (d < d0) { d0 = d; best = i; } }
+    return best;
+  };
+  function light(i) {
+    if (i === litI) return;
+    litI = i;
+    lit.snap(0);
+    lit.set(1);
+    clearTimeout(moiTimer);
+    if (i === hero) return;
+    if (!moiCache.has(i)) moiCache.set(i, solve(base, P.map((p) => dotp(P[i].v, p.v)), WORLD()));
+    moiSet = moiCache.get(i);
+    moiI = i;
+    moi.set(1);
+  }
+  function unlight() {
+    if (litI < 0) return;
+    lit.set(0);
+    const was = litI;
+    clearTimeout(moiTimer);
+    moiTimer = setTimeout(() => { moi.set(0); }, 600);
+    setTimeout(() => { if (litI === was && lit.x < 0.02) litI = -1; request(); }, 400);
+  }
+  const hair = { on: false, x: 0, y: 0, i: -1, a: 0, t: 0 };
+  const hl = document.createElement('div');
+  hl.className = 'hl';
+  hl.setAttribute('aria-hidden', 'true');
+  root.append(hl);
+  const hairA = spring({ k: 200, c: 26, from: 0, eps: 0.004, onUpdate: () => request() });
+  function hairline(x, y) {
+    const i = nearestTo(x, y, 260);
+    if (i < 0 || i === hero) { hairA.set(0); return; }
+    hair.x = x; hair.y = y; hair.i = i;
+    hl.textContent = fmt(dotp(heroV, P[i].v));
+    hairA.set(1);
+    clearTimeout(hair.t);
+    hair.t = setTimeout(() => hairA.set(0), 900);
+    request();
+  }
+  let hint = null;
+  const hinted = (() => { try { return sessionStorage.getItem('nn-hint') === '1'; } catch { return false; } })();
+  if (!hinted) {
+    hint = document.createElement('span');
+    hint.className = 'hint';
+    const touch = matchMedia('(pointer: coarse)').matches || phone;
+    hint.textContent = touch ? 'tap a mark · hold to peek' : '· hover a mark · / to search';
+    if (touch) { hint.classList.add('ph'); root.append(hint); } else els.figcap.append(hint);
+  }
+  const dismissHint = () => {
+    if (!hint) return;
+    const h = hint;
+    hint = null;
+    try { sessionStorage.setItem('nn-hint', '1'); } catch { /* private mode */ }
+    h.classList.add('gone');
+    setTimeout(() => h.remove(), 400);
+  };
+  root.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || ptrs.size || !base.length) return;
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    if (e.target.closest?.('.pill, .zoom, .ptag, .statement a')) { unlight(); hairA.set(0); return; }
+    const i = nearestTo(x, y, 28);
+    if (i >= 0) { light(i); hairA.set(0); dismissHint(); } else { unlight(); hairline(x, y); }
+  });
+  root.addEventListener('pointerleave', () => { unlight(); hairA.set(0); });
+  canvas.addEventListener('pointerdown', (e) => {
+    dismissHint();
+    const r = canvas.getBoundingClientRect();
+    const i = nearestTo(e.clientX - r.left, e.clientY - r.top, 22);
+    if (i >= 0) light(i);
+  });
+  for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, unlight);
+  addEventListener('keydown', dismissHint);
+  canvas.addEventListener('wheel', dismissHint, { passive: true });
 
   // ---- API ----
   return {

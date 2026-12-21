@@ -1,7 +1,7 @@
 // Iso-lines of cosine similarity to a focus. A grid of inverse-distance-weighted scores, marching squares, Chaikin smoothing.
 // solve() returns one Path2D per level in the same coordinates as the points, so the camera is just a canvas transform.
 
-export const LEVELS = [0.25, 0.3, 0.35, 0.4, 0.45];
+export const LEVELS = [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45];
 
 export function solve(pts, scores, box, levels = LEVELS, cell = 20) {
   const cols = Math.ceil((box.x1 - box.x0) / cell) + 1;
