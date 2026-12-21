@@ -134,7 +134,7 @@ export const page = (P) =>
   [masthead(), `<main id="reading">`, hero(P), works(P), experience(P), recognition(), contact(), `</main>`].join('\n');
 
 export const caption = (P) =>
-  `<b>Fig. 1</b> ${P.length} sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). The ringed point is my opening line, with hairlines to its five nearest work sentences. Each work links to its 3 nearest works. A link’s score is the cosine of its most similar pair of sentences. Job titles, code links and team lines are excluded. Unlabeled marks are sentences about me, my skills, awards and contact details.`;
+  `<b>Fig. 1</b> ${P.length} sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). The ringed point is my opening line, with hairlines to its five nearest work sentences. Each work links to its 3 nearest works. A link’s score is the cosine of its most similar pair of sentences. Job titles, code links and team lines are excluded. Only one sentence per work is named. The other marks are its remaining sentences and my skills, awards and contact details.`;
 
 // ---------- reading view ----------
 

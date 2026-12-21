@@ -10,6 +10,8 @@ const idOf = (hash) => {
   return BY_ID[id] ? id : null;
 };
 
+// a hash is user input: ids only, never a selector (#/x or #1 would throw)
+const byHash = (h) => { try { return document.getElementById(decodeURIComponent(h.slice(1))); } catch { return null; } };
 export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
   const view = $('#view');
   const article = $('#work-view');
@@ -228,7 +230,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     const left = now.work;
     swap(() => {
       push(fresh(null), hash && hash !== '#top' ? hash : location.pathname + location.search);
-      const target = hash && hash !== '#top' && document.querySelector(hash);
+      const target = hash && hash !== '#top' && byHash(hash);
       if (target) target.scrollIntoView();
       else window.scrollTo(0, y);
       const name = rowName(left);
@@ -277,7 +279,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     swap(() => {
       render(state, ride);
       if (y !== undefined) window.scrollTo(0, y);
-      else if (!state.work) document.querySelector(location.hash || '#top')?.scrollIntoView();
+      else if (!state.work) byHash(location.hash || '#top')?.scrollIntoView();
       else window.scrollTo(0, 0);
       const link = state.focus && (state.work ? article : document).querySelector(state.focus);
       if (back && link && state.lineY !== undefined) window.scrollBy(0, row(lineOf(link)).getBoundingClientRect().top - state.lineY);
@@ -324,7 +326,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
   if (state.work) {
     window.scrollTo(0, state.y ?? 0);
   } else if (state.y !== undefined) window.scrollTo(0, state.y);
-  else if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  else if (location.hash) byHash(location.hash)?.scrollIntoView();
   if (state.work && state.anchor) figure?.light(state.anchor);
 
   return { find };

@@ -17,6 +17,7 @@ function enhance() {
 
 function unavailable() {
   $('.plate').innerHTML = '<p class="unavailable">Map unavailable</p>';
+  document.querySelectorAll('button.find').forEach((b) => { b.hidden = true; }); // search needs the same vectors
 }
 
 createContact();
