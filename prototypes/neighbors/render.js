@@ -1,9 +1,10 @@
 // Pure HTML builders, shared by the browser and prerender.mjs. Facts come only from content.js.
 import * as C from '../shared/content.js';
 import { GROUPS } from '../nearest/corpus.js';
-import { BY_ID, bridges, heroNeighbors, fmt } from './graph.js';
+import { BY_ID, HERO_ID, bridges, heroNeighbors, fmt } from './graph.js';
+import { proof } from './proofs.js';
 
-const esc = (s) => String(s).replace(/(\w)'/g, '$1’').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const esc = (s) => String(s).replace(/(\w)'/g, '$1’').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const poly = (n, r, inner = r, turn = 0) =>
   Array.from({ length: n }, (_, k) => {
@@ -23,11 +24,13 @@ export const mark = (g) =>
   `<svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" fill="${GROUPS[g].color}">${SHAPES[GROUPS[g].mark]}</svg>`;
 
 // A footnote-style marker: the neighbor's mark, name and cosine score. Weak links say so.
-const nb = (from, n) => {
+// `from` is the work the link starts at (null for the opening line). `n` is a bridge.
+const nb = (from, n, label = BY_ID[from]?.name ?? 'the line above') => {
   const w = BY_ID[n.to];
   const weak = n.strength === 'distant' ? ' <span class="weak">distant</span>' : '';
-  return `<a class="nb" href="#work-${n.to}" aria-label="${esc(`Nearest to ${from}: ${w.name}, score ${fmt(n.score)}, ${n.strength}`)}">${mark(w.g)}<span class="nb-name">${esc(w.name)}</span> <span class="score">${fmt(n.score)}</span>${weak}</a>`;
+  return `<a class="nb" href="#work-${n.to}" data-follow data-from="${from ?? ''}" data-to="${n.to}" data-a="${n.a?.id ?? HERO_ID}" data-b="${n.b.id}" data-score="${fmt(n.score)}" aria-label="${esc(`Nearest to ${label}: ${w.name}, score ${fmt(n.score)}, ${n.strength}`)}">${mark(w.g)}<span class="nb-name">${esc(w.name)}</span> <span class="score">${fmt(n.score)}</span>${weak}</a>`;
 };
+const title = (id, name) => `<a href="#work-${id}" data-open="${id}">${esc(name)}</a>`;
 
 // "Mar 2026–Jun 2026" prints as "Mar–Jun 2026"
 const span = (d = '') => d.replace(/^(\w{3}) (\d{4})–(\w{3}) \2$/, '$1–$3 $2');
@@ -43,17 +46,21 @@ export function masthead() {
 function hero(P) {
   const n = heroNeighbors(P, 1)[0];
   return `<section class="hero" aria-label="Introduction">
-<h1><span class="line">${esc(C.person.line)}</span><span class="tail">&#8288;${nb('the line above', n)}</span></h1>
+<h1><span class="line">${esc(C.person.line)}</span><span class="tail">&#8288;${nb(null, n)}</span></h1>
 </section>`;
 }
+
+// The three algae numbers never appear apart.
+const aucLines = () =>
+  `<dl class="meta auc3" aria-label="ROC-AUC"><div><dt>inflated</dt><dd>0.761</dd></div><div><dt>unseen states</dt><dd>0.512</dd></div><div><dt>cross-state</dt><dd>0.58–0.64</dd></div></dl>`;
 
 function works(P) {
   const rows = C.projects.map((p, i) => {
     const top = bridges(p.id, P, 1)[0];
     return `<li class="work" id="work-${p.id}">
 <span class="no">${String(i + 1).padStart(2, '0')}</span>
-<div class="work-main"><h3>${esc(p.name)}</h3><p class="deck">${esc(C.copy.projects[p.id].short)}</p></div>
-<div class="work-side">${p.dates && !p.tag.includes(p.dates) ? `<p class="meta">${esc(span(p.dates))}</p>` : ''}<p class="meta tag">${esc(p.tag)}</p>${nb(p.name, top)}</div>
+<div class="work-main"><h3>${title(p.id, p.name)}</h3><p class="deck">${esc(C.copy.projects[p.id].short)}</p></div>
+<div class="work-side">${p.dates && !p.tag.includes(p.dates) ? `<p class="meta">${esc(span(p.dates))}</p>` : ''}${p.id === 'algae' ? aucLines() : `<p class="meta tag">${esc(p.tag)}</p>`}${nb(p.id, top)}</div>
 </li>`;
   });
   return `<section id="work" aria-labelledby="h-work">
@@ -66,8 +73,8 @@ const row = (P, id, { dates, current, role, org, line }) => {
   const top = bridges(id, P, 1)[0];
   return `<li class="role-row" id="work-${id}">
 <p class="meta when">${current ? '<span class="now">Now</span>' : ''}<span>${esc(span(dates))}</span></p>
-<div><h3>${esc(org)}</h3><p class="title">${esc(role)}</p><p class="said">${esc(line)}</p></div>
-<div class="near">${nb(org, top)}</div>
+<div><h3>${title(id, org)}</h3><p class="title">${esc(role)}</p><p class="said">${esc(line)}</p></div>
+<div class="near">${nb(id, top)}</div>
 </li>`;
 };
 
@@ -125,3 +132,121 @@ export const page = (P) =>
 
 export const caption = (P) =>
   `<b>Fig. 1</b> ${P.length} sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). The ringed point is my opening line, with hairlines to its five nearest work sentences. Each work links to its 3 nearest works. A link’s score is the cosine of its most similar pair of sentences. Job titles, code links and team lines are excluded. Unlabeled marks are sentences about me, my skills, awards and contact details.`;
+
+// ---------- reading view ----------
+
+const orgName = (l) => l.name.replace(/ \(.*\)$/, '');
+
+// Everything a work's page says, each sentence tagged with its corpus id so links can land on it.
+function record(id) {
+  const p = C.projects.find((x) => x.id === id);
+  if (p) {
+    const cp = C.copy.projects[id] ?? {};
+    const status = p.status ?? cp.status;
+    return {
+      kicker: [p.tier, p.id === 'algae' ? null : p.tag, p.dates && !p.tag.includes(p.dates) ? span(p.dates) : null],
+      title: p.name,
+      deck: [`${id}.oneLine`, p.oneLine],
+      why: p.why && [`${id}.why`, p.why],
+      pipeline: p.pipeline && [`${id}.pipeline`, `${p.name} pipeline: ${p.pipeline.join(', ')}.`],
+      facts: p.facts.map((s, i) => [`${id}.fact.${i}`, s]),
+      notes: [p.feature && [`${id}.feature`, p.feature], status && [`${id}.status`, status], cp.team && [`${id}.team`, cp.team]],
+      stack: p.stack,
+      links: [p.links?.repo && ['Code', p.links.repo], p.links?.demo && ['Demo video', p.links.demo]],
+    };
+  }
+  const x = C.experience.find((e) => e.id === id);
+  if (x) {
+    const list = (x.bullets?.length ? x.bullets : [x.text]).map((s, i) => [x.bullets?.length ? `${id}.bullet.${i}` : `${id}.text`, s]);
+    return {
+      kicker: [span(x.dates), x.location, x.current ? 'Now' : null],
+      title: x.org,
+      deck: [null, x.orgNote ? `${x.role}. ${x.orgNote}.` : `${x.role}.`],
+      why: [null, C.copy.experience[id].line],
+      facts: list,
+      earlier: x.earlier && {
+        head: `Earlier: ${x.earlier.role}, ${span(x.earlier.dates)}`,
+        facts: (x.earlierBullets ?? []).map((s, i) => [`${id}.earlierBullet.${i}`, s]),
+      },
+      notes: [id === 'stealth-edtech' && [null, C.copy.site.status.stealth], x.note && [null, x.note]],
+    };
+  }
+  const l = C.leadership.find((e) => e.id === id);
+  return {
+    kicker: ['Public impact', span(l.dates), l.place],
+    title: orgName(l),
+    deck: [null, `${l.role}.`],
+    why: [null, C.copy.leadership[id].line],
+    facts: [[`${id}.text`, l.text], ...(l.bullets ?? []).map((s, i) => [`${id}.bullet.${i}`, s])],
+    notes: [],
+  };
+}
+
+// arrival: { from, anchor, score } when the reader followed a link here
+export function reading(id, engine, arrival) {
+  const r = record(id);
+  const near = bridges(id, engine.P);
+  const sentence = (pair, tag = 'p', cls = '') => {
+    if (!pair) return '';
+    const [sid, text] = pair;
+    const landed = sid && sid === arrival?.anchor;
+    // A link back to where you came from is the return marker, not a second copy.
+    const out = near.filter((n) => n.a.id === sid && !(landed && n.to === arrival.from));
+    const back =
+      landed && arrival.from
+        ? `<a class="nb return" href="#work-${arrival.from}" data-return aria-label="${esc(`Back to ${BY_ID[arrival.from].name}, score ${arrival.score}`)}"><span aria-hidden="true">←</span><span class="nb-name">${esc(BY_ID[arrival.from].name)}</span> <span class="score">${arrival.score}</span></a>`
+        : '';
+    const marks = back + out.map((n) => nb(id, n)).join('');
+    return `<${tag} class="${cls}${landed ? ' landed' : ''}"${sid ? ` data-s="${sid}" tabindex="-1"` : ''}><span class="said-line">${esc(text)}</span>${marks ? `<span class="marks">${marks}</span>` : ''}</${tag}>`;
+  };
+  const facts = (list) => `<ol class="facts">${list.map((f) => sentence(f, 'li')).join('')}</ol>`;
+  const notes = r.notes.filter(Boolean);
+  const links = (r.links ?? []).filter(Boolean);
+  const here = (n) => engine.P.find((p) => p.id === n.a.id).text;
+  return `<header class="work-head">
+<p class="kicker">${r.kicker.filter(Boolean).map((k) => `<span>${esc(k)}</span>`).join('')}</p>
+<h1 tabindex="-1">${esc(r.title)}</h1>
+${sentence(r.deck, 'p', 'lede')}
+${sentence(r.why, 'p', 'why')}
+</header>
+${proof(id, engine)}
+${sentence(r.pipeline, 'p', 'pipe-line')}
+${facts(r.facts)}
+${r.earlier ? `<h2 class="label sub"><span>${esc(r.earlier.head)}</span></h2>${facts(r.earlier.facts)}` : ''}
+${notes.length ? `<div class="notes">${notes.map((n) => sentence(n)).join('')}</div>` : ''}
+${r.stack ? `<p class="stack">${r.stack.map((s) => `<span>${esc(s)}</span>`).join(' ')}</p>` : ''}
+${links.length ? `<p class="links">${links.map(([t, u]) => `<a href="${esc(u)}">${t} ↗</a>`).join('')}</p>` : ''}
+<section class="nearest" aria-labelledby="h-near">
+<h2 class="label" id="h-near"><span>Nearest work</span><span class="key">The two closest sentences</span></h2>
+<ol>${near
+    .map((n) => {
+      const w = BY_ID[n.to];
+      return `<li>
+<p class="big"><span class="cos">${fmt(n.score)}</span><span class="word">${n.strength}</span></p>
+<div class="pair">
+<p class="from" data-here><span class="who-said">${esc(BY_ID[id].name)}</span>${esc(here(n))}</p>
+<p class="to"><span class="who-said">${mark(w.g)}${esc(w.name)}</span>${esc(n.b.text)}</p>
+<p><a class="follow" href="#work-${n.to}" data-follow data-from="${id}" data-to="${n.to}" data-a="${n.a.id}" data-b="${n.b.id}" data-score="${fmt(n.score)}" aria-label="${esc(`Follow to ${w.name}, score ${fmt(n.score)}, ${n.strength}`)}">Follow to ${esc(w.name)} <span aria-hidden="true">→</span></a></p>
+</div>
+</li>`;
+    })
+    .join('')}</ol>
+</section>`;
+}
+
+// trail: [{ work, score }] oldest first, ending with the current work
+export function runhead(trail) {
+  const shown = trail.slice(-4);
+  const hidden = trail.length - shown.length;
+  const crumbs = shown.map((t, i) => {
+    const last = i === shown.length - 1;
+    const edge = i && t.score ? `<span class="edge"><span class="score">${t.score}</span></span>` : i ? '<span class="edge"></span>' : '';
+    const name = last
+      ? `<span aria-current="page">${esc(BY_ID[t.work].name)}</span>`
+      : `<a href="#work-${t.work}" data-crumb="${shown.length - 1 - i}">${esc(BY_ID[t.work].name)}</a>`;
+    return `<li>${edge}${name}</li>`;
+  });
+  return `<a class="index" href="#top" data-index><span aria-hidden="true">←</span> Index</a>
+<ol class="trail" aria-label="Path">${hidden ? '<li>…<span class="edge"></span></li>' : ''}${crumbs.join('')}</ol>
+<a class="name" href="#top" data-index>${esc(C.person.name)}</a>`;
+}

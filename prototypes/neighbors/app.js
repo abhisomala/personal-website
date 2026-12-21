@@ -2,6 +2,7 @@
 import { createEngine } from './engine.js';
 import { createFigure } from './figure.js';
 import { page, caption } from './render.js';
+import { createRouter } from './follow.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -28,10 +29,12 @@ createEngine()
       host.innerHTML = t.innerHTML;
       enhance();
     }
-    $('#fig-cap').innerHTML = caption(engine.P);
-    if (!createFigure($('#fig1'), engine)) unavailable();
+    const figure = createFigure($('#fig1'), engine);
+    if (!figure) unavailable();
+    createRouter(engine, figure, caption(engine.P));
   })
   .catch((err) => {
     console.error(err);
+    document.documentElement.classList.remove('deep');
     unavailable();
   });
