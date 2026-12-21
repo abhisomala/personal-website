@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Abhijit Somala: Delta</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Martian+Mono:wght@300..600&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=sentient@300,400&display=swap">
+<style>
+:root{--ink:#0B0B0C;--paper:#F2EFE8;--before:#6A655E;--mute:#98938A;--signal:#FF4A1C;--honest:#8DB4FF;--m:clamp(20px,3.4vw,48px)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--ink);color:var(--paper)}
+body{font-family:Sentient,Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-font-smoothing:antialiased;cursor:pointer}
+.mono,.tag,.slot small,.prompt,button.act{font-family:'Martian Mono',monospace;font-stretch:80%;letter-spacing:.01em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+header{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:28px var(--m) 0}
+h1{font-weight:400;font-size:24px;line-height:1.1;letter-spacing:-.01em}
+h1 span{display:block;margin-top:6px;font-size:15px;color:var(--mute)}
+nav{display:flex;gap:28px}
+.slot{background:none;border:0;border-top:1px solid #2b2a28;color:var(--before);text-align:left;cursor:pointer;min-width:112px;padding:9px 0 4px;font:700 26px/1 Anybody,sans-serif;font-stretch:65%}
+.slot b{display:block;font-weight:700;white-space:nowrap;height:26px}
+.slot small{display:block;margin-top:8px;font-size:10px;font-weight:400;color:var(--mute)}
+.slot.done{color:var(--signal)}.slot.done.blue{color:var(--honest)}
+.slot[aria-current=true]{border-top-color:var(--paper)}
+:focus-visible{outline:2px solid var(--signal);outline-offset:4px}
+main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:120px var(--m) var(--m)}
+.num{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0;padding-bottom:3vh;clip-path:inset(-20px -100vw 0);font-family:Anybody,sans-serif;font-variant-numeric:tabular-nums;position:relative}
+.row{display:flex;line-height:1;white-space:pre;height:.86em;position:relative}
+.col{position:relative;height:1em;top:-.07em;clip-path:inset(0 -.04em)}
+.strip{position:absolute;left:0;top:0;width:100%;will-change:transform}
+.strip i{display:flex;justify-content:center;font-style:normal;height:1em}
+.tag{font-size:12px;font-weight:400;color:var(--mute);display:flex;justify-content:space-between;gap:16px;padding-bottom:12px}
+.tag em{font-style:normal;color:var(--paper)}
+.line{height:2px;background:#2b2a28;position:relative;flex:none}
+.line i{position:absolute;inset:0;background:var(--signal);transform-origin:left;transform:scaleX(0)}
+.foot{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;padding-top:22px;height:200px;flex:none;align-content:start}
+.prompt{grid-column:1;grid-row:1;font-size:15px;color:var(--paper)}
+.say{grid-column:1;grid-row:1;font-size:clamp(20px,2.1vw,30px);font-weight:300;line-height:1.28;max-width:34ch;text-wrap:pretty}
+.say s{text-decoration:none;color:transparent}
+.why{grid-column:2;grid-row:1;font-size:17px;line-height:1.45;color:var(--mute);max-width:36ch;justify-self:end}
+.after{font-family:'Martian Mono',monospace;font-size:13px;margin-top:14px;color:var(--honest);transition:opacity .4s,transform .6s cubic-bezier(.2,.8,.2,1)}
+.after.off{opacity:0;transform:translateY(8px)}
+.ghost{position:fixed;z-index:4;pointer-events:none;white-space:pre;transform-origin:0 0;font-family:Anybody,sans-serif;line-height:1}
+.stack{display:flex;flex-direction:column;align-items:center;transform-origin:50% 100%}
+.rm .foot{display:flex;flex-direction:column;gap:18px;height:280px}.rm .why{justify-self:start}
+.act{background:none;border:1px solid var(--paper);color:var(--paper);padding:14px 20px;font-size:13px;cursor:pointer;justify-self:start}
+.end{margin:auto 0;user-select:text;-webkit-user-select:text;cursor:auto}
+.end p{font-size:clamp(22px,2.6vw,36px);font-weight:300;color:var(--mute);margin-bottom:2vh}
+.end .mail{display:block;font-family:Anybody,sans-serif;font-weight:700;font-stretch:70%;font-size:9.2vw;line-height:1;color:var(--paper);text-decoration:none;white-space:nowrap}
+.end .mail:hover{color:var(--signal)}
+.end ul{display:flex;gap:28px;list-style:none;margin-top:5vh;flex-wrap:wrap;align-items:center}
+.end a:not(.mail){color:var(--paper);font-size:20px;text-underline-offset:5px}
+@media (orientation:portrait){
+ header{flex-direction:column;gap:18px;padding-top:20px}
+ nav{width:100%;overflow-x:auto;gap:12px;touch-action:pan-x;scrollbar-width:none}
+ .slot{min-width:0;flex:1 0 76px;font-size:20px}.slot b{height:20px}
+ main{padding-top:176px}
+ .foot{display:flex;flex-direction:column;gap:14px;height:252px}
+ .say{font-size:19px}.why{font-size:14px;justify-self:start;margin-top:auto}
+ .foot>.prompt{display:block}
+ .num{justify-content:center}
+ .end .mail{font-size:12vw;white-space:normal;line-height:1}
+}
+@media (prefers-reduced-motion:reduce){main{transition:opacity .15s}.after{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Abhijit Somala<span>ML researcher at Cornell, founding engineer</span></h1>
+  <nav aria-label="Results index"></nav>
+</header>
+<main></main>
+<p class="sr" aria-live="polite" id="live"></p>
+<script type="module">
+import {projects, experience, contact, copy} from '../../shared/content.js';
+
+const by = (list, id) => list.find(x => x.id === id);
+const sight = by(projects,'opensight'), algae = by(projects,'algae'), com = by(experience,'comsail');
+const D = [
+  {name:'OpenSight', what:'Amazon product search', from:['10','min'], to:['<60','s'], a:'10 min', b:'<60 s', spoken:'10 minutes to under 60 seconds',
+   prompt:'Hold to run it with OpenSight.', why:sight.why,
+   say:copy.numbers.find(n => n.figure === 'under 60 seconds').line},
+  {name:'CoMSAIL', what:'Seam error vs real data', from:['74x'], to:['1.07x'], a:com.metric.from, b:com.metric.to, spoken:'74 times to 1.07 times real data',
+   prompt:'Hold to stitch the seams.', why:copy.experience.comsail.story.split('. ')[0] + '.',
+   say:copy.experience.comsail.line},
+  {name:'Algae Bloom', what:'ROC-AUC', algae:true, a:'0.761', b:'0.58–0.64', spoken:'0.761 in sample, 0.512 on new states',
+   prompt:'Hold to train the detector.', why:algae.oneLine,
+   say:'In-sample, 0.761 looked like a working detector. Folds shared the same states. On entirely new states it fell to 0.512, chance level.',
+   after:'Honest cross-state AUC 0.58–0.64'}
+];
+
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 4*t*t*t : 1 - (-2*t + 2) ** 3 / 2;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const main = $('main'), nav = $('nav'), live = $('#live');
+const done = new Set();
+const portrait = () => innerHeight > innerWidth;
+const axes = p => ({wdth: lerp(portrait() ? 105 : 150, 50, p), wght: lerp(800, 600, p)});
+const vary = p => { const a = axes(p); return `"wdth" ${a.wdth}, "wght" ${a.wght}`; };
+
+/* glyph widths in em, sampled along p, so columns can squeeze without layout reads per frame */
+const probe = document.createElement('span');
+probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:100px/1 Anybody,sans-serif;font-variant-numeric:tabular-nums';
+document.body.append(probe);
+const N = 8;
+const widths = g => Array.from({length:N+1}, (_, i) => { probe.style.fontVariationSettings = vary(i/N); probe.textContent = g; return probe.getBoundingClientRect().width / 100; });
+const at = (arr, p) => { const x = clamp(p) * N, i = Math.min(N-1, x|0); return lerp(arr[i], arr[i+1], x - i); };
+
+let cur = 0, p = 0, v = 0, target = 0, holding = false, auto = null, locked = false, snapped = false, rows = [], grow = 1, els = {}, lockTimer = 0, lastWheel = 0;
+
+nav.innerHTML = D.map((d, i) => `<button class="slot" data-i="${i}" aria-label="${d.name}: ${d.spoken}"><b>${d.a}</b><small>${d.name}</small></button>`).join('')
+  + `<button class="slot" data-i="3" aria-label="Contact"><b>you</b><small>Contact</small></button>`;
+const slots = [...nav.children];
+function paintNav() {
+  slots.forEach((s, i) => {
+    s.setAttribute('aria-current', i === cur);
+    s.classList.toggle('done', done.has(i)); s.classList.toggle('blue', done.has(i) && i === 2);
+    if (i < 3) $('b', s).textContent = done.has(i) ? D[i].b : D[i].a;
+  });
+}
+
+function go(i, enter) {
+  clearTimeout(lockTimer);
+  cur = i; p = v = target = 0; holding = locked = snapped = false; auto = null; rows = [];
+  paintNav();
+  if (i === 3) return end(enter);
+  const d = D[i];
+  main.innerHTML = `
+    <h2 class="sr">${d.name}: ${d.spoken}</h2>
+    <div class="num" aria-hidden="true"></div>
+    <div class="tag mono"><span>${d.name}, ${d.what}</span><em id="state"></em></div>
+    <div class="line" aria-hidden="true"><i></i></div>
+    <div class="foot">
+      <div class="ask" style="grid-column:1;grid-row:1;z-index:1"><p class="prompt">${d.prompt}</p></div>
+      <div style="grid-column:1;grid-row:1"><p class="say"></p>${d.after ? `<p class="after off">${d.after}</p>` : ''}</div>
+      <p class="why">${d.why}</p>
+    </div>`;
+  els = {num:$('.num', main), fill:$('.line i', main), say:$('.say', main), prompt:$('.prompt', main), state:$('#state'), after:$('.after', main)};
+  if (RM) reduced(d); else build(d);
+  if (enter && !RM) main.animate([{transform:'translateY(40vh)', opacity:0}, {transform:'none', opacity:1}], {duration:800, easing:'cubic-bezier(.2,.8,.2,1)'});
+  else if (enter) main.animate([{opacity:0}, {opacity:1}], 150);
+  render();
+}
+
+function build(d) {
+  let spec;
+  if (d.algae) spec = [[...'0.500'].map(c => [c, c])];
+  else {
+    const pairs = portrait() ? d.from.map((f, r) => [f, d.to[r]]) : [[d.from.join(' '), d.to.join(' ')]];
+    spec = pairs.map(([f, t]) => {
+      let a = [...f], b = [...t];
+      if (f === '74x') a = ['7','4','','','x'];
+      if (f === '10 min') { a = ['1','0','',' ','m','i','n']; b = ['<','6','0',' ','s','','']; }
+      const n = Math.max(a.length, b.length);
+      return Array.from({length:n}, (_, i) => [a[i] ?? '', b[i] ?? '']);
+    });
+  }
+  const availW = els.num.clientWidth, availH = els.num.clientHeight * .9;
+  const stack = document.createElement('div'); stack.className = 'stack'; els.num.append(stack); els.stack = stack;
+  rows = spec.map(cols => {
+    const row = document.createElement('div'); row.className = 'row';
+    const data = cols.map(([a, b]) => {
+      const col = document.createElement('span'); col.className = 'col';
+      const strip = document.createElement('span'); strip.className = 'strip';
+      const mids = a !== b && /^\d$/.test(a) && /^\d$/.test(b) ? [String((+a + 5) % 10)] : [];
+      const seq = a === b ? [a] : [a, ...mids, b];
+      strip.innerHTML = seq.map(g => `<i>${g === '<' ? '&lt;' : g}</i>`).join('');
+      col.append(strip); row.append(col);
+      const digit = d.algae && a !== '.';
+      return {col, strip, n:seq.length - 1, wa:widths(digit ? '0' : a), wb:widths(digit ? '0' : b), digit};
+    });
+    stack.append(row);
+    const span = k => data.reduce((s, c) => s + at(c[k], k === "wa" ? 0 : 1), 0);
+    const size = Math.min(availW / Math.max(span('wa'), span('wb')) / (d.algae ? 1.07 : 1.005), availH / spec.length / .9);
+    row.style.fontSize = size + 'px';
+    return {row, data, after:span('wb') * size};
+  });
+  grow = Math.max(1, Math.min(1.8, availH / stack.offsetHeight, availW * .94 / Math.max(...rows.map(r => r.after))));
+}
+
+function render() {
+  if (cur === 3) return;
+  const d = D[cur], q = clamp(p);
+  els.fill.style.transform = `scaleX(${q})`;
+  els.prompt.style.opacity = clamp(1 - q * 8);
+  const n = RM ? (locked ? d.say.length : 0) : Math.round(d.say.length * clamp((q - (d.algae ? .6 : .25)) / (d.algae ? .34 : .7)));
+  els.say.innerHTML = '';
+  els.say.append(d.say.slice(0, n), Object.assign(document.createElement('s'), {textContent:d.say.slice(n)}));
+  if (RM) return;
+  const snap = d.algae && q >= .6;
+  const sq = d.algae ? clamp((q - .6) / .4) : q;
+  const shape = d.algae ? sq : ease(q);
+  let value = '';
+  if (d.algae) {
+    value = (snap ? .512 : lerp(.5, .761, ease(clamp(q / .58)))).toFixed(3);
+    if (snap !== snapped) { snapped = snap; if (snap) crack(); }
+    els.state.textContent = snap ? '0.512 on new states: chance level' : q > .5 ? '0.761 in-sample: inflated' : q > .02 ? 'training' : 'chance is 0.500';
+    els.state.style.color = snap ? 'var(--honest)' : '';
+    els.after.classList.toggle('off', q < .93);
+  } else els.state.textContent = q > .97 ? d.b : d.a;
+  const col = snap ? '#8DB4FF' : `color-mix(in srgb, #F2EFE8 ${Math.round((d.algae ? clamp(q/.55) : ease(q)) * 100)}%, #6A655E)`;
+  els.stack.style.transform = `scale(${lerp(1, grow, ease(shape))})`;
+  rows.forEach(({row, data}) => {
+    row.style.fontVariationSettings = vary(shape);
+    row.style.color = col;
+    row.style.transform = d.algae && !snap ? `scale(${1 + .06 * ease(clamp(q/.6))})` : '';
+    data.forEach((c, i) => {
+      c.col.style.width = lerp(at(c.wa, shape), at(c.wb, shape), ease(clamp((shape - .1) / .8))) + 'em';
+      if (d.algae) c.strip.firstChild.textContent = value[i];
+      else c.strip.style.transform = `translateY(${-ease(clamp((q - i * .035) / .76)) * c.n}em)`;
+    });
+  });
+}
+
+/* the inflated number breaks in two and falls, the real one is underneath */
+function crack() {
+  const row = rows[0].row, r = row.getBoundingClientRect(), cs = getComputedStyle(row);
+  const jag = 'polygon(0 0,100% 0,100% 38%,82% 55%,66% 44%,51% 62%,37% 46%,20% 58%,0 47%)';
+  const low = 'polygon(0 47%,20% 58%,37% 46%,51% 62%,66% 44%,82% 55%,100% 38%,100% 100%,0 100%)';
+  [[jag, -60, -5], [low, 190, 4]].forEach(([clip, y, rot]) => {
+    const g = document.createElement('div'); g.className = 'ghost'; g.setAttribute('aria-hidden', 'true'); g.textContent = '0.761';
+    g.style.cssText = `left:${r.left}px;top:${r.top - parseFloat(cs.fontSize) * .07}px;width:${r.width}px;text-align:center;font-size:${cs.fontSize};font-variation-settings:${vary(0)};color:#F2EFE8;clip-path:${clip};transform-origin:50% 50%`;
+    document.body.append(g);
+    g.animate([{transform:'none', opacity:1}, {transform:`translateY(${y}px) rotate(${rot}deg)`, opacity:0}], {duration:750, easing:'cubic-bezier(.45,0,.8,.4)'}).onfinish = () => g.remove();
+  });
+  main.animate([0, -6, 6, -4, 3, -1, 0].map(x => ({transform:`translateX(${x}px)`})), {duration:380});
+}
+
+function reduced(d) {
+  document.body.classList.add('rm');
+  els.num.style.cssText = 'justify-content:center;align-items:flex-start;font-weight:700;line-height:1.05';
+  els.num.style.fontStretch = '80%';
+  els.num.innerHTML = `<div style="font-size:clamp(40px,9vw,130px);color:var(--before)">${d.a.replace('<','&lt;')} →</div>
+    <div style="font-size:clamp(72px,18vw,260px);color:${d.algae ? 'var(--honest)' : 'var(--paper)'}">${d.algae ? '0.512' : d.b.replace('<','&lt;')}</div>`;
+  els.state.textContent = d.algae ? '0.761 inflated, 0.512 chance level' : '';
+  els.prompt.innerHTML = '<button class="act">Show result</button>';
+  $('button', els.prompt).onclick = () => { p = 1; complete(); els.prompt.innerHTML = '<button class="act">Next</button>'; $('button', els.prompt).onclick = () => go(cur + 1, true); $('button', els.prompt).focus(); };
+}
+
+function complete() {
+  if (locked) return;
+  locked = true; holding = false; auto = null; p = target = 1; v = 0;
+  done.add(cur); paintNav(); render();
+  if (RM) els.prompt.style.opacity = 1;
+  const d = D[cur];
+  live.textContent = `${d.name}. ${d.say} ${d.after ?? ''}`;
+  if (RM) return;
+  navigator.userActivation?.hasBeenActive && navigator.vibrate?.(12);
+  els.state.textContent = d.algae ? '0.512 on new states: chance level' : d.b;
+  lockTimer = setTimeout(advance, 3200);
+}
+
+/* the finished number shrinks into its slot: the result becomes the navigation */
+function advance() {
+  if (!locked) return;
+  clearTimeout(lockTimer);
+  const i = cur, slot = $('b', slots[i]), box = els.num;
+  const rs = rows.map(r => r.row.getBoundingClientRect());
+  const left = Math.min(...rs.map(r => r.left)), top = rs[0].top, w = Math.max(...rs.map(r => r.right)) - left, h = rs.at(-1).bottom - top;
+  const g = box.cloneNode(true); g.className = 'ghost';
+  const b = box.getBoundingClientRect();
+  g.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:${getComputedStyle(box).paddingBottom};transform-origin:${left - b.left}px ${top - b.top}px`;
+  document.body.append(g);
+  const t = slot.getBoundingClientRect(), s = Math.min(26 / rs[0].height, 110 / w);
+  slot.style.opacity = 0;
+  go(i + 1, true);
+  g.animate([{transform:'none', opacity:1}, {transform:`translate(${t.left - left}px,${t.top - top}px) scale(${s})`, opacity:.9}], {duration:700, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards'})
+    .onfinish = () => { g.remove(); slot.style.opacity = 1; };
+}
+
+function end(enter) {
+  main.innerHTML = `<div class="end">
+    <h2 class="sr">Contact Abhijit Somala</h2>
+    <p>The last before is your empty inbox.</p>
+    <a class="mail" href="mailto:${contact.email}">${contact.email.replace('@', '<wbr>@')}</a>
+    <ul><li><button class="act">Copy email</button></li><li><a href="${contact.github}">GitHub</a></li><li><a href="${contact.linkedin}">LinkedIn</a></li></ul>
+  </div>`;
+  const b = $('button', main);
+  b.onclick = () => navigator.clipboard.writeText(contact.email).then(() => { b.textContent = 'Copied'; live.textContent = 'Email copied'; }, () => { b.textContent = 'Select the address to copy'; });
+  if (enter) main.animate(RM ? [{opacity:0}, {opacity:1}] : [{transform:'translateY(40vh)', opacity:0}, {transform:'none', opacity:1}], {duration:RM ? 150 : 800, easing:'cubic-bezier(.2,.8,.2,1)'});
+}
+
+/* input: hold ramps the target, a critically damped spring follows it */
+let dragY = null, dragP = 0;
+const interactive = e => e.target.closest?.('a,button,.end');
+function press() { if (cur === 3 || RM) return; if (locked) return advance(); auto = null; holding = true; target = Math.max(target, p); }
+function release() { holding = false; dragY = null; if (!locked) target = 0; }
+addEventListener('pointerdown', e => { if (e.button || interactive(e)) return; dragY = e.clientY; dragP = p; press(); });
+addEventListener('pointermove', e => {
+  if (dragY === null || locked || e.pointerType === 'mouse') return;
+  const up = dragY - e.clientY;
+  if (Math.abs(up) > 14) { holding = false; target = clamp(dragP + up / (innerHeight * .45)); }
+});
+addEventListener('pointerup', release); addEventListener('pointercancel', release); addEventListener('blur', release);
+addEventListener('contextmenu', e => { if (!interactive(e)) e.preventDefault(); });
+addEventListener('wheel', e => {
+  if (RM || cur === 3) return;
+  const now = performance.now();
+  if (locked) { if (e.deltaY > 0 && now - lastWheel > 250) advance(); lastWheel = now; return; }
+  lastWheel = now; auto = null; target = clamp(target + e.deltaY / 1100);
+}, {passive:true});
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') return void go(Math.min(3, cur + 1), true);
+  if (e.key === 'ArrowLeft') return void go(Math.max(0, cur - 1), true);
+  if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('a,button')) { e.preventDefault(); if (!e.repeat) press(); }
+});
+addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); });
+nav.addEventListener('click', e => { const s = e.target.closest('.slot'); if (s) { done.delete(+s.dataset.i); go(+s.dataset.i, true); s.blur(); } });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => go(cur), 150); });
+
+let last = performance.now();
+function frame(now) {
+  let dt = Math.min(.064, (now - last) / 1000); last = now;
+  if (!RM && cur < 3 && !locked) {
+    if (holding) target = Math.min(1.02, target + dt * .62);
+    else if (auto) { const t = (now - auto) / 1000; target = t < 2.1 ? t * .62 : t < 3.6 ? 1 : 0; if (t > 3.7) auto = null; }
+    else if (dragY === null && target < 1 && now - lastWheel > 900) target = 0;
+    const before = p;
+    for (let h = dt; h > 0; h -= 1/120) { const s = Math.min(h, 1/120); v += (90 * (target - p) - 19 * v) * s; p += v * s; }
+    if (Math.abs(target - p) < .0004 && Math.abs(v) < .001) p = target, v = 0;
+    if (p >= .999 && !auto) complete();
+    else if (p !== before) render();
+  }
+  requestAnimationFrame(frame);
+}
+
+await Promise.all([document.fonts.load('800 100px Anybody', '10min<sx.'), document.fonts.load('400 12px "Martian Mono"')]).catch(() => {});
+go(0);
+requestAnimationFrame(frame);
+if (!RM) setTimeout(() => { if (cur === 0 && !holding && !p && !done.size) auto = performance.now(); }, 1200);
+</script>
+</body>
+</html>
