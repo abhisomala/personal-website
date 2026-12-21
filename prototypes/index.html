@@ -3,38 +3,422 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prototypes · Abhijit Somala</title>
+<title>Portfolio Comparison Hub · Abhijit Somala</title>
 <meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap">
 <style>
-  :root { --ground: #f2f3f1; --ink: #15191c; --muted: #4f5a60; --rule: #c9cecb; --focus: #1f4fd1; }
-  @media (prefers-color-scheme: dark) { :root { --ground: #121516; --ink: #eceeec; --muted: #a3acae; --rule: #343a3c; --focus: #8fb0ff; } }
+  :root {
+    --ground: #f3f4f1;
+    --surface: #fcfcfa;
+    --ink: #111921;
+    --muted: #4b5863;
+    --rule: rgba(17, 25, 33, 0.14);
+    --accent-c: #b84b27;
+    --accent-n: #2b59c3;
+    --accent-l: #2e6b4e;
+    --focus: #1f4fd1;
+    --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Martian Mono", ui-monospace, Menlo, monospace;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #111518;
+      --surface: #181d21;
+      --ink: #eceeed;
+      --muted: #a2aeb4;
+      --rule: rgba(236, 238, 237, 0.14);
+      --focus: #8fb0ff;
+    }
+  }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: clamp(24px, 6vw, 72px) 16px; }
-  main { max-width: 760px; margin: 0 auto; }
-  h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; letter-spacing: -0.01em; margin-bottom: .5rem; }
-  .lede { color: var(--muted); max-width: 60ch; margin-bottom: 2.5rem; }
-  ol { list-style: none; padding: 0; border-top: 1px solid var(--rule); }
-  li { border-bottom: 1px solid var(--rule); }
-  a { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; padding: 1.25rem .25rem; color: inherit; text-decoration: none; }
-  a:hover .name { text-decoration: underline; text-underline-offset: .2em; }
-  a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-  .name { font-size: 1.25rem; font-weight: 650; }
-  .slot { color: var(--muted); font-size: .9rem; align-self: center; }
-  .what { grid-column: 1 / -1; color: var(--muted); max-width: 62ch; }
-  footer { margin-top: 2.5rem; color: var(--muted); font-size: .9rem; }
-  code { font: .9em ui-monospace, Menlo, monospace; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 15.5px/1.55 var(--sans);
+    padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 40px);
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 1120px; margin: 0 auto; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+  .skip-link {
+    position: fixed;
+    left: 16px;
+    top: 12px;
+    z-index: 50;
+    background: var(--ink);
+    color: var(--surface);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-160%);
+    transition: transform 160ms var(--ease-out);
+  }
+  .skip-link:focus-visible { transform: translateY(0); }
+
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .top h1 {
+    font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  .lede {
+    color: var(--muted);
+    max-width: 66ch;
+    margin-top: 8px;
+  }
+  .top-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .pill-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--surface);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: border-color 160ms ease, transform 140ms var(--ease-out);
+  }
+  .pill-link:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) {
+    .pill-link:hover { border-color: var(--ink); }
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 28px;
+  }
+  @media (max-width: 940px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 22px;
+    gap: 18px;
+  }
+  .card-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 500 12px/1 var(--mono);
+    color: var(--muted);
+  }
+  .card-tag i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--dot, var(--ink));
+  }
+  .card h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin-top: 8px;
+  }
+  .card .sub {
+    color: var(--muted);
+    font-size: 14.5px;
+    margin-top: 6px;
+  }
+  .points {
+    margin-top: 14px;
+    padding-left: 18px;
+    font-size: 14px;
+    display: grid;
+    gap: 6px;
+  }
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--surface);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity 150ms ease, transform 140ms var(--ease-out);
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover { opacity: 0.88; }
+  }
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    color: var(--muted);
+    transition: border-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out);
+  }
+  .btn-quiet:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-quiet:hover { border-color: var(--ink); color: var(--ink); }
+  }
+
+  section.matrix {
+    margin-top: 36px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 22px;
+  }
+  section.matrix h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: left;
+  }
+  th, td {
+    padding: 10px 12px;
+    border-top: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  th {
+    font: 500 12px/1.3 var(--mono);
+    color: var(--muted);
+    border-top: 0;
+  }
+  td:first-child {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  section.archive {
+    margin-top: 32px;
+    padding-top: 22px;
+    border-top: 1px solid var(--rule);
+  }
+  section.archive h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .archive-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .archive-item {
+    display: block;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    text-decoration: none;
+    transition: border-color 150ms ease, transform 140ms var(--ease-out);
+  }
+  .archive-item:active { transform: scale(0.98); }
+  @media (hover: hover) and (pointer: fine) {
+    .archive-item:hover { border-color: var(--ink); }
+  }
+  .archive-item strong { display: block; font-size: 14.5px; }
+  .archive-item span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  footer {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  code { font: 0.9em var(--mono); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pill-link, .btn-primary, .btn-quiet, .archive-item { transition: none; }
+    .pill-link:active, .btn-primary:active, .btn-quiet:active, .archive-item:active { transform: none; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Three directions for one site</h1>
-  <p class="lede">Four prototypes were built from the same content file (<code>shared/content.js</code>) and tested across desktop, mobile, keyboard, reduced motion, and WebGL fallback. <strong>Catchment</strong>, <strong>Nearest Neighbors</strong>, and <strong>Raised Dots</strong> are retained as the three strongest, genuinely distinct concepts. <em>Rotor</em> was evaluated and cut due to conceptual overlap with Raised Dots and persistent dial/HUD occlusion on mobile.</p>
-  <ol>
-    <li><a href="catchment/"><span class="name">Catchment</span><span class="slot">Living Systems · Retained</span><span class="what">A live 3D valley seen from a satellite pass. Light a fire on the Wildfire ridge, make it rain into the Algae Bloom lake, and fly from orbit into the OpenSight town.</span></a></li>
-    <li><a href="nearest/"><span class="name">Nearest Neighbors</span><span class="slot">Retrieval as navigation · Retained</span><span class="what">Every sentence about the work, embedded with a real model and laid out by UMAP in your browser. Search, and the map collapses into a ranked list.</span></a></li>
-    <li><a href="raised/"><span class="name">Raised Dots</span><span class="slot">Tactile paper &amp; lamp · Retained</span><span class="what">The page is a sheet of embossed Braille paper and your pointer is the lamp. Drag along a Braille line to read it by touch, or raise the lamp to see the glossy varnish layer.</span></a></li>
-  </ol>
-  <footer>Local only. Serve from this folder with <code>python3 -m http.server 8960 --bind 127.0.0.1</code> and open <code>http://127.0.0.1:8960/</code>. The production site is untouched.</footer>
+<a class="skip-link" href="#main-hub">Skip to portfolio concepts</a>
+<main id="main-hub">
+  <header class="top">
+    <div>
+      <h1>Next-Generation Portfolio Concepts</h1>
+      <p class="lede">Three evolved interactive directions built from <code>shared/content.js</code> and evaluated side-by-side against the original prototypes and production drawing set.</p>
+    </div>
+    <div class="top-links">
+      <a class="pill-link" href="../index.html">Production Site</a>
+      <a class="pill-link" href="catchment-2/">Open Catchment 2.0</a>
+      <a class="pill-link" href="nearest-2/">Open Nearest Neighbors 2.0</a>
+      <a class="pill-link" href="combined/">Open Combined</a>
+    </div>
+  </header>
+
+  <section class="grid" aria-label="Next-generation concepts">
+    <article class="card" style="--dot: var(--accent-c)">
+      <div>
+        <span class="card-tag"><i aria-hidden="true"></i>01 · Immersive Portfolio</span>
+        <h2>Catchment 2.0</h2>
+        <p class="sub">Preserves the USGS quad and VIIRS terrain identity while putting Abhijit's projects and engineering evidence ahead of environmental play.</p>
+        <ul class="points">
+          <li>Field Dossier Rail surfaces credentials, top metrics, and direct station waypoints on load.</li>
+          <li>Every terrain tool directly explains a project: Wildfire wind/forecast divergence, Algae Bloom 500 m MODIS grid + split gauge, OpenSight 4-stage 3D window, CoMSAIL seam error, and Stealth EdTech tower pulse race.</li>
+          <li>Interruptible spring flights with optical view-offset framing, keyboard shortcuts, reduced motion, and no-WebGL fallback.</li>
+        </ul>
+      </div>
+      <div class="card-actions">
+        <a class="btn-primary" href="catchment-2/">Launch Catchment 2.0</a>
+        <a class="btn-quiet" href="catchment/">Compare with 1.0</a>
+      </div>
+    </article>
+
+    <article class="card" style="--dot: var(--accent-n)">
+      <div>
+        <span class="card-tag"><i aria-hidden="true"></i>02 · Intelligent Portfolio</span>
+        <h2>Nearest Neighbors 2.0</h2>
+        <p class="sub">Preserves real 384-d embeddings and UMAP exploration while fixing hyper-sensitive hover and moving text.</p>
+        <ul class="points">
+          <li>Stable editorial reading dossier on the left with zero flying, scaling, or fading body typography.</li>
+          <li>Geometry animates on the canvas instead: damped camera framing, cosine threshold rings, and curved k-NN geodesic arcs across projects.</li>
+          <li>Progressive disclosure cuts search noise, paired with live BM25 vs. Embedding MAP evaluation and 1-page printable résumé.</li>
+        </ul>
+      </div>
+      <div class="card-actions">
+        <a class="btn-primary" href="nearest-2/">Launch Nearest Neighbors 2.0</a>
+        <a class="btn-quiet" href="nearest/">Compare with 1.0</a>
+      </div>
+    </article>
+
+    <article class="card" style="--dot: var(--accent-l)">
+      <div>
+        <span class="card-tag"><i aria-hidden="true"></i>03 · Living Portfolio</span>
+        <h2>Combined</h2>
+        <p class="sub">Unifies semantic retrieval and causal physical space into one continuous topographic relief that morphs into live project artifacts.</p>
+        <ul class="points">
+          <li>UMAP embeddings form a contoured semantic terrain where search raises matching ridges and traces cross-project neighbor arcs.</li>
+          <li>Selecting a project smoothly morphs the same canvas into its interactive artifact: OpenSight execution flow, Wildfire terrain, Algae 500 m basin, CoMSAIL 64³ seam slices, or latency/MAP benchmarks.</li>
+          <li>Immediate executive brief and printable résumé remain legible on every device, with automatic 2D Canvas fallback when WebGL is absent.</li>
+        </ul>
+      </div>
+      <div class="card-actions">
+        <a class="btn-primary" href="combined/">Launch Combined</a>
+        <a class="btn-quiet" href="../index.html">Compare with Production</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="matrix" aria-labelledby="matrix-title">
+    <h2 id="matrix-title">Architectural Comparison</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Catchment 2.0</th>
+            <th>Nearest Neighbors 2.0</th>
+            <th>Combined (Living)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Primary Metaphor</td>
+            <td>Cartographic valley with station-scoped causal models</td>
+            <td>384-d semantic manifold paired with a stable research dossier</td>
+            <td>Semantic relief terrain that morphs into causal project artifacts</td>
+          </tr>
+          <tr>
+            <td>First-Screen Clarity</td>
+            <td>Left Field Dossier Rail with identity, numbers, and stations</td>
+            <td>Left Dossier + right UMAP overview with separated pills</td>
+            <td>Editorial brief + proof grid + contoured semantic field</td>
+          </tr>
+          <tr>
+            <td>What Animates</td>
+            <td>Camera flights, terrain shaders, window homography, tower pulses</td>
+            <td>Canvas camera bounds, similarity rings, curved k-NN geodesics</td>
+            <td>Topographic elevation, semantic query peaks, artifact morphs</td>
+          </tr>
+          <tr>
+            <td>Typography Stability</td>
+            <td>Fixed rail typography and cartographic callout pills</td>
+            <td>Fixed 15-16px dossier type, zero text flight or rank scaling</td>
+            <td>Fixed reading column with smooth in-place card transitions</td>
+          </tr>
+          <tr>
+            <td>Fallback &amp; Motion</td>
+            <td>Full semantic column on no-GL, instant snaps on reduced motion</td>
+            <td>Canvas 2D works without WebGL, reduced motion snaps springs</td>
+            <td>Auto Canvas2D hillshade fallback on no-GL, instant artifact switches</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="archive" aria-labelledby="archive-title">
+    <h2 id="archive-title">Preserved Reference Builds</h2>
+    <div class="archive-list">
+      <a class="archive-item" href="catchment/">
+        <strong>Catchment 1.0 (Original)</strong>
+        <span>Original orbital valley simulation, untouched for direct comparison.</span>
+      </a>
+      <a class="archive-item" href="nearest/">
+        <strong>Nearest Neighbors 1.0 (Original)</strong>
+        <span>Original UMAP scatter-to-list prototype, untouched for direct comparison.</span>
+      </a>
+      <a class="archive-item" href="raised/">
+        <strong>Raised Dots (Original)</strong>
+        <span>Tactile embossed Braille paper and directional lamp prototype, untouched.</span>
+      </a>
+      <a class="archive-item" href="../index.html">
+        <strong>Production Homepage</strong>
+        <span>Shipped architectural drawing set (AS-100 through AS-109), untouched.</span>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    Serve locally from repository root with <code>python3 -m http.server 8960 --bind 127.0.0.1</code> and open <code>http://127.0.0.1:8960/prototypes/</code>.
+  </footer>
 </main>
 </body>
 </html>

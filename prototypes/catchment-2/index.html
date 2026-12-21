@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abhijit Somala</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Abhijit Somala, ML researcher at Cornell and founding engineer at a stealth EdTech startup. Interactive catchment portfolio.">
+<meta name="theme-color" content="#F3F5F1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3F5F1'/%3E%3Crect x='4' y='4' width='12' height='12' fill='%234E8F3A'/%3E%3Crect x='16' y='4' width='12' height='12' fill='%23C4AD86'/%3E%3Crect x='4' y='16' width='12' height='12' fill='%231B3A52'/%3E%3Crect x='16' y='16' width='12' height='12' fill='%23FF6A1A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500&family=Public+Sans:ital,wght@0,300..700;1,400..600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<a class="skip" href="#inspector" id="skip">Skip to portfolio content</a>
+
+<div class="app" id="app">
+  <aside class="rail" id="rail" aria-label="Portfolio dossier">
+    <header class="rail-head">
+      <div class="id-block">
+        <div class="id-top">
+          <h1 id="person-name">Abhijit Somala</h1>
+          <span class="id-loc mono" id="person-loc">Ithaca, NY · Richmond, VA</span>
+        </div>
+        <p class="id-role" id="person-role">ML researcher at Cornell, founding engineer at a stealth EdTech startup.</p>
+        <p class="id-line" id="person-line">I build ML for the people existing tools leave out, and I report how well it works, limits included.</p>
+      </div>
+      <nav class="quick-nav" aria-label="Primary sections">
+        <button type="button" class="qbtn" data-nav="overview" aria-pressed="true">Overview</button>
+        <button type="button" class="qbtn" data-nav="projects" aria-pressed="false">Projects</button>
+        <button type="button" class="qbtn" data-nav="experience" aria-pressed="false">Experience</button>
+        <button type="button" class="qbtn" data-sheet="resume" aria-expanded="false">Résumé</button>
+        <button type="button" class="qbtn" data-sheet="contact" aria-expanded="false">Contact</button>
+      </nav>
+    </header>
+
+    <nav class="station-index" id="station-index" aria-label="Stations in the valley">
+      <div class="index-group">
+        <span class="index-label mono">Projects &amp; Research</span>
+        <div class="pill-row" role="list" id="proj-pills"></div>
+      </div>
+      <div class="index-group">
+        <span class="index-label mono">Experience Landmarks</span>
+        <div class="pill-row" role="list" id="exp-pills"></div>
+      </div>
+    </nav>
+
+    <section class="inspector" id="inspector" tabindex="-1" aria-live="polite" aria-label="Station inspector">
+      <div class="no-gl-banner" id="no-gl-banner">
+        WebGL is unavailable in this browser. All projects, metrics, interactive gauges, résumé, and contact links remain available below.
+      </div>
+      <div id="inspector-body"></div>
+    </section>
+  </aside>
+
+  <main class="stage" id="stage" aria-label="Interactive synthetic valley">
+    <canvas id="gl" tabindex="0" role="application" aria-roledescription="interactive map" aria-label="Synthetic Finger Lakes valley map" aria-describedby="maphelp"></canvas>
+    <svg class="overlay" id="overlay" aria-hidden="true"></svg>
+    <div class="places" id="places" aria-label="Map stations" role="group"></div>
+    <div class="opensight-screen" id="screen" hidden></div>
+
+    <div class="collar" id="collar">
+      <div class="collar-meta mono">
+        <span class="collar-tag">VIIRS 375 m · Synthetic valley</span>
+        <span class="collar-read" id="collar-read">T+00:00 · Wind 14 km/h · Alt 100 km</span>
+      </div>
+      <button type="button" class="collar-home" id="collar-home" hidden>Overview (Esc)</button>
+    </div>
+  </main>
+</div>
+
+<p class="sr" id="maphelp">Drag to pan the valley. Shift-drag or right-drag to orbit. Scroll or press plus and minus to zoom. Keys 1 to 4 select project stations. Press 0 or Escape to return to Overview.</p>
+
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" inert>
+  <div class="sheet-head">
+    <h2 id="sheet-title" tabindex="-1">Résumé</h2>
+    <div class="sheet-actions">
+      <button type="button" class="act" id="sheet-print" hidden>Print or save PDF</button>
+      <button type="button" class="close" id="sheet-close" aria-label="Close panel">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="sheet-body" id="sheet-body"></div>
+</aside>
+
+<div class="sr" aria-live="polite" id="live"></div>
+<noscript>
+  <div class="noscript">
+    <h1>Abhijit Somala</h1>
+    <p>ML researcher at Cornell, founding engineer at a stealth EdTech startup. This interactive portfolio uses JavaScript. Email somala.abhi@gmail.com, GitHub github.com/abhisomala, LinkedIn linkedin.com/in/abhijitsomala.</p>
+  </div>
+</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

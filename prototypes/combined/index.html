@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abhijit Somala | Living Portfolio</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Abhijit Somala, ML researcher at Cornell and founding engineer at a stealth EdTech startup. Semantic and causal portfolio.">
+<meta name="theme-color" content="#F5F6F3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23F5F6F3'/%3E%3Cpath d='M5 23L16 8L27 23' fill='none' stroke='%238C6640' stroke-width='2'/%3E%3Ccircle cx='16' cy='15' r='3.2' fill='%232B59C3'/%3E%3Ccircle cx='10' cy='21' r='2.4' fill='%23C2462E'/%3E%3Ccircle cx='22' cy='21' r='2.4' fill='%233E8E57'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500&family=Public+Sans:ital,wght@0,400..700;1,400..600&display=swap">
+<link rel="preload" href="../nearest/embeddings.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<a class="skip-link" href="#dossier-main">Skip to portfolio content</a>
+
+<div class="app-shell" id="app-shell">
+  <!-- Left Editorial Dossier -->
+  <aside class="dossier" id="dossier" aria-label="Portfolio dossier">
+    <header class="dossier-head">
+      <div class="identity-row">
+        <div class="monogram" aria-hidden="true">AS</div>
+        <div class="identity-text">
+          <h1 class="person-name" id="person-name">Abhijit Somala</h1>
+          <p class="person-role" id="person-role">ML researcher at Cornell, founding engineer at a stealth EdTech startup</p>
+        </div>
+      </div>
+      <p class="person-line" id="person-line"></p>
+
+      <nav class="top-nav" id="top-nav" aria-label="Portfolio sections">
+        <button type="button" class="nav-tab" data-tab="overview" aria-current="page">Overview</button>
+        <button type="button" class="nav-tab" data-tab="projects">Projects</button>
+        <button type="button" class="nav-tab" data-tab="experience">Experience</button>
+        <button type="button" class="nav-tab" data-tab="search">Search</button>
+        <button type="button" class="nav-tab" data-tab="resume">Résumé</button>
+        <button type="button" class="nav-tab" data-tab="contact">Contact</button>
+      </nav>
+
+      <div class="search-wrap" role="search">
+        <label class="sr-only" for="search-input">Search portfolio claims and metrics</label>
+        <div class="search-field">
+          <input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search claims, metrics, systems (press /)">
+          <button type="button" id="search-clear" class="search-clear" hidden aria-label="Clear search">Clear</button>
+        </div>
+        <div class="theme-chips" id="theme-chips" role="group" aria-label="Filter by theme">
+          <button type="button" class="chip" data-theme="latency">Latency</button>
+          <button type="button" class="chip" data-theme="accessibility">Accessibility</button>
+          <button type="button" class="chip" data-theme="validation">Validation</button>
+          <button type="button" class="chip" data-theme="production">Production ML</button>
+        </div>
+      </div>
+
+      <div class="mobile-switch" role="tablist" aria-label="Mobile view switch">
+        <button type="button" class="mob-btn" role="tab" data-mob="dossier" aria-selected="true">Dossier</button>
+        <button type="button" class="mob-btn" role="tab" data-mob="stage" aria-selected="false">Spatial Stage</button>
+      </div>
+    </header>
+
+    <main class="dossier-main" id="dossier-main" tabindex="-1"></main>
+  </aside>
+
+  <!-- Right Unified Spatial Stage -->
+  <section class="stage" id="stage" aria-label="Semantic and causal spatial stage">
+    <div class="stage-bar" id="stage-bar">
+      <div class="stage-meta">
+        <span class="stage-mode mono" id="stage-mode">SEMANTIC TERRAIN · 384-D UMAP</span>
+        <span class="stage-telemetry mono" id="stage-telemetry">82 sentences indexed</span>
+      </div>
+      <div class="stage-actions">
+        <button type="button" class="stage-btn" id="btn-mobile-back" hidden>Back to Dossier</button>
+        <button type="button" class="stage-btn" id="btn-model-upgrade" title="Load on-device all-MiniLM-L6-v2 encoder">Enable neural query</button>
+        <button type="button" class="stage-btn" id="btn-stage-reset" hidden>Terrain Overview <kbd>Esc</kbd></button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="gl-canvas" aria-hidden="true"></canvas>
+      <canvas id="hud-canvas" tabindex="0" role="application" aria-label="Interactive semantic relief and causal artifact stage" aria-describedby="stage-help"></canvas>
+      <div class="waypoints-layer" id="waypoints-layer" aria-label="Spatial cluster waypoints"></div>
+    </div>
+
+    <p class="sr-only" id="stage-help">Drag to tilt or pan the semantic relief. Scroll to zoom. Click any cluster waypoint or point to inspect its causal artifact. Press Escape to return to terrain overview.</p>
+
+    <!-- Dynamic Causal Artifact Controls (morphs smoothly when an artifact is focused) -->
+    <div class="artifact-dock" id="artifact-dock" hidden aria-live="polite"></div>
+
+    <footer class="stage-foot" id="stage-foot">
+      <span class="foot-note mono" id="foot-note">Hover or click a point to trace 384-D neighbors. Select a project or role to morph into its causal model.</span>
+      <span class="foot-engine mono" id="foot-engine">WebGL + Canvas2D</span>
+    </footer>
+  </section>
+</div>
+
+<!-- Dedicated 1-Page Print Résumé (populated by dossier.js, visible in @media print) -->
+<article class="print-resume" id="print-resume" aria-hidden="true"></article>
+<p class="sr-only" id="live-announce" aria-live="polite"></p>
+
+<noscript>
+  <div class="noscript-box">
+    <h1>Abhijit Somala</h1>
+    <p>ML researcher at Cornell and founding engineer at a stealth EdTech startup. I build ML for the people existing tools leave out, and I report how well it works, limits included.</p>
+    <p>Contact: <a href="mailto:somala.abhi@gmail.com">somala.abhi@gmail.com</a>, <a href="https://github.com/abhisomala">github.com/abhisomala</a>, <a href="https://www.linkedin.com/in/abhijitsomala">linkedin.com/in/abhijitsomala</a>.</p>
+  </div>
+</noscript>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
