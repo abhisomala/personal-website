@@ -1,5 +1,5 @@
-// Station index & inspector renderer, sourced exclusively from ../shared/content.js.
-import * as C from '../shared/content.js';
+// Station index & inspector renderer, sourced exclusively from ../../shared/content.js.
+import * as C from '../../shared/content.js';
 
 class GaugeSpring {
   constructor(v, k = 160, z = 0.62) { this.v = v; this.to = v; this.vel = 0; this.k = k; this.z = z; }

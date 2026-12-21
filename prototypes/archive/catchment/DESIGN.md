@@ -1,6 +1,6 @@
 # Catchment: design record
 
-Derived from the shipped build in this folder (`index.html`, `main.js`, `world.js`, `sim.js`, `terrain-shader.js`, `rig.js`, `town.js`, `shadow.js`, `ui.js`, `doc.js`, `opensight.js`, `style.css`, `doc.css`). Facts come only from `../shared/content.js`.
+Derived from the shipped build in this folder (`index.html`, `main.js`, `world.js`, `sim.js`, `terrain-shader.js`, `rig.js`, `town.js`, `shadow.js`, `ui.js`, `doc.js`, `opensight.js`, `style.css`, `doc.css`). Facts come only from `../../shared/content.js`.
 
 ## Thesis
 Abhijit's work is one causal landscape: fire on a ridge, ash-laden runoff, a bloom in the lake, and a town that needs to act in time. The visitor sets the wind, lights the ridge, holds rain, and flies smoothly from 100 km orbit into the town street and onto the OpenSight window.

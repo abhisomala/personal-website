@@ -1,5 +1,5 @@
 // Dedicated modal sheet for Printable 1-Page Résumé and Contact/Recognition.
-import * as C from '../shared/content.js';
+import * as C from '../../shared/content.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cp = C.copy || {};

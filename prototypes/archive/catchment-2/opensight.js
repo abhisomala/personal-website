@@ -1,6 +1,6 @@
 // OpenSight: smooth camera flight from orbit to the town street and onto a front house window.
 // Real DOM mapped onto the 3D window via a per-frame projective matrix3d homography, with stage jumping.
-import { projects, copy } from '../shared/content.js';
+import { projects, copy } from '../../shared/content.js';
 
 const OS = projects.find((p) => p.id === 'opensight');
 const L = Math.log;

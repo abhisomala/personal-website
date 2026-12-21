@@ -1,6 +1,6 @@
 // Everything in the DOM: place captions with leader lines, the instrument cluster, the drag arrow, the sheet.
 import * as THREE from 'three';
-import { projects, experience } from '../shared/content.js';
+import { projects, experience } from '../../shared/content.js';
 import { N, RIDGE, lakeZ, TOWN } from './world.js';
 import { pitchFor } from './rig.js';
 import { createDoc } from './doc.js';
@@ -53,7 +53,7 @@ export function createUI(ctx) {
   // ---------- the statement under the name ----------
   const lineEl = $('#line'), roleEl = $('#role-line');
   // projects.js decides the copy; the line is the person's own
-  import('../shared/content.js').then(({ person, copy }) => {
+  import('../../shared/content.js').then(({ person, copy }) => {
     roleEl.textContent = copy.person?.short || `${person.role}, ${person.org}`;
     lineEl.textContent = person.line;
   });

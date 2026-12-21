@@ -2,7 +2,7 @@
 // The screen is real DOM, mapped onto the 3D window with a projective (matrix3d) transform every frame.
 // On it, a re-enactment of the recorded four-sentence demo runs on a copy of the app's own UI.
 import * as THREE from 'three';
-import { projects, copy } from '../shared/content.js';
+import { projects, copy } from '../../shared/content.js';
 
 const OS = projects.find((p) => p.id === 'opensight');
 const L = Math.log;

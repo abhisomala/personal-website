@@ -1,6 +1,6 @@
 # Catchment 2.0: design record
 
-Built inside `prototypes/catchment-2/` (`index.html`, `style.css`, `main.js`, `stations.js`, `ui.js`, `doc.js`, `opensight.js`). All facts, metrics, dates, copy, and links import directly from `../shared/content.js`. All WebGL terrain, GPU simulation, camera spring rig, shadow casting, and town geometry import directly from `../catchment/` (`world.js`, `sim.js`, `terrain-shader.js`, `rig.js`, `shadow.js`, `town.js`) with zero duplicated simulation or shader files.
+Built inside `prototypes/catchment-2/` (`index.html`, `style.css`, `main.js`, `stations.js`, `ui.js`, `doc.js`, `opensight.js`). All facts, metrics, dates, copy, and links import directly from `../../shared/content.js`. All WebGL terrain, GPU simulation, camera spring rig, shadow casting, and town geometry import directly from `../catchment/` (`world.js`, `sim.js`, `terrain-shader.js`, `rig.js`, `shadow.js`, `town.js`) with zero duplicated simulation or shader files.
 
 ## What Changed From Catchment 1.0
 - Replaced the minigame entry prompt ("Drag to set the wind. Click the ridge to light it."), sprawling bottom-left legend, and oversized compass with a restrained **Field Dossier Rail** (`max-width: 390px` on desktop) and a compact top-right cartographic collar pill.

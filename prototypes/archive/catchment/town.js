@@ -2,7 +2,7 @@
 // Buildings rise out of the ground as altitude drops, so detail is a function of altitude, not a pop.
 import * as THREE from 'three';
 import { TOWN, KM_PER_UNIT } from './world.js';
-import { experience } from '../shared/content.js';
+import { experience } from '../../shared/content.js';
 
 const M = 1 / (KM_PER_UNIT * 1000); // one metre in world units
 export const ANG = 0.21;              // street grid rotation, shared with the terrain shader

@@ -1,4 +1,4 @@
-import * as C from '../shared/content.js';
+import * as C from '../../shared/content.js';
 import { translate, toUnicode, selfCheck } from './braille.js';
 import { createRenderer, PRIM_FLOATS, DOT } from './gl.js';
 import { FIGURES } from './figures.js';

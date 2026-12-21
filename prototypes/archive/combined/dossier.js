@@ -1,5 +1,5 @@
-// Editorial Dossier renderer: strictly sourced from ../shared/content.js
-import * as C from '../shared/content.js';
+// Editorial Dossier renderer: strictly sourced from ../../shared/content.js
+import * as C from '../../shared/content.js';
 
 const esc = (s) =>
   String(s ?? '')

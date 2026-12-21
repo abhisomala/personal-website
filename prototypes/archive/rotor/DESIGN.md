@@ -1,6 +1,6 @@
 # Rotor: design record
 
-Derived from the shipped build in this folder (index.html, rotor.css, app.js, figures.js). Facts come only from `../shared/content.js`.
+Derived from the shipped build in this folder (index.html, rotor.css, app.js, figures.js). Facts come only from `../../shared/content.js`.
 
 ## World
 An iPhone on a bus in daylight with VoiceOver on. The VoiceOver rotor, given to everyone: a dial picks a kind of thing (All, Numbers, Projects, Roles, Code, Reach) and a flick steps through every item of that kind across the whole page. The page is one column of real, semantic text. Nothing is drawn that is not also written.

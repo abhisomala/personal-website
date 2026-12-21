@@ -1,5 +1,5 @@
 // Cartographic map markers, leader lines, top-right collar telemetry, and hover coordinate readout.
-import { projects, experience } from '../shared/content.js';
+import { projects, experience } from '../../shared/content.js';
 import { N, RIDGE, lakeZ } from '../catchment/world.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';

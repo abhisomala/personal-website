@@ -1,6 +1,6 @@
 // The whole site as one semantic document, generated from content.js, held in the quad's collar sheet.
 // Blaze tabs and places open it at a section in one action. It reads fine with no canvas at all.
-import * as C from '../shared/content.js';
+import * as C from '../../shared/content.js';
 import { Spring } from './rig.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

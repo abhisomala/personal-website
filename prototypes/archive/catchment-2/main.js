@@ -1,4 +1,4 @@
-import { person, copy } from '../shared/content.js';
+import { person, copy } from '../../shared/content.js';
 import { createStations } from './stations.js';
 import { createSheet } from './doc.js';
 

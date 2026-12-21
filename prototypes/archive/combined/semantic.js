@@ -1,5 +1,5 @@
-// Semantic manifold engine: loads real 384-d MiniLM embeddings and UMAP layout from ../nearest/embeddings.json
-import { buildCorpus, GROUPS, deq, mapdemoRelevant } from '../nearest/corpus.js';
+// Semantic manifold engine: loads real 384-d MiniLM embeddings and UMAP layout from ../../nearest/embeddings.json
+import { buildCorpus, GROUPS, deq, mapdemoRelevant } from '../../nearest/corpus.js';
 
 const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm';
 
@@ -55,7 +55,7 @@ export const THEMES = {
 };
 
 export async function loadSemanticSpace() {
-  const E = await fetch('../nearest/embeddings.json').then((r) => {
+  const E = await fetch('../../nearest/embeddings.json').then((r) => {
     if (!r.ok) throw new Error(`Failed to load embeddings (${r.status})`);
     return r.json();
   });

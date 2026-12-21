@@ -1,5 +1,5 @@
 // Rotor: navigate by kind. One document, one cursor, one dial, one camera.
-import { person, education, experience, skills, projects, awards, contact, copy, leadership, stack } from '../shared/content.js';
+import { person, education, experience, skills, projects, awards, contact, copy, leadership, stack } from '../../shared/content.js';
 import { buildFigure, buildLive, specFor, sound } from './figures.js';
 
 const $ = (s, r = document) => r.querySelector(s);

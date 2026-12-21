@@ -1,5 +1,5 @@
 // Causal artifact models & interactive dock controls for State B
-import * as C from '../shared/content.js';
+import * as C from '../../shared/content.js';
 import { build as buildWorld, N as WORLD_N, WATER, RIDGE } from '../catchment/world.js';
 
 const P_MAP = Object.fromEntries(C.projects.map((p) => [p.id, p]));
