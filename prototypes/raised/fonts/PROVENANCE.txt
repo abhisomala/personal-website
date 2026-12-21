@@ -1,0 +1,8 @@
+Luciole 2.002 (files report version 2.131)
+© Laurent Bourcellier & Jonathan Fabreguettes (Perez), designed with the CTRDV for visually impaired readers.
+License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Source: official web package https://www.luciole-vision.com/fonts/Luciole_webfonts.zip (folder 20261130_Luciole-Web), downloaded 2026-12-19.
+Files shipped unmodified:
+  Luciole-Regular.woff2  sha256 3f04c1711d75de9275339e5b6e366dc86a9404c01254a168037049dc206c4b23
+  Luciole-Bold.woff2     sha256 731c69d981424db5dda956fe438d60590ad1524114f6254d2a19f8dee3ef0117
+No other raster or font assets ship with this prototype. The paper fibre texture is generated at runtime (gl.js makeNoise), the favicon is inline SVG.

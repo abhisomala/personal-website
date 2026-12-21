@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abhijit Somala</title>
+<meta name="description" content="Abhijit Somala, ML engineer at Cornell University. Navigate by kind: turn the dial to Numbers, Projects, Roles, Code or Reach and flick through every item of that kind.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='7' width='26' height='18' rx='6' fill='none' stroke='black' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="rotor.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<div class="skips">
+  <a href="#doc">Skip to content</a>
+  <a href="#experience">Skip to experience</a>
+  <a href="#projects">Skip to projects</a>
+  <a href="#contact">Skip to contact</a>
+  <a href="#dialRing">Skip to the rotor dial</a>
+</div>
+
+<nav class="direct" aria-label="Direct">
+  <button type="button" data-go="resume">Résumé</button>
+  <a href="#experience" data-go="experience">Experience</a>
+  <a href="#projects" data-go="projects">Projects</a>
+  <a href="#contact" data-go="contact">Contact</a>
+</nav>
+
+<div class="stage">
+  <main id="doc" tabindex="-1">
+    <noscript>
+      <h1>Abhijit Somala</h1>
+      <p>This page builds itself with JavaScript. Write to <a href="mailto:somala.abhi@gmail.com">somala.abhi@gmail.com</a>, or see <a href="https://github.com/abhisomala">GitHub</a> and <a href="https://www.linkedin.com/in/abhijitsomala">LinkedIn</a>.</p>
+    </noscript>
+  </main>
+</div>
+
+<div id="cursor" aria-hidden="true"></div>
+<div id="marks" aria-hidden="true"></div>
+
+<section class="caption" aria-label="Caption">
+  <div class="cap-kind" id="capKind" aria-hidden="true">All<small>1 of 1</small></div>
+  <div class="cap-main">
+    <ol class="stages" id="stages" aria-label="OpenSight loop on this page" hidden></ol>
+    <p class="cap-text" id="capText" aria-hidden="true"></p>
+  </div>
+  <button type="button" class="drive-btn" id="driveBtn" aria-haspopup="dialog" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>
+    Let OpenSight drive
+  </button>
+</section>
+<button type="button" class="drive-btn m-drive" id="driveBtnM" aria-haspopup="dialog" aria-expanded="false">Let OpenSight drive</button>
+<div class="sr-only" aria-live="polite" id="live"></div>
+
+<div class="dock" id="dock">
+  <div class="dial" id="dial">
+    <div class="dial-face"></div>
+    <svg class="knurl" id="knurl" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+    <div class="ring" id="dialRing" role="slider" tabindex="0" aria-label="Rotor. Chooses which kind of item the flick moves through" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-valuetext="All"></div>
+    <div class="index" aria-hidden="true"></div>
+    <div class="hub" id="hub">
+      <button type="button" class="hub-prev" id="hubPrev" aria-label="Previous item"><svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><path d="M3 13 13 3l10 10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="hub-mid" aria-hidden="true"><div class="hub-kind" id="hubKind">All</div><div class="hub-pos" id="hubPos"></div></div>
+      <button type="button" class="hub-next" id="hubNext" aria-label="Next item"><svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><path d="M3 3l10 10L23 3" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+  <button type="button" class="dial-set" id="setBtn" popovertarget="settings" aria-label="Rotor settings">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+  </button>
+</div>
+
+<div id="settings" popover aria-labelledby="setTitle">
+  <h2 id="setTitle">Rotor settings</h2>
+  <fieldset class="set-row"><legend>Sound and speech</legend>
+    <div class="seg"><label><input type="radio" name="sound" value="off" checked><span>Off</span></label><label><input type="radio" name="sound" value="on"><span>On</span></label></div>
+  </fieldset>
+  <fieldset class="set-row"><legend>Magnifier</legend>
+    <div class="seg"><label><input type="radio" name="zoom" value="on" checked><span>Follows focus</span></label><label><input type="radio" name="zoom" value="off"><span>Off</span></label></div>
+  </fieldset>
+  <fieldset class="set-row"><legend>Colours</legend>
+    <div class="seg"><label><input type="radio" name="theme" value="std" checked><span>Black on white</span></label><label><input type="radio" name="theme" value="yb"><span>Yellow on blue</span></label><label><input type="radio" name="theme" value="wb"><span>White on black</span></label></div>
+  </fieldset>
+  <fieldset class="set-row"><legend>Keyboard shortcuts</legend>
+    <div class="seg"><label><input type="radio" name="keys" value="on" checked><span>On</span></label><label><input type="radio" name="keys" value="off"><span>Off</span></label></div>
+    <p class="set-note">Arrow keys step, [ and ] turn the dial, 0 to 5 pick a kind, / opens OpenSight.</p>
+  </fieldset>
+  <button type="button" class="btn" id="curtainBtn">Turn on Screen Curtain</button>
+  <p class="set-note">The screen goes black. Find my email by sound alone. Escape, or a long press, lifts it.</p>
+</div>
+
+<div id="drive" popover aria-labelledby="driveTitle">
+  <h2 id="driveTitle">Let OpenSight drive</h2>
+  <form id="driveForm" autocomplete="off">
+    <label class="sr-only" for="driveQ">Ask for something on this page</label>
+    <input type="text" id="driveQ" placeholder="Try: email Abhijit" enterkeyhint="go">
+    <button type="button" class="btn ghost mic" id="mic" hidden aria-label="Speak your request"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="submit" class="btn">Go</button>
+  </form>
+  <div class="chips" id="chips">
+    <button type="button" data-q="email Abhijit">Email Abhijit</button>
+    <button type="button" data-q="show the fire model">Show the fire model</button>
+    <button type="button" data-q="résumé">Résumé</button>
+    <button type="button" data-q="every number">Every number</button>
+  </div>
+  <p class="set-note">It takes the dial itself: perceive, plan, act, speak. Any key or touch hands the dial back. The matcher runs locally in your browser as a stand-in. The real OpenSight plans with Gemini on Vertex AI.</p>
+</div>
+
+<dialog class="resume" id="resume" aria-labelledby="rsName">
+  <div class="rs-bar">
+    <button type="button" class="btn" id="rsPrint">Print or save as PDF</button>
+    <button type="button" class="btn ghost" id="rsClose">Close</button>
+  </div>
+  <article class="rs" id="rsBody"></article>
+</dialog>
+
+<div id="curtain" hidden aria-hidden="true"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

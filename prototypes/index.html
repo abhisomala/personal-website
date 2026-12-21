@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototypes · Abhijit Somala</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --ground: #f2f3f1; --ink: #15191c; --muted: #4f5a60; --rule: #c9cecb; --focus: #1f4fd1; }
+  @media (prefers-color-scheme: dark) { :root { --ground: #121516; --ink: #eceeec; --muted: #a3acae; --rule: #343a3c; --focus: #8fb0ff; } }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: clamp(24px, 6vw, 72px) 16px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; letter-spacing: -0.01em; margin-bottom: .5rem; }
+  .lede { color: var(--muted); max-width: 60ch; margin-bottom: 2.5rem; }
+  ol { list-style: none; padding: 0; border-top: 1px solid var(--rule); }
+  li { border-bottom: 1px solid var(--rule); }
+  a { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; padding: 1.25rem .25rem; color: inherit; text-decoration: none; }
+  a:hover .name { text-decoration: underline; text-underline-offset: .2em; }
+  a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  .name { font-size: 1.25rem; font-weight: 650; }
+  .slot { color: var(--muted); font-size: .9rem; align-self: center; }
+  .what { grid-column: 1 / -1; color: var(--muted); max-width: 62ch; }
+  footer { margin-top: 2.5rem; color: var(--muted); font-size: .9rem; }
+  code { font: .9em ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Three directions for one site</h1>
+  <p class="lede">Four prototypes were built from the same content file (<code>shared/content.js</code>) and tested across desktop, mobile, keyboard, reduced motion, and WebGL fallback. <strong>Catchment</strong>, <strong>Nearest Neighbors</strong>, and <strong>Raised Dots</strong> are retained as the three strongest, genuinely distinct concepts. <em>Rotor</em> was evaluated and cut due to conceptual overlap with Raised Dots and persistent dial/HUD occlusion on mobile.</p>
+  <ol>
+    <li><a href="catchment/"><span class="name">Catchment</span><span class="slot">Living Systems · Retained</span><span class="what">A live 3D valley seen from a satellite pass. Light a fire on the Wildfire ridge, make it rain into the Algae Bloom lake, and fly from orbit into the OpenSight town.</span></a></li>
+    <li><a href="nearest/"><span class="name">Nearest Neighbors</span><span class="slot">Retrieval as navigation · Retained</span><span class="what">Every sentence about the work, embedded with a real model and laid out by UMAP in your browser. Search, and the map collapses into a ranked list.</span></a></li>
+    <li><a href="raised/"><span class="name">Raised Dots</span><span class="slot">Tactile paper &amp; lamp · Retained</span><span class="what">The page is a sheet of embossed Braille paper and your pointer is the lamp. Drag along a Braille line to read it by touch, or raise the lamp to see the glossy varnish layer.</span></a></li>
+  </ol>
+  <footer>Local only. Serve from this folder with <code>python3 -m http.server 8960 --bind 127.0.0.1</code> and open <code>http://127.0.0.1:8960/</code>. The production site is untouched.</footer>
+</main>
+</body>
+</html>
