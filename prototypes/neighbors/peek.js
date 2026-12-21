@@ -1,106 +1,138 @@
-// Preview of a link before committing: hover or focus on desktop, long press on touch.
-import { BY_ID } from './graph.js';
-import { mark, esc } from './render.js';
+// A preview before you commit: hover, focus or long-press on a mark, a work name or a Follow link shows the neighbour sentence and its score.
+// The card appears by opacity only, at a fixed size and place, so nothing on the page moves under the pointer.
+import { BY_ID, WORKS, HERO_ID, members, heroWorks, strength, fmt } from './graph.js';
+import { dot } from './engine.js';
+import { esc } from './render.js';
 
-export function createPeek({ P }, figure) {
+export function createPeek({ P }, field) {
   const text = Object.fromEntries(P.map((p) => [p.id, p.text]));
   const box = document.createElement('div');
   box.id = 'peek';
   box.setAttribute('role', 'tooltip');
   box.hidden = true;
+  box.dataset.on = '0';
   document.body.append(box);
-  let link = null;
-  let line = null;
   let wait = 0;
-  let held = false;
-  let press = null;
+  let owner = null;
+  const workOf = (p) => WORKS.find((w) => p.id.startsWith(`${w.id}.`));
+  const tagOf = (p) => { const w = workOf(p); return `${w ? w.name : 'Site'} · ${p.id.split('.').slice(1).join(' ').replace(/[._]/g, ' ') || p.g}`; };
 
+  // the nearest sentence of any other work to sentence p
+  function nearestOther(p) {
+    const mine = workOf(p)?.id;
+    let best = null;
+    for (const w of WORKS) {
+      if (w.id === mine) continue;
+      for (const q of members(w.id, P)) {
+        const s = dot(p.v, q.v);
+        if (!best || s > best.s) best = { s, q, w };
+      }
+    }
+    return best;
+  }
+
+  function show(html, x, y, who, side = 'auto') {
+    box.innerHTML = html;
+    box.hidden = false;
+    const w = box.offsetWidth;
+    const h = box.offsetHeight;
+    const below = side === 'below' || (side === 'auto' && y - h - 16 < 8);
+    const left = Math.max(12, Math.min(x - 24, innerWidth - w - 12));
+    box.style.left = `${left}px`;
+    box.style.top = `${Math.max(8, Math.min(below ? y + 18 : y - h - 16, innerHeight - h - 8))}px`;
+    box.dataset.on = '1';
+    owner = who;
+  }
   function close() {
     clearTimeout(wait);
-    if (!link) return false;
-    link.removeAttribute('aria-describedby');
-    line?.classList.remove('previewing');
-    figure?.preview(null);
+    if (box.dataset.on !== '1') return false;
+    box.dataset.on = '0';
     box.hidden = true;
-    link = line = null;
+    owner?.removeAttribute?.('aria-describedby');
+    owner = null;
     return true;
   }
 
-  function open(a, hint) {
-    close();
-    const d = a.dataset;
-    if (!a.isConnected || !BY_ID[d.to]) return;
-    link = a;
-    const s = +d.score;
-    line = a.closest('li')?.querySelector('[data-here]') ?? a.closest('[data-s], .work, .role-row, h1');
-    line?.classList.add('previewing');
-    box.innerHTML = `<p class="peek-said">${esc(text[d.b] ?? '')}</p><p class="peek-meta">${mark(BY_ID[d.to].g)}<b>${esc(BY_ID[d.to].name)}</b><span class="score">${d.score} ${s >= 0.45 ? 'close' : s >= 0.35 ? 'related' : 'distant'}</span><span class="hint">${hint}</span></p>`;
-    box.hidden = false;
-    a.setAttribute('aria-describedby', 'peek');
-    const r = a.getBoundingClientRect();
-    const w = box.offsetWidth;
-    const h = box.offsetHeight;
-    const below = r.bottom + 10 + h < innerHeight - (hint === 'Lift to follow' ? 92 : 8);
-    // it stays in the reading column, so it never covers the edge it previews
-    const col = a.closest('main, #work-view')?.getBoundingClientRect().right || innerWidth - 12; // main has no box below 1024px
-    box.style.left = `${Math.max(12, Math.min(r.left, col - w, innerWidth - w - 12))}px`;
-    box.style.top = `${below ? r.bottom + 10 : Math.max(8, r.top - h - 10)}px`;
-    figure?.preview(d.a, d.b);
+  // a mark on the field
+  function atPoint(i, how) {
+    clearTimeout(wait);
+    if (i === null || i === undefined) return close();
+    const p = P[i];
+    const near = nearestOther(p);
+    if (!near || !workOf(p)) return;
+    const [x, y] = field.pointAt(i);
+    const open = () => show(
+      `<p class="pk-tag">${esc(tagOf(p))}</p><p class="pk-said">${esc(p.text)}</p><p class="pk-near"><span class="score">${fmt(near.s)}</span> <b>${esc(near.w.name)}</b> ${esc(strength(near.s))}</p><p class="pk-said pk-nb">${esc(near.q.text)}</p>`,
+      x, y, null);
+    if (how === 'press') open(); else wait = setTimeout(open, 450);
   }
 
-  const followLink = (t) => t.closest?.('a[data-follow]:not(#rail a)');
+  // a Follow link in the case study, or a nearest-work link beside the opening line
+  function atLink(a) {
+    const d = a.dataset;
+    let b = d.b;
+    let score = d.score;
+    let name = BY_ID[d.to]?.name;
+    let from = BY_ID[d.from]?.name;
+    if (!b) {
+      const id = /^#work-([a-z0-9-]+)$/.exec(a.getAttribute('href') || '')?.[1];
+      const n = heroWorks(P, 12).find((x) => x.to === id);
+      if (!n || !BY_ID[id] || !a.closest('.statement, .dock')) return;
+      b = n.b.id; score = fmt(n.score); name = BY_ID[id].name; from = 'My opening line';
+    }
+    const s = +score;
+    const r = a.getBoundingClientRect();
+    show(`<p class="pk-tag">${esc(from ?? '')} &rarr; ${esc(name)}</p><p class="pk-said">${esc(text[b] ?? '')}</p><p class="pk-near"><span class="score">${score}</span> ${strength(s)}</p>`, r.left, r.top, a, r.top < 260 ? 'below' : 'auto');
+    a.setAttribute('aria-describedby', 'peek');
+    // the move to the target is the same edge the field draws
+    if (d.a && d.b) field.lit?.(field.bridges.findIndex((n) => n.to === d.to));
+  }
+  const linkOf = (t) => t.closest?.('a[data-follow], .statement .nearest a, .dock .chips a');
   document.addEventListener('pointerover', (e) => {
-    const a = e.pointerType === 'mouse' && followLink(e.target);
-    if (!a || a === link) return;
+    const a = e.pointerType === 'mouse' && linkOf(e.target);
+    if (!a || a === owner) return;
     clearTimeout(wait);
-    wait = setTimeout(() => open(a, 'Click to follow'), 120);
+    wait = setTimeout(() => atLink(a), 140);
   });
   document.addEventListener('pointerout', (e) => {
-    const a = e.pointerType === 'mouse' && followLink(e.target);
-    if (a && !a.contains(e.relatedTarget)) close();
+    const a = e.pointerType === 'mouse' && linkOf(e.target);
+    if (a && !a.contains(e.relatedTarget)) { close(); field.lit?.(-1); }
   });
-  document.addEventListener('focusin', (e) => {
-    const a = followLink(e.target);
-    if (a && a.matches(':focus-visible')) open(a, 'Enter to follow');
-  });
-  document.addEventListener('focusout', (e) => { if (e.target === link) close(); });
-  addEventListener('scroll', () => { if (!held) close(); }, { passive: true });
-  addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && close()) e.stopImmediatePropagation();
-  }, true);
+  document.addEventListener('focusin', (e) => { const a = linkOf(e.target); if (a?.matches(':focus-visible')) atLink(a); });
+  document.addEventListener('focusout', (e) => { if (e.target === owner) { close(); field.lit?.(-1); } });
+  addEventListener('scroll', close, { capture: true, passive: true });
+  field.onHover = atPoint;
 
-  // Touch: a tap commits. A 450ms press previews, and lifting outside cancels.
-  const cancelPress = () => { clearTimeout(press?.timer); press = null; if (held) close(); held = false; };
+  // touch: a long press on a link previews it, lifting on it follows
+  let press = null;
   document.addEventListener('touchstart', (e) => {
-    cancelPress();
     close();
-    const a = followLink(e.target);
-    if (!a || e.touches.length > 1) return;
+    const a = e.touches.length === 1 && linkOf(e.target);
+    if (!a || !a.closest('#layer, .statement, .dock')) return;
     const { clientX: x, clientY: y } = e.touches[0];
-    press = { a, x, y, timer: setTimeout(() => { held = true; open(a, 'Lift to follow'); }, 450) };
+    press = { a, x, y, held: false, timer: setTimeout(() => { press.held = true; navigator.vibrate?.(8); atLink(a); }, 380) };
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {
     if (!press) return;
-    if (held) return e.preventDefault();
     const t = e.touches[0];
-    if (Math.hypot(t.clientX - press.x, t.clientY - press.y) > 10) cancelPress();
+    if (press.held) return e.preventDefault();
+    if (Math.hypot(t.clientX - press.x, t.clientY - press.y) > 10) { clearTimeout(press.timer); press = null; }
   }, { passive: false });
-  document.addEventListener('touchend', (e) => {
+  const lift = (e) => {
     if (!press) return;
-    const { a } = press;
-    const was = held;
     clearTimeout(press.timer);
+    const { a, held } = press;
     press = null;
-    held = false;
-    if (!was) return;
+    if (!held) return;
     e.preventDefault();
-    const t = e.changedTouches[0];
-    const hit = document.elementFromPoint(t.clientX, t.clientY);
+    const t = e.changedTouches?.[0];
+    const hit = t && document.elementFromPoint(t.clientX, t.clientY);
     close();
-    if (hit && (a.contains(hit) || box.contains(hit))) a.click();
-  }, { passive: false });
-  document.addEventListener('touchcancel', cancelPress);
-  document.addEventListener('contextmenu', (e) => { if (press && followLink(e.target)) e.preventDefault(); });
+    if (hit && a.contains(hit)) a.click();
+  };
+  document.addEventListener('touchend', lift, { passive: false });
+  document.addEventListener('touchcancel', () => { clearTimeout(press?.timer); press = null; close(); });
+  document.addEventListener('contextmenu', (e) => { if (press && linkOf(e.target)) e.preventDefault(); });
 
-  return { close };
+  return { close, atPoint };
 }

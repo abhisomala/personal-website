@@ -1,7 +1,7 @@
 // Every word in the field is DOM, so it stays crisp, selectable and readable. Canvas draws no text.
 // Elements ride their points by transform only. Offsets from the point are solved once per camera destination.
 
-export function createLabels(host, terrHost, { works, terrs, fan, excerpts = [] }) {
+export function createLabels(host, terrHost, { works, terrs, fan, excerpts = [], levelChips = 3 }) {
   const make = (parent, tag, cls, text, attrs = {}) => {
     const el = document.createElement(tag);
     el.className = cls;
@@ -18,7 +18,15 @@ export function createLabels(host, terrHost, { works, terrs, fan, excerpts = [] 
   const T = terrs.map((t) => ({ ...t, el: make(terrHost, 'div', 'terr', t.name), w: 0, h: 0 }));
   const S = fan.map((f) => ({ ...f, el: make(host, 'span', `chip${f.first ? ' first' : ''}`, f.text, { 'aria-hidden': 'true' }), w: 0, h: 0 }));
   const X = excerpts.map((x) => ({ ...x, el: make(host, 'span', 'xl', x.text, { 'aria-hidden': 'true' }), w: 0, h: 0, dx: 0, dy: 0 }));
+  const C = Array.from({ length: levelChips }, () => ({ el: make(host, 'span', 'chip lc', '', { 'aria-hidden': 'true' }), w: 0, h: 0, on: false }));
   const put = (it, x, y) => { it.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`; };
-  const measure = () => { for (const it of [...W, ...T, ...S, ...X]) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; } };
-  return { W, T, S, X, put, measure };
+  // work-name boxes at the size they are about to have. Classes are not applied yet, and a transition would report the old size.
+  // All the probes are written first and read after, so the page lays out once.
+  const probes = W.map((l) => { const p = make(host, 'span', 'wl probe', '', { 'aria-hidden': 'true' }); Object.assign(p.style, { visibility: 'hidden', transition: 'none', pointerEvents: 'none', left: '-9999px' }); return p; });
+  const sizeAll = (cls) => {
+    W.forEach((l, i) => { probes[i].className = `wl probe${l.fan ? ' fan' : ''} ${cls(l)}`; probes[i].textContent = l.el.textContent; });
+    W.forEach((l, i) => { l.w = probes[i].offsetWidth; l.h = probes[i].offsetHeight; });
+  };
+  const measure = () => { for (const it of [...W, ...T, ...S, ...X, ...C]) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; } };
+  return { W, T, S, X, C, put, measure, make, sizeAll };
 }

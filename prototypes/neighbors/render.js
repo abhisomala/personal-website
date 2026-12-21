@@ -273,7 +273,6 @@ export function runhead(trail) {
       : `<a href="#work-${t.work}" data-crumb="${shown.length - 1 - i}">${esc(BY_ID[t.work].name)}</a>`;
     return `<li>${edge}${name}</li>`;
   });
-  return `<a class="index" href="#top" data-index><span aria-hidden="true">←</span> Index</a>
-<ol class="trail" aria-label="Path">${hidden ? '<li>…<span class="edge"></span></li>' : ''}${crumbs.join('')}</ol>
-<a class="name" href="#top" data-index>${esc(C.person.name)}</a>${find}`;
+  return `<button type="button" class="close" data-close aria-label="Close case study. Escape"><span aria-hidden="true">&times;</span> Close</button>
+<ol class="trail" aria-label="Path">${hidden ? '<li>…<span class="edge"></span></li>' : ''}${crumbs.join('')}</ol>`;
 }

@@ -98,6 +98,7 @@ function place(P, layout, W, H, m, hero, heroAt, clear = null, keep = []) {
 
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+const lim = { x0: 6, y0: 6, x1: 1e9, y1: 1e9 }; // where labels may sit: the whole field, or the strip the layer leaves
 // First free spot around (x, y), nearest rings first. Labels never overlap labels, and avoid marks when they can.
 function spot(x, y, w, h, taken, marks, W, H, from = 8, max = 64, loose = false) {
   for (const strict of loose ? [true, false] : [true])
@@ -106,7 +107,7 @@ function spot(x, y, w, h, taken, marks, W, H, from = 8, max = 64, loose = false)
         const c = Math.cos((deg * Math.PI) / 180);
         const s = Math.sin((deg * Math.PI) / 180);
         const box = { x: x + c * r - (w * (1 - c)) / 2, y: y + s * r - (h * (1 - s)) / 2, w, h };
-        if (box.x < 6 || box.y < 6 || box.x + w > W - 6 || box.y + h > H - 6) continue;
+        if (box.x < lim.x0 || box.y < lim.y0 || box.x + w > Math.min(W - 6, lim.x1) || box.y + h > Math.min(H - 6, lim.y1)) continue;
         if (taken.some((t) => overlap(t, box))) continue;
         if (strict && marks.some(([mx, my]) => overlap(box, { x: mx - 6, y: my - 6, w: 12, h: 12 }))) continue;
         return box;
@@ -125,6 +126,19 @@ function curvePoints(at, a, b, mid) {
   if (((x1 + x2) / 2 - mid[0]) * nx + ((y1 + y2) / 2 - mid[1]) * ny < 0) { nx = -nx; ny = -ny; }
   return [x1, y1, (x1 + x2) / 2 + nx * 2, (y1 + y2) / 2 + ny * 2, x2, y2];
 }
+
+// stroke a bowed edge up to p (0..1) of its length
+function strokeBow(ctx, [x1, y1, qx, qy, x2, y2], p = 1) {
+  ctx.moveTo(x1, y1);
+  if (p >= 0.995) return ctx.quadraticCurveTo(qx, qy, x2, y2);
+  const n = Math.max(2, Math.round(28 * p));
+  for (let k = 1; k <= n; k++) {
+    const t = (k / n) * p;
+    const u = 1 - t;
+    ctx.lineTo(u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2);
+  }
+}
+const bowAt = ([x1, y1, qx, qy, x2, y2], t) => { const u = 1 - t; return [u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2]; };
 
 export function createField(root, { P, E }) {
   const canvas = root.querySelector('#field');
@@ -166,14 +180,16 @@ export function createField(root, { P, E }) {
     .sort((a, b) => dotp(heroV, P[b].v) - dotp(heroV, P[a].v))
     .map((i) => ({ i, text: excerpt(P[i]) }))
     .filter((x) => x.text)
-    .slice(0, 36);
+    .map((x, rank) => ({ ...x, l0: rank < 36 }));
   const L = createLabels($('#labels'), $('#terr'), {
     excerpts: exc,
     works: WORKS.map((w) => ({ id: w.id, name: w.name, fan: near5.has(w.id), color: near5.has(w.id) ? groupTextColor(w.g) : '' })),
     terrs: TERRS.map(([name]) => ({ name })),
     fan: fan.map((n) => ({ first: n.rank === 0, text: fmt(n.score), color: groupTextColor(BY_ID[n.to].g) })),
   });
-  const els = { bar: $('.bar'), pill: $('.pill'), zoom: $('.zoom'), figcap: $('#figcap'), dock: $('.dock') };
+  for (const x of L.X) x.i0 = x.i;
+  for (const w of L.W) w.shown = true;
+  const els = { bar: $('header.bar'), pill: $('.pill'), zoom: $('.zoom'), figcap: $('#figcap'), dock: $('.dock') };
 
   // ---- geometry ----
   let W = 0;
@@ -191,6 +207,28 @@ export function createField(root, { P, E }) {
   const par = [0, 0];
   let stacked = false;
   let phone = false;
+
+  // ---- levels: 0 overview, 1 neighbourhood, 2 case study layer. One selected work, its three bridges, drawn on over the field ----
+  let lvl = 0;
+  let sel = null; // work id
+  let mode = 'full'; // camera frame: full, strip (desktop layer), half (phone sheet), peek
+  let nbs = []; // the selected work's bridges, with sentence indexes
+  let lit3 = -1; // bridge lit by [ ] or hover
+  const edgeP = [0, 1, 2].map(() => spring({ k: 150, c: 20, from: 0, eps: 0.004, onUpdate: () => request() }));
+  const dim = spring({ k: 130, c: 22, from: 0, eps: 0.003, onUpdate: () => request() });
+  const away = spring({ k: 150, c: 24, from: 0, eps: 0.003, onUpdate: () => { request(); statement.style.opacity = String(Math.max(0, 1 - away.x * 2.2)); statement.style.pointerEvents = away.x > 0.5 ? 'none' : ''; statement.inert = away.x > 0.5; if (els.dock) els.dock.inert = away.x > 0.5; home.style.opacity = String(away.x); home.style.pointerEvents = away.x > 0.5 ? '' : 'none'; } });
+  const blend = spring({ k: 110, c: 20, from: 1, eps: 0.004, onUpdate: () => request() });
+  const ring = { i: -1, x: 0, y: 0, a: spring({ k: 260, c: 30, from: 0, eps: 0.003, onUpdate: () => request() }), px: spring({ k: 260, c: 30, from: 0, eps: 0.05, onUpdate: () => request() }), py: spring({ k: 260, c: 30, from: 0, eps: 0.05, onUpdate: () => request() }) };
+  const rideDot = { on: false, u: 0, a: -1, b: -1, ms: 700, t0: 0, done: null };
+  const rel = new Int8Array(P.length); // 2 selected work, 1 bridge target sentence
+  const home = document.createElement('button');
+  home.type = 'button';
+  home.className = 'home';
+  home.innerHTML = 'My opening line <span aria-hidden="true">&#8599;</span>';
+  home.style.opacity = '0';
+  home.style.pointerEvents = 'none';
+  root.append(home);
+  const api = { onPick: null, onHome: null, onHover: null };
 
   let centrals = new Set(); // the sentence each work name sits beside
   const lit = spring({ k: 520, c: 46, from: 0, eps: 0.002, onUpdate: () => request() });
@@ -213,7 +251,8 @@ export function createField(root, { P, E }) {
   const cam = [sp(120, 22, 1, 0.002), sp(120, 22, 0, 0.1), sp(120, 22, 0, 0.1)];
   const camNow = () => cam.map((s) => s.x);
   let settle = 0;
-  const moved = () => { clearTimeout(settle); settle = setTimeout(arrange, 140); syncZoom(); };
+  let lastMove = 0;
+  const moved = () => { lastMove = performance.now(); clearTimeout(settle); settle = setTimeout(arrange, 140); syncZoom(); };
 
   function wake() {
     lastInput = performance.now();
@@ -229,7 +268,7 @@ export function createField(root, { P, E }) {
   for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(ev, wake, { passive: true });
 
   // ---- contours: cached per focus, re-solved from the drifted points at most 4 times a second ----
-  const WORLD = () => ({ x0: -0.15 * W, y0: -0.15 * H, x1: 1.15 * W, y1: 1.15 * H });
+  const WORLD = () => ({ x0: -0.45 * W, y0: -0.45 * H, x1: 1.45 * W, y1: 1.45 * H });
   let focus = hero;
   let focusScores = P.map((p) => dotp(P[hero].v, p.v));
   let sets = { now: null, old: null, at: 0, dur: 250 };
@@ -301,7 +340,7 @@ export function createField(root, { P, E }) {
       sy[i] = H / 2 + (drift[i][1] - cy) * z;
     }
     // contours breathe three times as far as points do, six solves a second, 160 ms crossfades
-    if (ambient && !reduced.matches && t - lastSolve > 166) resolve(160, base.map((b, i) => [b[0] + 3 * (drift[i][0] - b[0]), b[1] + 3 * (drift[i][1] - b[1])]));
+    if (ambient && !reduced.matches && t - lastSolve > 166 && t - lastMove > 700 && !rideDot.on) resolve(160, base.map((b, i) => [b[0] + 3 * (drift[i][0] - b[0]), b[1] + 3 * (drift[i][1] - b[1])]));
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -328,8 +367,23 @@ export function createField(root, { P, E }) {
       ctx.moveTo(x1, y1);
       ctx.quadraticCurveTo(qx, qy, x2, y2);
       ctx.lineWidth = n.rank === 0 ? 1.6 : 1.1;
-      ctx.strokeStyle = rgba(groupTextColor(BY_ID[n.to].g), n.rank === 0 ? 0.85 : 0.6);
+      ctx.strokeStyle = rgba(groupTextColor(BY_ID[n.to].g), (n.rank === 0 ? 0.85 : 0.6) * (1 - 0.82 * away.x));
       ctx.stroke();
+    }
+
+    // the selected work's bridges draw on, each in its target's colour
+    for (let k = 0; k < nbs.length; k++) {
+      const p = edgeP[k].x;
+      if (p < 0.01) continue;
+      const n = nbs[k];
+      const bw = curvePoints(at, n.ai, n.bi, [W / 2, H / 2]);
+      const on = k === lit3;
+      ctx.beginPath();
+      strokeBow(ctx, bw, clamp(p));
+      ctx.lineWidth = on ? 2.6 : 1.7;
+      ctx.strokeStyle = rgba(groupTextColor(BY_ID[n.to].g), on ? 1 : 0.88);
+      ctx.stroke();
+      if (p < 0.99) { const [hx, hy] = bowAt(bw, clamp(p)); drawMark(ctx, 'circle', hx, hy, 2.6, INK); }
     }
 
     // points
@@ -341,7 +395,11 @@ export function createField(root, { P, E }) {
       const quiet = q.g === 'skills' || q.g === 'contact' || q.id.startsWith('copy.') || q.id.startsWith('award.') || q.id.startsWith('education.');
       let r = isC ? 6 : work ? 4.5 : 3.5;
       if (i === litI) r *= 1 + 0.6 * lit.x;
-      drawMark(ctx, G.mark, sx[i], sy[i], r, work ? rgba(G.color, isC ? 1 : 0.72) : rgba(quiet ? INK3 : G.color, 0.45));
+      const rl = rel[i];
+      let keep = rl ? 1 : 1 - 0.68 * dim.x;
+      if (searchSc) { const v = clamp(searchSc[i] / searchMax); keep = Math.min(1, 0.22 + 0.9 * v); r *= 1 + 0.9 * v; }
+      if (rl) r *= 1 + (rl === 2 ? 0.3 : 0.4) * dim.x;
+      drawMark(ctx, G.mark, sx[i], sy[i], r, work ? rgba(G.color, (isC ? 1 : 0.72) * keep) : rgba(quiet ? INK3 : G.color, 0.45 * keep));
     });
     // opening line: filled, ringed
     drawMark(ctx, 'circle', sx[hero], sy[hero], 5, INK);
@@ -356,7 +414,8 @@ export function createField(root, { P, E }) {
     ctx.strokeStyle = 'rgba(19,26,34,0.25)';
     ctx.stroke();
     // 24px leader from the statement to the ring
-    {
+    if (away.x < 0.98) {
+      ctx.globalAlpha = 1 - away.x;
       const [lx, ly] = leaderStart();
       const dx = sx[hero] - lx;
       const dy = sy[hero] - ly;
@@ -367,10 +426,50 @@ export function createField(root, { P, E }) {
       ctx.lineWidth = 1.3;
       ctx.strokeStyle = INK;
       ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // the sentence being read is ringed in the field and follows the reader
+    if (ring.a.x > 0.01 && ring.i >= 0) {
+      const rx = W / 2 + (ring.px.x - cx) * z;
+      const ry = H / 2 + (ring.py.x - cy) * z;
+      ctx.globalAlpha = ring.a.x;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 11, 0, 7);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(rx, ry, 17, 0, 7);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(19,26,34,0.3)';
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Follow: one dot rides the real edge from the sentence you were reading to its neighbour
+    if (rideDot.on) {
+      const u = clamp((t - rideDot.t0) / rideDot.ms);
+      const bw = curvePoints(at, rideDot.a, rideDot.b, [W / 2, H / 2]);
+      const e = u * u * (3 - 2 * u);
+      ctx.beginPath();
+      strokeBow(ctx, bw, e);
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = INK;
+      ctx.globalAlpha = 0.7;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      for (let k = 4; k >= 0; k--) {
+        const [px, py] = bowAt(bw, Math.max(0, e - k * 0.03));
+        ctx.globalAlpha = k ? 0.5 - k * 0.1 : 1;
+        drawMark(ctx, 'circle', px, py, k ? 2.4 : 4, INK);
+      }
+      ctx.globalAlpha = 1;
+      if (u >= 1) { rideDot.on = false; const d = rideDot.done; rideDot.done = null; d?.(); } else request();
     }
 
     // the ride: one dot, hero to target, every six seconds in score order
-    if (!reduced.matches && ambient) {
+    if (!reduced.matches && ambient && lvl === 0) {
       if (!ride.at) ride.at = t - 3500;
       if (!ride.running && t - ride.at > 6000) { ride.running = true; ride.at = t; }
       if (ride.running) {
@@ -412,8 +511,17 @@ export function createField(root, { P, E }) {
     }
 
     // DOM follows by transform
-    for (const l of L.W) L.put(l, sx[l.i] + l.dx, sy[l.i] + l.dy);
-    for (const l of L.X) if (l.shown) L.put(l, sx[l.i] + l.dx, sy[l.i] + l.dy);
+    const bl = blend.x;
+    for (const l of [...L.W, ...L.X]) {
+      if (l.tdx !== undefined) { l.dx = l.pdx + (l.tdx - l.pdx) * bl; l.dy = l.pdy + (l.tdy - l.pdy) * bl; }
+      if (l.shown !== false) L.put(l, sx[l.i] + l.dx, sy[l.i] + l.dy);
+    }
+    nbs.forEach((n, k) => {
+      const c = L.C[k];
+      if (!c.on) return;
+      const [x, y] = chipAt(curvePoints(at, n.ai, n.bi, [W / 2, H / 2]), n.t);
+      L.put(c, x - c.w / 2, y - c.h / 2);
+    });
     TERRS.forEach((_, k) => { const c = cen(k, z, cx, cy); L.put(L.T[k], c[0] - L.T[k].w / 2, c[1] - L.T[k].h / 2); });
     for (const [k, n] of fan.entries()) {
       const [x, y] = chipAt(bow(n), L.S[k].t);
@@ -467,11 +575,26 @@ export function createField(root, { P, E }) {
     const [x1, y1, qx, qy, x2, y2] = curvePoints(at, hero, n.i, [W / 2, H / 2]);
     return Array.from({ length: 12 }, (_, k) => { const t = (k + 0.5) / 12; const u = 1 - t; return [u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2]; });
   });
-  const uiRects = () => [els.bar, els.pill, els.zoom, phone ? els.dock : els.figcap].map(rectOf).filter((r) => r.w);
+  const uiRects = () => [els.bar, els.pill, els.zoom, phone ? els.dock : els.figcap, ...(lvl ? [home] : [])].map(rectOf).filter((r) => r.w);
+
+  // a label takes a new anchor and offset: it glides there from where it is on screen now
+  function slot(it, i, tdx, tdy) {
+    if (it.shown && it.i !== undefined) { it.pdx = sx[it.i] + (it.dx || 0) - sx[i]; it.pdy = sy[it.i] + (it.dy || 0) - sy[i]; }
+    else { it.pdx = tdx; it.pdy = tdy; }
+    it.i = i; it.tdx = tdx; it.tdy = tdy; it.dx = it.pdx; it.dy = it.pdy; it.shown = true;
+    it.el.style.opacity = '';
+    it.el.classList.add('on');
+  }
+  const hide = (it) => { it.el.style.opacity = '0'; it.el.classList.remove('on'); it.shown = false; };
+  const sizeClass = (l, c) => { for (const k of ['sel', 'tgt', 'dim']) l.el.classList.toggle(k, k === c); };
 
   function arrange() {
     if (!base.length || !L.W[0].w) return;
     const at = project(base, target, W, H);
+    if (lvl > 0) return arrangeLevel(at);
+    lim.x0 = lim.y0 = 6; lim.x1 = lim.y1 = 1e9;
+    L.sizeAll(() => '');
+    L.W.forEach((l) => sizeClass(l, ''));
     const hs = [at[hero][0], at[hero][1]];
     const stm = statementBox(hs[0], hs[1]);
     const taken = [pad(stm, 18), { x: hs[0] - 24, y: hs[1] - 24, w: 48, h: 48 }, ...uiRects().map((r) => pad(r, 4))];
@@ -490,34 +613,103 @@ export function createField(root, { P, E }) {
       taken.push({ x: c[0] - L.S[k].w / 2 - 3, y: c[1] - L.S[k].h / 2 - 3, w: L.S[k].w + 6, h: L.S[k].h + 6 });
     }
     centrals = new Set();
-    for (const l of L.W) { l.i = centralOf(l.id, at, fanAt); centrals.add(l.i); }
-    const drop = (it) => { it.el.style.opacity = '0'; it.el.classList.remove('on'); it.dx = 0; it.dy = 0; it.shown = false; };
-    const put = (it, b) => { taken.push(pad(b, 6, 4)); it.el.style.opacity = ''; it.el.classList.add('on'); it.dx = b.x - at[it.i][0]; it.dy = b.y - at[it.i][1]; it.shown = true; };
+    for (const l of L.W) { const ci = centralOf(l.id, at, fanAt); l.c = ci; centrals.add(ci); }
+    const put = (it, i, b) => { taken.push(pad(b, 6, 4)); slot(it, i, b.x - at[i][0], b.y - at[i][1]); };
     // fan labels first and never hide: they may reach further and fall back to overlapping marks
     for (const l of L.W.filter((w) => w.fan)) {
-      const [x, y] = at[l.i];
+      const [x, y] = at[l.c];
       const b = spot(x, y, l.w, l.h, taken, marks, W, H, 10, 90, true) || spot(x, y, l.w, l.h, taken, marks, W, H, 10, 260, true);
-      if (b) put(l, b); else drop(l);
+      if (b) put(l, l.c, b); else hide(l);
     }
     // territory words are back plane, but the remaining labels still keep clear of them
     terrRects(at).forEach((r) => taken.push(r));
     const rest = L.W.filter((w) => !w.fan);
     rest.forEach((l, n) => {
-      const [x, y] = at[l.i];
+      const [x, y] = at[l.c];
       const b = n < (phone ? 3 : 99) ? spot(x, y, l.w, l.h, taken, marks, W, H, 10, 64) : null;
-      if (b) put(l, b); else drop(l);
+      if (b) put(l, l.c, b); else hide(l);
     });
     // excerpts: the field is made of his words
     const cap = phone ? 5 : W >= 1180 ? 18 : W >= 700 ? 10 : 8;
     let n = 0;
     for (const x of L.X) {
-      if (n >= cap || centrals.has(x.i)) { drop(x); continue; }
-      const [px, py] = at[x.i];
+      if (!x.l0 || n >= cap || centrals.has(x.i0)) { hide(x); continue; }
+      const [px, py] = at[x.i0];
       const b = spot(px, py, x.w, x.h, taken, marks, W, H, 7, 40);
-      if (b) { put(x, b); n++; } else drop(x);
+      if (b) { put(x, x.i0, b); n++; } else hide(x);
     }
+    L.C.forEach((c) => { c.on = false; c.el.style.opacity = '0'; });
+    L.S.forEach((c) => { c.el.style.opacity = ''; });
+    blend.snap(0);
+    blend.set(1);
     request();
   }
+
+  // levels 1 and 2: the selected work grows, its three bridges are named with their scores, everything else steps back
+  function arrangeLevel(at) {
+    // the layer covers the right of the field on desktop and the bottom of it on phone
+    lim.x0 = 6; lim.y0 = 6; lim.x1 = 1e9; lim.y1 = 1e9;
+    const cover = [];
+    if (mode === 'strip') { lim.x1 = W * 0.34 - 14; cover.push({ x: W * 0.34 - 14, y: 0, w: W, h: H }); }
+    if (mode === 'half' || mode === 'peek') { lim.y1 = mode === 'half' ? H * 0.48 - 8 : H - 170; cover.push({ x: 0, y: lim.y1, w: W, h: H }); }
+    const selW = L.W.find((l) => l.id === sel);
+    const tg = nbs.map((n) => L.W.find((l) => l.id === n.to));
+    const cls = (l) => (l === selW ? 'sel' : tg.includes(l) ? 'tgt' : 'dim');
+    nbs.forEach((n, k) => { L.C[k].el.textContent = fmt(n.score); L.C[k].el.style.setProperty('--c', groupTextColor(BY_ID[n.to].g)); });
+    L.sizeAll(cls);
+    for (const it of [...L.X, ...L.C]) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }
+    L.W.forEach((l) => sizeClass(l, cls(l)));
+    const taken = [...uiRects().map((r) => pad(r, 4)), ...cover, { x: 0, y: 0, w: W, h: 70 }];
+    const marks = [...at];
+    const bows = nbs.map((n) => curvePoints(at, n.ai, n.bi, [W / 2, H / 2]));
+    for (const bw of bows) for (let k = 0; k < 14; k++) marks.push(bowAt(bw, (k + 0.5) / 14));
+    // score chips on the edges, 30px apart
+    const placed = [];
+    nbs.forEach((n, k) => {
+      let t = clamp(Math.max(0.5, 34 / (Math.hypot(at[n.bi][0] - at[n.ai][0], at[n.bi][1] - at[n.ai][1]) || 1)), 0, 0.8);
+      let c = chipAt(bows[k], t);
+      for (const alt of [0.62, 0.38, 0.72, 0.28]) { if (!placed.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 30)) break; t = alt; c = chipAt(bows[k], t); }
+      n.t = t;
+      placed.push(c);
+      const ch = L.C[k];
+      ch.on = true;
+      ch.el.style.opacity = '1';
+      taken.push({ x: c[0] - ch.w / 2 - 3, y: c[1] - ch.h / 2 - 3, w: ch.w + 6, h: ch.h + 6 });
+    });
+    for (let k = nbs.length; k < 3; k++) { L.C[k].on = false; L.C[k].el.style.opacity = '0'; }
+    L.S.forEach((c) => { c.el.style.opacity = '0'; });
+    const put = (it, i, b, pd = 5) => { taken.push(pad(b, pd, 3)); slot(it, i, b.x - at[i][0], b.y - at[i][1]); };
+    const ok = (it, i, from, max, loose) => { const [x, y] = at[i]; return spot(x, y, it.w, it.h, taken, marks, W, H, from, max, loose); };
+    // the selected work first, then its targets: these never hide
+    const placeW = (l, i) => { const b = ok(l, i, 10, 90, true) || ok(l, i, 10, 300, true); if (b) put(l, i, b); else hide(l); };
+    centrals = new Set();
+    selW.c = nbs.length ? nbs[0].ai : bestHome(sel);
+    centrals.add(selW.c);
+    placeW(selW, selW.c);
+    nbs.forEach((n, k) => { tg[k].c = n.bi; centrals.add(n.bi); placeW(tg[k], n.bi); });
+    // excerpts of the sentences the edges join
+    const exWant = nbs.flatMap((n) => [n.bi, n.ai]);
+    let ex = 0;
+    for (const x of L.X) {
+      if (!exWant.includes(x.i0) || ex >= (phone ? 4 : 7) || centrals.has(x.i0)) { hide(x); continue; }
+      const b = ok(x, x.i0, 7, 44);
+      if (b) { put(x, x.i0, b, 4); ex++; } else hide(x);
+    }
+    // the rest of the works, small and quiet, only where there is room
+    L.W.filter((l) => l !== selW && !tg.includes(l)).forEach((l) => {
+      const i = centralOf(l.id, at, fanAt);
+      l.c = i;
+      const [x, y] = at[i];
+      const inside = x > lim.x0 && x < Math.min(W - 6, lim.x1) && y > lim.y0 && y < Math.min(H - 6, lim.y1);
+      const b = inside && !phone ? ok(l, i, 8, 40) : null;
+      if (b) put(l, i, b, 4); else hide(l);
+    });
+    blend.snap(0);
+    blend.set(1);
+    request();
+  }
+  // the sentence a work's name sits beside: its most central, as at rest
+  const bestHome = (id) => centralOf(id, base, fanAt);
   function terrRects(at) {
     return L.T.map((t, k) => {
       const [x, y] = project([cenWorld[k]], target, W, H)[0];
@@ -582,6 +774,8 @@ export function createField(root, { P, E }) {
     FIT[1] = W / 2;
     FIT[2] = H / 2;
     resolve(0);
+    if (pendingSel) { const a = pendingSel; pendingSel = null; sel = null; select(...a); return; }
+    if (sel) { nbs = bridges(sel, P).map((n) => ({ ...n, ai: idx.get(n.a.id), bi: idx.get(n.b.id) })); frameTo(true); }
     arrange();
     request();
   }
@@ -597,10 +791,8 @@ export function createField(root, { P, E }) {
     fit.disabled = done;
     root.classList.toggle('zoomed', !done);
   }
-  function go(z, cx, cy, snap = false) {
-    z = clamp(z, 0.8, 3);
-    cx = clamp(cx, W * 0.05, W * 0.95);
-    cy = clamp(cy, H * 0.05, H * 0.95);
+  function go(z, cx, cy, snap = false, free = false) {
+    if (!free) { z = clamp(z, lvl ? 0.3 : 0.8, 3); cx = clamp(cx, W * 0.05, W * 0.95); cy = clamp(cy, H * 0.05, H * 0.95); }
     target = [z, cx, cy];
     cam.forEach((s, k) => (snap ? s.snap(target[k]) : s.set(target[k])));
     syncZoom();
@@ -618,7 +810,7 @@ export function createField(root, { P, E }) {
   root.addEventListener('click', (e) => {
     const b = e.target.closest?.('.zoom button');
     if (!b) return;
-    ({ in: () => step(1.4), out: () => step(1 / 1.4), fit }[b.dataset.z])();
+    ({ in: () => step(1.4), out: () => step(1 / 1.4), fit: () => api.fit() }[b.dataset.z])();
   });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -628,9 +820,24 @@ export function createField(root, { P, E }) {
 
   const ptrs = new Map();
   let pinch = 0;
+  let tap = null;
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    clearTimeout(tap?.timer);
+    tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, held: false, type: e.pointerType } : null;
+    if (tap && e.pointerType !== 'mouse') {
+      const r = canvas.getBoundingClientRect();
+      const press = tap;
+      press.timer = setTimeout(() => {
+        const i = nearestTo(press.x - r.left, press.y - r.top, 30);
+        if (press.moved || i < 0) return;
+        press.held = true;
+        navigator.vibrate?.(8);
+        light(i);
+        api.onHover?.(i, 'press');
+      }, 380);
+    }
     pinch = ptrs.size === 2 ? Math.hypot(...[...ptrs.values()].reduce((a, p) => [a[0] - p[0], a[1] - p[1]], [0, 0])) : 0;
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -639,6 +846,7 @@ export function createField(root, { P, E }) {
     if (!ptrs.has(e.pointerId)) { if (e.pointerType === 'mouse') parallax(); return; }
     const prev = ptrs.get(e.pointerId);
     ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) { tap.moved = true; clearTimeout(tap.timer); }
     const [z, cx, cy] = camNow();
     if (ptrs.size === 1) {
       go(z, cx - (e.clientX - prev[0]) / z, cy - (e.clientY - prev[1]) / z, true);
@@ -650,8 +858,20 @@ export function createField(root, { P, E }) {
     }
   });
   const up = (e) => { ptrs.delete(e.pointerId); pinch = 0; };
+  canvas.addEventListener('pointerup', (e) => {
+    const t = tap;
+    tap = null;
+    clearTimeout(t?.timer);
+    if (!t || t.moved) return;
+    if (t.held) { api.onHover?.(null); return; }
+    const r = canvas.getBoundingClientRect();
+    const i = nearestTo(e.clientX - r.left, e.clientY - r.top, e.pointerType === 'mouse' ? 24 : 26);
+    if (i === hero) api.onHome?.();
+    else if (i >= 0) api.onPick?.(i, { point: true });
+    else if (lvl && e.pointerType === 'mouse') { /* empty field: nothing opens */ }
+  });
   canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointercancel', (e) => { clearTimeout(tap?.timer); tap = null; api.onHover?.(null); up(e); });
   let parT = 0;
   function parallax() { if (parT || reduced.matches) return; parT = requestAnimationFrame(() => { parT = 0; root.style.setProperty('--px', par[0].toFixed(3)); root.style.setProperty('--py', par[1].toFixed(3)); }); }
 
@@ -678,9 +898,18 @@ export function createField(root, { P, E }) {
   canvas.addEventListener('focus', () => { if (canvas.matches(':focus-visible') && cursor === null) point(hero); });
   canvas.addEventListener('blur', () => point(null));
   canvas.addEventListener('keydown', (e) => {
-    if (e.key === '0') return fit();
+    if (e.key === '0') return api.fit();
     if (e.key === '+' || e.key === '=') return step(1.4);
     if (e.key === '-') return step(1 / 1.4);
+    if ((e.key === 'Enter' || e.key === ' ') && cursor !== null) { e.preventDefault(); return cursor === hero ? api.onHome?.() : api.onPick?.(cursor, { key: true }); }
+    if ((e.key === '[' || e.key === ']') && nbs.length) {
+      lit3 = (lit3 + (e.key === ']' ? 1 : nbs.length - 1) + (lit3 < 0 && e.key === '[' ? 1 : 0)) % nbs.length;
+      const n = nbs[lit3];
+      live.textContent = `${BY_ID[sel].name}, bridge ${fmt(n.score)} to ${BY_ID[n.to].name}, ${lit3 + 1} of ${nbs.length}`;
+      request();
+      return;
+    }
+    if (e.key === 'f' && nbs.length && lit3 >= 0) return api.onFollowEdge?.(nbs[lit3]);
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!dir || e.altKey) return;
     e.preventDefault();
@@ -762,11 +991,19 @@ export function createField(root, { P, E }) {
     const r = canvas.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
+    if (e.target.closest?.('.wl')) { hairA.set(0); return; }
     if (e.target.closest?.('.pill, .zoom, .ptag, .statement a')) { unlight(); hairA.set(0); return; }
     const i = nearestTo(x, y, 28);
     if (i >= 0) { light(i); hairA.set(0); dismissHint(); } else { unlight(); hairline(x, y); }
+    if (i !== hovered) { hovered = i; api.onHover?.(i >= 0 && i !== hero ? i : null); }
   });
-  root.addEventListener('pointerleave', () => { unlight(); hairA.set(0); });
+  let hovered = -1;
+  root.addEventListener('pointerleave', () => { unlight(); hairA.set(0); if (hovered >= 0) { hovered = -1; api.onHover?.(null); } });
+  for (const l of L.W) {
+    l.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovered = l.c; light(l.c); api.onHover?.(l.c); } });
+    l.el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hovered = -1; unlight(); api.onHover?.(null); } });
+  }
+  home.addEventListener('click', () => api.onHome?.());
   canvas.addEventListener('pointerdown', (e) => {
     dismissHint();
     const r = canvas.getBoundingClientRect();
@@ -777,13 +1014,126 @@ export function createField(root, { P, E }) {
   addEventListener('keydown', dismissHint);
   canvas.addEventListener('wheel', dismissHint, { passive: true });
 
+  // ---- levels: select a work, frame its neighbourhood, light its bridges ----
+  function rectFor() {
+    if (mode === 'strip') return { x: 18, y: H * 0.16, w: W * 0.34 - 46, h: H * 0.7 };
+    if (mode === 'half') return { x: 18, y: 84, w: W - 36, h: H * 0.48 - 98 };
+    if (mode === 'peek') return { x: 18, y: 84, w: W - 36, h: H - 148 - 84 - 40 };
+    return phone ? { x: 18, y: 84, w: W - 36, h: H - 84 - 190 } : { x: W * 0.06, y: H * 0.17, w: W * 0.88, h: H * 0.66 };
+  }
+  function frameTo(snap = false) {
+    const set = new Set(members(sel, P).map((p) => idx.get(p.id)));
+    for (const n of nbs) { set.add(n.ai); set.add(n.bi); }
+    let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
+    for (const i of set) { x0 = Math.min(x0, base[i][0]); x1 = Math.max(x1, base[i][0]); y0 = Math.min(y0, base[i][1]); y1 = Math.max(y1, base[i][1]); }
+    const R = rectFor();
+    const padX = mode === 'strip' ? 120 : 150;
+    const z = clamp(Math.min((R.w - padX) / Math.max(x1 - x0, 120), (R.h - 80) / Math.max(y1 - y0, 100)), 0.3, 2.1);
+    const mx = (x0 + x1) / 2;
+    const my = (y0 + y1) / 2;
+    go(z, mx - (R.x + R.w / 2 - W / 2) / z, my - (R.y + R.h / 2 - H / 2) / z, snap, true);
+  }
+  const timers = [];
+  const focusOn = (i) => { focus = i; focusScores = P.map((p) => dotp(P[i].v, p.v)); resolve(600); };
+  let searchSc = null; // search lights the field: radius and opacity follow score
+  let searchMax = 1;
+  let pendingSel = null; // asked for before the first layout: applied as soon as there is one
+  function select(id, m = 'full', { snap = false } = {}) {
+    if (!base.length) { pendingSel = [id, m, { snap: true }]; return; }
+    const fresh = id !== sel;
+    sel = id;
+    mode = m;
+    lvl = m === 'full' ? 1 : 2;
+    root.dataset.lvl = String(lvl);
+    nbs = bridges(id, P).map((n) => ({ ...n, ai: idx.get(n.a.id), bi: idx.get(n.b.id), t: 0.5 }));
+    rel.fill(0);
+    for (const p of members(id, P)) rel[idx.get(p.id)] = 2;
+    for (const n of nbs) rel[n.bi] = 1;
+    lit3 = -1;
+    timers.splice(0).forEach(clearTimeout);
+    if (fresh) edgeP.forEach((e) => e.snap(0));
+    nbs.forEach((_, k) => (snap ? edgeP[k].snap(1) : timers.push(setTimeout(() => edgeP[k].set(1), 120 + k * 110))));
+    away[snap ? 'snap' : 'set'](1);
+    dim[snap ? 'snap' : 'set'](1);
+    if (fresh) { moiSet = null; moi.snap(0); }
+    focusOn(nbs.length ? nbs[0].ai : idx.get(members(id, P)[0].id));
+    frameTo(snap);
+    arrange();
+    wake();
+  }
+  function homeAgain() {
+    pendingSel = null;
+    sel = null; lvl = 0; mode = 'full'; nbs = []; lit3 = -1;
+    timers.splice(0).forEach(clearTimeout);
+    root.dataset.lvl = '0';
+    rel.fill(0);
+    edgeP.forEach((e) => e.set(0));
+    away.set(0); dim.set(0);
+    ring.a.set(0);
+    focusOn(hero);
+    go(1, W / 2, H / 2, false, true);
+    arrange();
+    wake();
+  }
+  // retarget the camera frame without changing the selection (the layer opens or the sheet changes detent)
+  function reframe(m, snap = false) { if (pendingSel) { pendingSel[1] = m; return; } if (!sel) return; mode = m; lvl = m === 'full' ? 1 : 2; root.dataset.lvl = String(lvl); frameTo(snap); arrange(); }
+  function setRing(id) {
+    const i = id ? idx.get(id) : undefined;
+    if (i === undefined) { ring.a.set(0); return; }
+    if (ring.i < 0 || ring.a.x < 0.05) { ring.px.snap(base[i][0]); ring.py.snap(base[i][1]); } else { ring.px.set(base[i][0]); ring.py.set(base[i][1]); }
+    ring.i = i;
+    ring.a.set(1);
+  }
+  function rideEdge(aId, bId, ms, done) {
+    const a = idx.get(aId);
+    const b = idx.get(bId);
+    if (a === undefined || b === undefined) return done?.();
+    if (rideDot.on) { const d = rideDot.done; rideDot.on = false; rideDot.done = null; d?.(); }
+    moiSet = solve(base, P.map((p) => dotp(P[a].v, p.v)), WORLD());
+    moiI = a;
+    moi.snap(0);
+    moi.set(1);
+    clearTimeout(moiTimer);
+    moiTimer = setTimeout(() => moi.set(0), ms + 500);
+    if (reduced.matches) { done?.(); return; }
+    Object.assign(rideDot, { on: true, a, b, ms, t0: performance.now(), done });
+    request();
+  }
+  const stopRide = () => { if (!rideDot.on) return; rideDot.on = false; const d = rideDot.done; rideDot.done = null; d?.(); request(); };
+
   // ---- API ----
-  return {
+  Object.defineProperties(api, Object.getOwnPropertyDescriptors({
     focusVector(v, i = null) { focus = i ?? hero; focusScores = P.map((p) => dotp(v, p.v)); resolve(600); request(); },
     focus(i) { this.focusVector(P[i ?? hero].v, i); },
-    fit,
+    fit: () => (lvl ? api.onHome?.() : fit()),
     hero: () => ({ at: heroAt, box }),
     reset: layout,
-    get stats() { return { W, H, box, z: cam[0].x, ambient: !!ambient }; },
-  };
+    select, home: homeAgain, reframe, ring: setRing, ride: rideEdge, stopRide,
+    lit(k) { lit3 = k; request(); },
+    search(sc) {
+      searchSc = sc;
+      searchMax = sc ? Math.max(0.01, ...sc) : 1;
+      if (sc) { focusScores = sc.map((v) => v * (0.45 / searchMax)); resolve(400); } else focusOn(sel ? (nbs.length ? nbs[0].ai : focus) : hero);
+      request();
+    },
+    cursorTo(id) { const i = idx.get(id); if (i !== undefined && cursor !== null) point(i); },
+    get level() { return lvl; },
+    get selected() { return sel; },
+    get bridges() { return nbs; },
+    labelRect(id) { const l = L.W.find((w) => w.id === id); return l ? l.el.getBoundingClientRect() : null; },
+    labelTargetRect(id) {
+      const l = L.W.find((w) => w.id === id);
+      if (!l) return null;
+      const [px, py] = project([base[l.i]], target, W, H)[0];
+      const left = px + (l.tdx ?? l.dx ?? 0);
+      const top = py + (l.tdy ?? l.dy ?? 0);
+      return { left, top, right: left + l.w, bottom: top + l.h, width: l.w, height: l.h };
+    },
+    labelEl(id) { return L.W.find((w) => w.id === id)?.el; },
+    pointAt(i) { return [sx[i], sy[i]]; },
+    workPoint(id) { const l = L.W.find((w) => w.id === id); return l ? [sx[l.i], sy[l.i]] : null; },
+    nearest(x, y, rad = 28) { return nearestTo(x, y, rad); },
+    get stats() { return { W, H, box, z: cam[0].x, ambient: !!ambient, lvl, sel, mode }; },
+  }));
+  return api;
 }

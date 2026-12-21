@@ -3,7 +3,7 @@
 
 export const LEVELS = [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45];
 
-export function solve(pts, scores, box, levels = LEVELS, cell = 20) {
+export function solve(pts, scores, box, levels = LEVELS, cell = 22) {
   const cols = Math.ceil((box.x1 - box.x0) / cell) + 1;
   const rows = Math.ceil((box.y1 - box.y0) / cell) + 1;
   const n = pts.length;

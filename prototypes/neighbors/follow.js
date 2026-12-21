@@ -1,333 +1,322 @@
-// Routing, history and anchoring. Following a link keeps the line you were reading at the same height.
-import { BY_ID, WORKS, HERO_ID, members, fmt } from './graph.js';
-import { dot, groupTextColor } from './engine.js';
-import { reading, runhead } from './render.js';
-import { settle, snapshot, enter, measure, onScreen, moveWash, slide, fly } from './motion.js';
+// Routing, history and Follow. The field is always there. A history entry is a level: 0 overview, 1 neighbourhood, 2 case study.
+// Following a bridge keeps the sentence you were reading at the same screen height, and keeps the one you came from as a note.
+import { BY_ID, WORKS, bridges, fmt, HERO_ID, heroWorks, members } from './graph.js';
+import { groupTextColor } from './engine.js';
+import { reduced } from './spring.js';
 
 const $ = (s) => document.querySelector(s);
-const idOf = (hash) => {
-  const id = hash.startsWith('#work-') ? hash.slice(6) : '';
-  return BY_ID[id] ? id : null;
-};
+const phone = () => matchMedia('(max-width: 599px)').matches;
+// a hash is user input: match ids by pattern and look elements up by id, never as a selector (#/x or #1 would throw)
+export const idOf = (hash) => { const m = /^#work-([a-z0-9-]+)$/.exec(hash || ''); return m && BY_ID[m[1]] ? m[1] : null; };
+export const byHash = (h) => { try { return document.getElementById(decodeURIComponent((h || '').slice(1))); } catch { return null; } };
 
-// a hash is user input: ids only, never a selector (#/x or #1 would throw)
-const byHash = (h) => { try { return document.getElementById(decodeURIComponent(h.slice(1))); } catch { return null; } };
-export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
-  const view = $('#view');
-  const article = $('#work-view');
-  const positions = new Map(); // scroll position per history entry
+export function createRouter({ engine, field, layer, peek }) {
+  const P = engine.P;
+  const idx = new Map(P.map((p, i) => [p.id, i]));
+  const live = $('#live');
+  const states = [];
   let now = null;
-  let indexY = 0;
-  let held = null; // scroll position where a follow landed: until the reader moves, the landed line stays lit
   const key = () => Math.random().toString(36).slice(2);
   history.scrollRestoration = 'manual';
-  document.documentElement.classList.add('js'); // the wash replaces :target from here on
+  const base = () => location.pathname + location.search;
+  const announce = (t) => { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 30); };
+  const workOfIndex = (i) => WORKS.find((w) => P[i].id.startsWith(`${w.id}.`))?.id ?? null;
 
-  const fresh = (work, extra = {}) => ({ key: key(), work, trail: work ? [{ work }] : [], ...extra });
-
-  function render(state, ride) {
-    now = state;
-    held = null;
-    const { work, arrival } = state;
-    document.body.classList.toggle('reading', !!work);
-    document.documentElement.classList.remove('deep');
-    view.hidden = !work;
-    document.querySelector('.skip').href = work ? '#work-view' : '#reading';
-    article.style.paddingBottom = '';
-    if (work) {
-      $('#runhead').innerHTML = runhead(state.trail).replace('class="find" hidden', 'class="find"');
-      article.innerHTML = reading(work, engine, arrival);
-      document.documentElement.style.setProperty('--accent', groupTextColor(BY_ID[work].g));
-      document.title = `${BY_ID[work].name} · Abhijit Somala`;
-      $('#fig-cap').innerHTML = `<b>Fig. 1</b> The same map, framed on ${BY_ID[work].name.replace(/&/g, '&amp;')} and its three nearest works. Each score is the cosine of the two most similar sentences. The ring marks the sentence you are reading.`;
-    } else {
-      article.innerHTML = '';
-      document.documentElement.style.removeProperty('--accent');
-      document.title = 'Abhijit Somala';
-      $('#fig-cap').innerHTML = indexCaption;
-    }
-    sheet.set(work);
-    figure?.show(work, { ...ride, trail: state.trail });
-  }
-
-  const lineOf = (link) =>
-    link && (link.closest('li')?.querySelector('[data-here]') ?? link.closest('[data-s], h1, .work, .role-row') ?? link);
-  const sentenceEl = (id) => (id ? article.querySelector(`[data-s="${id}"]`) : null);
-  // Fig. 2 is taller than a phone screen: there the line is the marker's own row
-  const row = (el) => (el?.matches('.traced') ? el.querySelector('.marks') : el);
-
-  // Put the anchor sentence where the line you left was. The document's top can make that impossible.
-  function land(state) {
-    const el = sentenceEl(state.anchor);
-    window.scrollTo(0, 0);
-    if (!el) return null;
-    const want = el.getBoundingClientRect().top - state.ys;
-    const room = document.documentElement.scrollHeight - innerHeight;
-    if (want > room) article.style.paddingBottom = `${parseFloat(getComputedStyle(article).paddingBottom) + want - room}px`;
-    window.scrollTo(0, Math.max(0, want));
-    let landed = el.getBoundingClientRect().top;
-    // Clamped at the top: the line keeps its natural place. Keep it on screen.
-    if (landed > innerHeight - 120) window.scrollBy(0, landed - innerHeight * 0.4);
-    landed = el.getBoundingClientRect().top;
-    const log = { to: state.work, anchor: state.anchor, ys: Math.round(state.ys), y: Math.round(landed), clamped: want < 0 };
-    (window.__follows ??= []).push(log);
-    console.debug('follow', log);
-    return el;
-  }
-
-  // Elements that only change opacity when the page is swapped.
-  const blocks = () =>
-    now.work
-      ? [...article.querySelectorAll('.work-head > *, :scope > :not(.work-head, .facts, .notes, .nearest), .facts li, .notes > *, .nearest > .label, .nearest li')]
-      : [...document.querySelectorAll('#page > .masthead, #page .hero, #page .label, #page ol > li, #page section > div, #page ul, #contact > p')];
-
-  // The page title, when it is on screen, arrives from the side its old name was on.
-  const titleEl = () => {
-    const h1 = article.querySelector('h1');
-    return onScreen(h1, 56) ? h1 : null;
+  // ---- what is in flight: timed steps that finish at once when anything new happens. Nothing queues. ----
+  let fx = [];
+  const later = (ms, fn, cancelable = false) => {
+    if (reduced.matches) { fn(); return; }
+    const o = { fn, cancelable, done: false };
+    o.id = setTimeout(() => { o.done = true; fn(); }, ms);
+    fx.push(o);
   };
+  function settleAll({ cancel = false } = {}) {
+    const list = fx;
+    fx = [];
+    for (const o of list) { clearTimeout(o.id); if (!o.done && !(cancel && o.cancelable)) o.fn(); }
+    field.stopRide();
+    layer.settle();
+  }
 
-  // One transition for every page change. mutate() re-renders and scrolls, then reports what holds.
-  function swap(mutate, { name, score } = {}) {
+  // ---- page chrome ----
+  const favicon = (w) => {
+    const c = w ? groupTextColor(BY_ID[w].g) : '#131A22';
+    const link = $('link[rel="icon"]');
+    if (link) link.href = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='${encodeURIComponent(c)}'/%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='${encodeURIComponent(c)}'/%3E%3C/svg%3E`;
+  };
+  function chrome(st) {
+    document.title = st.work ? `${BY_ID[st.work].name} · Abhijit Somala` : 'Abhijit Somala';
+    favicon(st.work);
+    const cap = $('#figcap');
+    if (cap) cap.innerHTML = st.work
+      ? `<b>Fig. 1</b> The same map, framed on ${BY_ID[st.work].name.replace(/&/g, '&amp;')} and its three nearest works. A score is the cosine of the two most similar sentences. The ring marks the sentence you are reading.`
+      : cap.dataset.home ?? cap.innerHTML;
+    document.querySelector('.skip').href = st.work ? '#work-view' : '#reading';
+  }
+  const figcapHome = $('#figcap');
+  if (figcapHome) figcapHome.dataset.home = figcapHome.innerHTML;
+
+  // ---- states ----
+  const fresh = (work, level, extra = {}) => ({ key: key(), n: now ? now.n + 1 : 0, work, level, trail: work ? [{ work }] : [], arrival: null, ...extra });
+  function commit(st, replace = false) {
+    if (now) { now.scroll = layer.scroller.scrollTop; history.replaceState({ ...now }, ''); }
+    const url = st.level === 2 ? `#work-${st.work}` : base();
+    if (replace) { st.n = now.n; history.replaceState(st, '', url); } else history.pushState(st, '', url);
+    states.length = st.n;
+    states[st.n] = st;
+    now = st;
+    chrome(st);
+    return st;
+  }
+  const focusLabel = (w) => { const e = field.labelEl(w); if (e && field.level) e.focus({ preventScroll: true }); else $('#field')?.focus({ preventScroll: true }); };
+
+  // ---- the transitions ----
+  // L0 -> L1 -> L2: the camera flies to the neighbourhood, its bridges draw on, then the case study grows out of the label
+  function showWork(st, { label = null, instant = false } = {}) {
+    settleAll();
     peek.close();
-    settle();
-    const wasReading = !!now.work;
-    const from = measure(name);
-    const plate = $('.plate').getBoundingClientRect();
-    const crumbs = new Map([...document.querySelectorAll('#runhead li > a, #runhead li > [aria-current]')].map((el) => [el.textContent, el.getBoundingClientRect()]));
-    const chosen = score?.getBoundingClientRect();
-    const old = snapshot(wasReading);
-    const { anchor = null, ys, washFrom, title = null } = mutate() ?? {};
-    const list = blocks();
-    if (now.work) list.push(wasReading ? $('#runhead .trail li:last-child') : $('#runhead'));
-    // the wash is placed on final positions, before anything starts to move
-    moveWash(washFrom, anchor && ys !== undefined ? anchor : null);
-    enter({ old, blocks: list, anchor, ys, title: title && from ? { from, el: title } : null });
-    if (getComputedStyle($('.fig')).position !== 'fixed') slide($('.plate'), plate);
-    if (now.work && wasReading)
-      for (const el of document.querySelectorAll('#runhead li > a')) slide(el, crumbs.get(el.textContent));
-    if (now.work) fly($('#runhead li:last-child .edge .score'), chosen);
+    const w = st.work;
+    const ph = phone();
+    const already = field.selected === w && field.level >= 1;
+    field.select(w, ph ? 'half' : 'full', { snap: instant });
+    const go = () => {
+      const from = instant ? null : field.labelRect(w);
+      if (!ph) field.reframe('strip', instant);
+      layer.open(w, st, { from, instant, label: field.labelEl(w) });
+      announce(`${BY_ID[w].name}, case study open. Nearest: ${bridges(w, P).map((n) => `${BY_ID[n.to].name} ${fmt(n.score)}`).join(', ')}.`);
+      if (st.anchor) field.ring(st.anchor); else later(60, () => layer.spy());
+    };
+    if (instant || ph) later(instant ? 0 : 140, go);
+    else later(already ? 0 : 380, go);
+  }
+  function showNeighborhood(st, { instant = false } = {}) {
+    settleAll();
+    peek.close();
+    const w = st.work;
+    if (layer.isOpen) {
+      field.reframe('full', instant);
+      layer.close({ to: field.labelTargetRect(w), instant, label: field.labelEl(w) });
+    } else field.select(w, 'full', { snap: instant });
+    if (layer.isOpen || layer.state === 'closing') field.ring(null);
+    announce(`${BY_ID[w].name}. Nearest: ${bridges(w, P).map((n) => `${BY_ID[n.to].name} ${fmt(n.score)}`).join(', ')}. Press Enter to read.`);
+  }
+  function showHome(instant = false) {
+    settleAll();
+    peek.close();
+    if (layer.isOpen) { const w = layer.work; field.reframe('full', instant); layer.close({ to: field.labelTargetRect(w), instant, label: field.labelEl(w) }); }
+    field.ring(null);
+    field.home();
+    announce('Overview. My opening line, with my work around it.');
   }
 
-  const save = () => {
-    if (!now) return;
-    positions.set(now.key, scrollY);
-    history.replaceState({ ...now, y: scrollY }, '');
-  };
-
-  function push(state, url, ride) {
-    save();
-    if (!now.work) indexY = scrollY;
-    history.pushState(state, '', url);
-    render(state, ride);
-  }
-
-  function announce(text) {
-    $('#live').textContent = text;
-  }
-
-  // d: { from, to, a, b, score }. source: the line being read, or null. ys: where it sits.
-  function commit(d, source, ys, name, chip) {
-    const { from, to, a, b, score } = d;
-    const washFrom = source?.getBoundingClientRect();
-    const trail = [...(now.work ? now.trail : from ? [{ work: from }] : []), { work: to, score, a, b }];
-    const query = d.query;
-    swap(() => {
-      push({ key: key(), work: to, anchor: b, ys, arrival: { from: from || null, anchor: b, score, a, query }, trail }, `#work-${to}`, { from: a, to: b });
-      const anchor = land(now);
-      if (anchor) anchor.focus({ preventScroll: true });
-      else article.querySelector('h1').focus({ preventScroll: true });
-      return { anchor, ys, washFrom, title: titleEl() };
-    }, { name, score: chip });
-    if (now.anchor) figure?.light(now.anchor);
-    held = scrollY;
-    // a point picked on the map is not necessarily a nearest one
-    const how = d.picked ? 'From' : 'Nearest to';
-    if (query !== undefined) return announce(`${BY_ID[to].name}. From your search${score ? `, score ${score}` : ''}.`);
-    announce(`${BY_ID[to].name}.${from ? ` ${how} ${BY_ID[from].name}, score ${score}.` : ''}`);
-  }
-
-  function follow(link) {
-    const d = link.dataset;
-    const inRail = !!link.closest('#rail');
-    let source = inRail ? (now.work ? sentenceEl(d.a) : $('.hero h1')) : lineOf(link);
-    source = row(source);
-    let ys = source?.getBoundingClientRect().top;
-    if (inRail) {
-      // from the rail: hold the source line if it is on screen, otherwise land just above the rail
-      const top = $('#rail').getBoundingClientRect().top;
-      if (!(ys >= 56 && ys < top - 80)) { source = null; ys = top - 140; }
+  // Follow: the dot rides the real edge, the new case study lands with its sentence at the height the old one was
+  function followVisual(st, { a, b, ys, reverse = false, fromWork }) {
+    settleAll();
+    peek.close();
+    const ph = phone();
+    const anchor = reverse ? b : st.anchor; // the sentence to land
+    const w = st.work;
+    const swap = () => layer.swap(w, st, { anchor, ys, shift: ph ? innerHeight * 0.08 - layer.el.getBoundingClientRect().top : 0 });
+    const ring = () => field.ring(anchor);
+    if (reduced.matches) { field.select(w, ph ? 'half' : 'strip', { snap: true }); swap(); ring(); return; }
+    if (!ph) {
+      field.ride(a, b, 700);
+      later(110, () => field.select(w, 'strip'));
+      later(300, () => { swap(); ring(); });
     } else {
-      // remember which link was used, so Back returns focus to it
-      now.focus = `[data-follow][data-to="${d.to}"][data-a="${d.a}"]`;
-      now.lineY = ys;
+      layer.detent('half');
+      later(200, () => field.ride(a, b, 560));
+      later(420, () => field.select(w, 'half'));
+      later(640, () => { swap(); ring(); });
+      later(760, () => layer.detent('full'), true);
     }
-    // a paragraph that starts off screen cannot set the height the next one lands at
-    if (!inRail) ys = Math.min(Math.max(ys, 72), innerHeight - 160);
-    commit(d, source, ys, link.querySelector('.nb-name') ?? link, link.querySelector('.score'));
   }
 
-  // A sentence on the page you are already reading: bring it to the reader.
-  function reveal(id) {
-    const el = sentenceEl(id);
-    el?.scrollIntoView({ block: 'center' });
-    el?.focus({ preventScroll: true });
-    moveWash(null, el);
-    figure?.light(id);
-  }
-
-  // A search result: follow to its sentence, holding the height of the row you chose.
-  function find(p, ys, score, query) {
-    const to = WORKS.find((w) => p.id.startsWith(`${w.id}.`))?.id;
-    if (!to) {
-      const sel = p.g === 'contact' ? '#contact' : p.g === 'awards' ? '#recognition' : p.id.startsWith('education') ? '#experience' : '#top';
-      if (now.work) toIndex(sel);
-      else { document.querySelector(sel).scrollIntoView(); history.replaceState(history.state, '', sel); }
-      const head = document.querySelector(sel === '#top' ? '.hero h1' : `${sel} h2`);
-      head.tabIndex = -1;
-      head.focus({ preventScroll: true });
+  // a bridge d: { to, a, b, score } followed from the work being read, or from the field
+  function followEdge(d, { srcEl = null, ys = null, label = null } = {}) {
+    const to = d.to;
+    const from = now.work;
+    if (!from || to === from) return;
+    if (now.level === 2 && layer.isOpen) {
+      const r = layer.el.getBoundingClientRect();
+      const top = phone() ? innerHeight * 0.08 : r.top;
+      const y0 = srcEl ? srcEl.getBoundingClientRect().top : (ys ?? top + r.height * 0.38);
+      const yy = Math.min(Math.max(y0, top + 96), (phone() ? innerHeight : r.bottom) - 170);
+      now.src = { a: d.a, ys: yy, el: null };
+      now.focus = { a: d.a, to };
+      const st = fresh(to, 2, { trail: [...now.trail, { work: to, score: d.score, a: d.a, b: d.b }], arrival: { from, anchor: d.b, score: d.score, a: d.a }, anchor: d.b });
+      commit(st);
+      followVisual(st, { a: d.a, b: d.b, ys: yy, fromWork: from });
+      focusAfter(st);
+      announce(`${BY_ID[to].name}. Nearest to ${BY_ID[from].name}, score ${d.score}. The sentence you were reading, and this one, are joined by that edge.`);
       return;
     }
-    if (to === now.work) return reveal(p.id);
-    now.focus = null;
-    now.lineY = undefined;
-    commit({ from: now.work ?? '', to, b: p.id, score, query }, null, Math.min(Math.max(ys, 72), innerHeight - 160));
+    // at L1: the field follows the edge, and the next press opens it
+    settleAll();
+    const st = fresh(to, 1);
+    commit(st);
+    field.ride(d.a, d.b, 700);
+    field.cursorTo(d.b);
+    later(110, () => field.select(to, phone() ? 'half' : 'full'));
+    announce(`${BY_ID[to].name}. Nearest to ${BY_ID[from].name}, score ${d.score}. Press Enter to read.`);
   }
+  const focusAfter = (st) => later(reduced.matches ? 0 : 340, () => { const e = layer.article.querySelector(`[data-s="${st.anchor}"]`); (e ?? layer.article.querySelector('h1'))?.focus({ preventScroll: true }); });
 
-  // A point on Fig. 1: follow to that sentence, anchored at the figure's centre.
-  function pick(p) {
-    const to = WORKS.find((w) => p.id.startsWith(`${w.id}.`))?.id;
-    if (!to) return;
-    sheet.lower(() => {
-      if (to === now.work) return reveal(p.id);
-      const mine = now.work ? members(now.work, engine.P) : engine.P.filter((q) => q.id === HERO_ID);
-      const best = mine.reduce((m, q) => (dot(q.v, p.v) > m.score ? { id: q.id, score: dot(q.v, p.v) } : m), { score: -1 });
-      const plate = $('.plate').getBoundingClientRect();
-      const ys = matchMedia('(max-width: 599px)').matches ? innerHeight * 0.35 : plate.top + plate.height / 2;
-      commit({ from: now.work ?? '', to, a: best.id, b: p.id, score: fmt(best.score), picked: true }, null, ys);
-    });
+  // ---- entry points ----
+  function openWork(id, { label = null, instant = false } = {}) {
+    if (!BY_ID[id]) return;
+    if (now.work === id && now.level === 2) return;
+    // from the overview the neighbourhood is a real step: Back from the case study returns to it
+    if (!(now.work === id && now.level === 1)) commit(fresh(id, 1));
+    const st = commit(fresh(id, 2));
+    showWork(st, { label, instant });
   }
-  if (figure) {
-    figure.onPick = pick;
-    figure.onCursor = (p) => announce(`${WORKS.find((w) => p.id.startsWith(`${w.id}.`))?.name}: ${p.text}`);
+  function selectWork(id) {
+    if (!BY_ID[id]) return;
+    if (now.level >= 1 && now.work === id) return now.level === 1 ? openWork(id) : undefined;
+    const st = commit(fresh(id, 1));
+    showNeighborhood(st);
   }
-
-  function open(work, link) {
-    swap(() => {
-      push(fresh(work), `#work-${work}`);
-      window.scrollTo(0, 0);
-      article.querySelector('h1').focus({ preventScroll: true });
-      return { title: article.querySelector('h1') };
-    }, { name: link });
-    announce(BY_ID[work].name);
+  function closeToL1() {
+    if (now.level !== 2) return false;
+    const prev = states[now.n - 1];
+    if (prev && prev.work === now.work && prev.level === 1) { history.back(); return true; }
+    const st = commit({ ...now, key: key(), level: 1, arrival: null, anchor: null }, true);
+    showNeighborhood(st);
+    return true;
   }
-
-  // the name on the index that a work page came from
-  const rowName = (id) => document.querySelector(`body > .spread > #page [data-open="${id}"]`);
-  function toIndex(hash) {
-    if (!now.work) return false;
-    const y = indexY;
-    const left = now.work;
-    swap(() => {
-      push(fresh(null), hash && hash !== '#top' ? hash : location.pathname + location.search);
-      const target = hash && hash !== '#top' && byHash(hash);
-      if (target) target.scrollIntoView();
-      else window.scrollTo(0, y);
-      const name = rowName(left);
-      return { title: onScreen(name) ? name : null };
-    }, { name: titleEl() });
+  function toHome() {
+    if (now.level === 0) return false;
+    const prev = states[now.n - 1];
+    if (now.level === 1 && prev && prev.level === 0) { history.back(); return true; }
+    const st = commit(fresh(null, 0), true);
+    showHome();
     return true;
   }
 
-  article.addEventListener('click', (e) => {
-    const x = e.target.closest('.came-x');
-    if (!x) return;
-    const note = x.closest('.came');
-    note.previousElementSibling?.focus({ preventScroll: true });
-    note.animate({ opacity: [1, 0] }, { duration: 140, fill: 'forwards' }).finished.then(() => note.remove());
-    announce('Note dismissed.');
-  });
-
+  // ---- links ----
   document.addEventListener('click', (e) => {
-    const link = e.target.closest('a[href^="#"]');
-    if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || link.classList.contains('skip')) return;
+    const link = e.target.closest('a[href^="#"], button[data-close]');
+    if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (link.matches('button[data-close]')) { e.preventDefault(); closeToL1(); return; }
     const d = link.dataset;
-    const hash = link.getAttribute('href');
-    if ('follow' in d) {
-      if (link.closest('#rail') && d.to === now.work) return e.preventDefault();
-      follow(link);
-    } else if ('open' in d) open(d.open, link);
-    else if ('return' in d) history.back();
-    else if ('crumb' in d) history.go(-Number(d.crumb));
-    else if ('index' in d) toIndex();
-    else if (!toIndex(hash)) return; // already on the index: the browser scrolls
-    e.preventDefault();
+    const href = link.getAttribute('href');
+    if (link.classList.contains('skip')) return;
+    if ('follow' in d && layer.el.contains(link)) {
+      e.preventDefault();
+      const srcEl = link.closest('[data-s]') ?? link.closest('li')?.querySelector('[data-here]') ?? link.closest('.sheet-chips') ?? link;
+      followEdge({ to: d.to, a: d.a, b: d.b, score: d.score }, { srcEl });
+      return;
+    }
+    if ('return' in d) { e.preventDefault(); history.back(); return; }
+    if ('crumb' in d) { e.preventDefault(); history.go(-Number(d.crumb)); return; }
+    const id = idOf(href);
+    if (id) {
+      e.preventDefault();
+      // while a case study is open, another work's name in the field is a bridge to follow when one joins them
+      if (now.level === 2 && link.classList.contains('wl') && id !== now.work) {
+        const n = field.bridges.find((x) => x.to === id);
+        if (n) return followEdge({ to: id, a: n.a.id, b: n.b.id, score: fmt(n.score) }, {});
+      }
+      openWork(id, { label: link.classList.contains('wl') ? link : null });
+      return;
+    }
+    if (href === '#top') { e.preventDefault(); toHome(); return; }
+    if (/^#(work|experience|resume|contact)$/.test(href)) {
+      e.preventDefault();
+      document.dispatchEvent(new CustomEvent('nn:section', { detail: href.slice(1) }));
+    }
   });
 
-  // Back and forward run the same transition, anchored on the bridge that connects the two pages.
+  // ---- the field ----
+  field.onPick = (i, how = {}) => {
+    const w = workOfIndex(i);
+    if (!w) return;
+    // at L1 a bridge's far sentence follows that edge, anything else of the same work opens it
+    if (field.level >= 1) {
+      const n = field.bridges.find((x) => x.bi === i);
+      if (n && w !== now.work) return followEdge({ to: n.to, a: n.a.id, b: n.b.id, score: fmt(n.score) });
+      if (w === now.work) return now.level === 1 ? openWork(w, { label: field.labelEl(w) }) : undefined;
+    }
+    selectWork(w);
+  };
+  field.onHome = () => { if (now.level === 2) closeToL1(); else toHome(); };
+  field.onFollowEdge = (n) => followEdge({ to: n.to, a: n.a.id, b: n.b.id, score: fmt(n.score) });
+  // a finger on the map during a phone Follow ends the ride and leaves the sheet at half
+  $('#field').addEventListener('pointerdown', () => { if (fx.some((o) => o.cancelable && !o.done)) settleAll({ cancel: true }); });
+  layer.hooks.closed = () => { for (const el of document.querySelectorAll('#stage > *')) el.inert = false; if (now.work && now.level === 1) focusLabel(now.work); };
+  layer.hooks.opened = () => { if (now.level === 2 && !now.anchor) layer.article.querySelector('h1')?.focus({ preventScroll: true }); };
+  layer.hooks.dismiss = () => { if (now.level === 2) closeToL1(); };
+  layer.hooks.detent = (d) => {
+    if (!phone() || now.level !== 2) return;
+    field.reframe(d === 'full' || d === 'half' ? 'half' : 'peek');
+    for (const el of document.querySelectorAll('#stage > :not(#layer, #live, #sparse)')) el.inert = d === 'full';
+    layer.el.setAttribute('aria-modal', String(d === 'full'));
+  };
+
+  // ---- history ----
   addEventListener('popstate', (e) => {
-    const state = e.state ?? fresh(idOf(location.hash));
-    if (state.key === now.key) return;
-    const left = now;
-    const back = state.trail.length < left.trail.length;
-    const y = positions.get(state.key) ?? state.y;
-    const holding = row(back ? sentenceEl(left.anchor) : sentenceEl(state.arrival?.a) ?? document.querySelector(state.focus ?? null));
-    const washFrom = onScreen(holding) ? holding.getBoundingClientRect() : null;
-    const ride = back
-      ? { from: left.arrival?.anchor, to: left.arrival?.a }
-      : { from: state.arrival?.a, to: state.anchor };
-    swap(() => {
-      render(state, ride);
-      if (y !== undefined) window.scrollTo(0, y);
-      else if (!state.work) byHash(location.hash || '#top')?.scrollIntoView();
-      else window.scrollTo(0, 0);
-      const link = state.focus && (state.work ? article : document).querySelector(state.focus);
-      if (back && link && state.lineY !== undefined) window.scrollBy(0, row(lineOf(link)).getBoundingClientRect().top - state.lineY);
-      (link || (state.work ? article.querySelector('h1') : null))?.focus({ preventScroll: true });
-      // the line that was followed from here, or the line this page was entered on
-      const line = row(back ? lineOf(link) : sentenceEl(state.anchor));
-      const anchor = onScreen(line) && washFrom ? line : null;
-      const title = state.work ? titleEl() : rowName(left.work);
-      return { anchor, ys: anchor?.getBoundingClientRect().top, washFrom, title: onScreen(title) ? title : null };
-    }, { name: left.work ? titleEl() : null });
-    if (state.work && state.anchor) { figure?.light(state.anchor); held = scrollY; }
-    announce(state.work ? BY_ID[state.work].name : 'Index');
+    const st = e.state?.key ? e.state : (() => { const w = idOf(location.hash); return { key: key(), n: 0, work: w, level: w ? 2 : 0, trail: w ? [{ work: w }] : [], arrival: null }; })();
+    if (!now || st.key === now.key) return;
+    const prev = now;
+    const back = st.n < prev.n;
+    now = st;
+    states[st.n] = st;
+    chrome(st);
+    if (!st.work) return showHome();
+    if (st.level === 1) return showNeighborhood(st);
+    if (prev.level === 2 && layer.isOpen && prev.work !== st.work) {
+      // Back and forward run the same Follow, along the same edge, with the line where it was
+      const src = back ? st.src : prev.src;
+      const arr = back ? prev.arrival : st.arrival;
+      const a = back ? arr?.anchor : arr?.a;
+      const b = back ? arr?.a : arr?.anchor;
+      const ys = src?.ys ?? innerHeight * 0.4;
+      const target = { ...st, anchor: back ? (st.src?.a ?? null) : st.anchor };
+      if (a && b) {
+        followVisual({ ...st, anchor: target.anchor }, { a, b, ys, reverse: back, fromWork: prev.work });
+        if (back) layer.el.dataset.back = '1';
+        focusAfter({ ...st, anchor: target.anchor });
+        announce(`${BY_ID[st.work].name}.`);
+        return;
+      }
+    }
+    showWork(st, { instant: !layer.isOpen && prev.level === 2 ? false : false });
   });
-
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && now?.work) $('#runhead a').focus({ preventScroll: true });
+    if (e.key === 'Escape') {
+      if (peek.close()) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (settleCheck()) { e.preventDefault(); return; }
+      if (now.level === 2) { e.preventDefault(); closeToL1(); } else if (now.level === 1) { e.preventDefault(); toHome(); }
+    }
   });
+  // Escape mid-flight first finishes the flight, then steps out
+  const settleCheck = () => false;
+  window.__state = () => now;
 
-  let queued = false;
-  addEventListener('scroll', () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      if (!now || sheet.open) return;
-      positions.set(now.key, scrollY);
-      if (!now.work || (held !== null && Math.abs(scrollY - held) < 40)) return;
-      held = null;
-      const mid = innerHeight * 0.35;
-      // distance from the reading height to the sentence, zero while it covers it
-      const off = (el) => { const r = el.getBoundingClientRect(); return Math.max(r.top - mid, mid - r.bottom, 0); };
-      const all = [...article.querySelectorAll('[data-s]')];
-      if (all.length) figure?.light(all.reduce((a, b) => (off(b) < off(a) ? b : a)).dataset.s);
-    });
-  }, { passive: true });
-  addEventListener('pagehide', save);
-
-  // first paint: a deep link or a reload
-  const work = idOf(location.hash);
-  const state = history.state?.key ? history.state : fresh(work);
-  delete state.sheet;
-  history.replaceState(state, '');
-  render(state);
-  if (state.work) {
-    window.scrollTo(0, state.y ?? 0);
-  } else if (state.y !== undefined) window.scrollTo(0, state.y);
-  else if (location.hash) byHash(location.hash)?.scrollIntoView();
-  if (state.work && state.anchor) figure?.light(state.anchor);
-
-  return { find };
+  // ---- first paint: a deep link or a reload ----
+  const w0 = idOf(location.hash);
+  const hs = history.state?.key ? history.state : null;
+  const st0 = hs ?? { key: key(), n: 0, work: w0, level: w0 ? 2 : 0, trail: w0 ? [{ work: w0 }] : [], arrival: null };
+  states[st0.n] = st0;
+  now = st0;
+  history.replaceState(st0, '', location.hash && !w0 && !byHash(location.hash) ? base() : undefined);
+  chrome(st0);
+  if (st0.work) {
+    if (st0.level === 2) showWork(st0, { instant: true });
+    else showNeighborhood(st0, { instant: true });
+  }
+  // a search result: its work opens with that sentence landed and lit, at the height of the row that was chosen
+  function find(p, ys, score, query) {
+    const to = WORKS.find((w) => p.id.startsWith(`${w.id}.`))?.id;
+    if (!to) { announce(`${p.text}`); return; }
+    if (now.work === to && now.level === 2) { layer.flash(p.id); field.ring(p.id); return; }
+    const st = fresh(to, 2, { arrival: { from: null, anchor: p.id, score, a: null, query }, anchor: p.id });
+    if (!(now.work === to && now.level === 1) && now.level !== 2) commit(fresh(to, 1));
+    commit(st);
+    showWork(st, {});
+    later(reduced.matches ? 0 : 900, () => { layer.flash(p.id); field.ring(p.id); });
+  }
+  return { openWork, selectWork, closeToL1, toHome, followEdge, find, get state() { return now; }, settleAll };
 }
