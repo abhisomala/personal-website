@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Abhijit Somala</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=panchang@500,700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<style>
+:root{--void:#070A10;--stone:#1A2230;--marble:#9FB3C8;--glow:#6CF2C2;--text:#E8EEF5;--pad:clamp(22px,5.5vw,88px);
+--disp:'Panchang','Arial Black',sans-serif;--body:'Switzer',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--void);color:var(--text);font:300 17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100lvh;display:block;z-index:0}
+.veil{position:fixed;inset:0;pointer-events:none;z-index:1;
+ background:radial-gradient(120% 90% at 55% 45%,transparent 45%,rgba(3,5,9,.75)),linear-gradient(0deg,rgba(7,10,16,.85),transparent 45%)}
+main{position:relative;z-index:2}
+section{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:96px var(--pad) max(var(--pad),40px);outline:0}
+section>*{max-width:62rem;text-shadow:0 1px 24px rgba(3,6,12,.9)}
+h1,h2,.fig{font-family:var(--disp);font-weight:700;text-transform:uppercase;line-height:.98;letter-spacing:-.015em}
+h1{font-size:clamp(40px,8.2vw,128px)}
+h1 span{display:block}
+h2{font-size:clamp(30px,5vw,76px);font-weight:500;overflow-wrap:break-word}
+.kicker,.note,.readout{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--marble)}
+.kicker{margin-bottom:18px}
+.fig.long{white-space:normal;font-size:clamp(34px,6.5vw,104px)!important}
+.fig{white-space:nowrap;font-size:clamp(34px,9vw,148px);color:var(--glow);margin:0 0 .12em;text-transform:none}
+.fig+.note{text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);max-width:40rem;margin-bottom:34px}
+p.lead{font-size:clamp(18px,1.55vw,23px);line-height:1.45;max-width:38rem;margin-top:20px}
+ul{list-style:none;margin-top:22px;max-width:38rem;color:var(--marble);font-size:15px}
+li{padding:9px 0;border-top:1px solid rgba(159,179,200,.22)}
+a{color:var(--text);text-underline-offset:5px;text-decoration-color:var(--glow)}
+.links{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:28px;font-family:var(--mono);font-size:13px}
+.links a{padding:6px 0}
+.mail{font-family:var(--disp);font-weight:500;font-size:clamp(17px,3.6vw,54px);display:inline-block;margin-top:26px;overflow-wrap:anywhere}
+.readout{margin-top:26px;text-transform:none;font-size:13px}
+.readout b{font-weight:400;color:var(--glow);display:inline-block;min-width:4.6em}
+a:focus-visible,button:focus-visible{outline:2px solid var(--glow);outline-offset:4px}
+.skip{position:absolute;left:-999px;z-index:9}.skip:focus{left:12px;top:12px;background:var(--stone);padding:10px}
+nav{position:fixed;z-index:3;top:20px;right:22px;display:none;text-align:right}
+.map{display:grid;grid-template-columns:repeat(var(--cols),22px);gap:0;justify-content:end}
+.map button{width:22px;height:22px;background:none;border:0;cursor:pointer;display:grid;place-items:center}
+.map button::after{content:"";width:18px;height:18px;border:1px solid rgba(159,179,200,.5);background:rgba(26,34,48,.55);transition:background .3s,border-color .3s}
+.map button.back::after{width:9px;height:9px}
+.map button.end{grid-column:var(--cols);margin-top:8px}
+.map button:hover::after{border-color:var(--glow)}
+.map button[aria-current]::after{background:var(--glow);border-color:var(--glow)}
+.where{font-family:var(--mono);font-size:11px;color:var(--marble);margin-top:8px;min-height:1.4em}
+.home{position:fixed;z-index:3;top:24px;left:var(--pad);font:500 12px var(--disp);letter-spacing:.06em;background:none;border:0;color:var(--text);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s;padding:6px 0}
+.home.on{opacity:1;pointer-events:auto}
+.gl nav{display:block}
+.gl.motion section{opacity:var(--o,0)}
+.gl.motion #s-hero{opacity:var(--o,1)}
+@media(max-width:700px){
+ html{font-size:15px}
+ nav{top:12px;right:12px}.map{grid-template-columns:repeat(var(--cols),24px)}.map button{width:24px;height:24px}
+ .where{display:none}
+ .veil{background:linear-gradient(0deg,rgba(7,10,16,.88) 25%,transparent 62%)}
+ ul{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ section{animation:fade both linear;animation-timeline:view();animation-range:entry 0% entry 40%}
+ .gl section:not(#s-hero){background:var(--void);min-height:70svh}
+ nav{display:none!important}
+}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+<a class="skip" href="#s-opensight">Skip to content</a>
+<canvas aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<button class="home" type="button">Abhijit Somala</button>
+<nav aria-label="Volume map"><div class="map"></div><div class="where" aria-hidden="true"></div></nav>
+<main></main>
+<script type="module" src="stitch.js"></script>
+</body>
+</html>
