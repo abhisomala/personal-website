@@ -1,7 +1,7 @@
 // Pure HTML builders, shared by the browser and prerender.mjs. Facts come only from content.js.
 import * as C from '../shared/content.js';
 import { GROUPS } from '../nearest/corpus.js';
-import { BY_ID, HERO_ID, bridges, heroNeighbors, fmt } from './graph.js';
+import { BY_ID, HERO_ID, bridges, heroNeighbors, fmt, strength } from './graph.js';
 import { proof } from './proofs.js';
 
 export const esc = (s) => String(s).replace(/(\w)'/g, '$1’').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -35,11 +35,13 @@ const title = (id, name) => `<a href="#work-${id}" data-open="${id}">${esc(name)
 // "Mar 2026–Jun 2026" prints as "Mar–Jun 2026"
 const span = (d = '') => d.replace(/^(\w{3}) (\d{4})–(\w{3}) \2$/, '$1–$3 $2');
 
+const find = `<button type="button" class="find" hidden aria-haspopup="dialog" aria-keyshortcuts="/"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button>`;
+
 export function masthead() {
   const P = C.person;
   return `<header class="masthead">
 <div class="who"><a class="name" href="#top">${esc(P.name)}</a><p class="role">ML researcher, Cornell ORIE · Founding engineer</p></div>
-<nav aria-label="Sections"><a href="#work">Work</a><a href="#experience">Experience</a><a href="#contact">Contact</a></nav>
+<nav aria-label="Sections"><a href="#work">Work</a><a href="#experience">Experience</a><a href="#contact">Contact</a>${find}</nav>
 </header>`;
 }
 
@@ -118,11 +120,12 @@ function contact() {
   const c = C.contact;
   const resume = c.resumeReady
     ? `<a href="${esc(c.resume)}">Résumé (PDF)</a>`
-    : `<span class="quiet">Résumé: PDF not posted yet</span><button type="button" class="print" hidden>Print this page</button>`;
+    : `<span class="quiet">Résumé: PDF not posted yet</span><button type="button" class="print" hidden>Print a one-page résumé</button>`;
   return `<section id="contact" aria-labelledby="h-contact">
 <h2 class="label" id="h-contact"><span>Contact</span></h2>
 <p class="email"><a href="mailto:${c.email}">${c.email.replace('@', '<wbr>@')}</a></p>
-<p class="links"><a href="${c.github}">GitHub ↗</a><a href="${c.linkedin}">LinkedIn ↗</a>${resume}</p>
+<p class="copy-note" id="copy-note" aria-live="polite" hidden><span>Press the address to copy it</span></p>
+<p class="links"><a href="mailto:${c.email}">Write ↗</a><a href="${c.github}">GitHub ↗</a><a href="${c.linkedin}">LinkedIn ↗</a>${resume}</p>
 <p class="colophon">Set in Bricolage Grotesque, Newsreader and Geist Mono. Every score on this page is computed from the sentence vectors. <a href="${c.source}">Source ↗</a></p>
 </section>`;
 }
@@ -186,18 +189,26 @@ function record(id) {
 export function reading(id, engine, arrival) {
   const r = record(id);
   const near = bridges(id, engine.P);
+  // The line you came from, set under the line you landed on so that it never moves it.
+  const came = (tag) => {
+    const { from, a, score, query } = arrival;
+    const said = query ?? engine.P.find((p) => p.id === a)?.text;
+    if (!said) return '';
+    const name = query !== undefined ? 'your search' : from ? BY_ID[from].name : 'my opening line';
+    const cos = score ? `<span class="score">${score} ${strength(+score)}</span>` : '';
+    return `<${tag} class="came" role="note" aria-label="Where you came from">
+<p class="came-head"><a href="${from ? `#work-${from}` : '#top'}" data-return><span aria-hidden="true">←</span> From ${esc(name)}</a>${cos}<button type="button" class="came-x" aria-label="Dismiss this note">×</button></p>
+<p class="came-said">${esc(said)}</p>
+</${tag}>`;
+  };
   const sentence = (pair, tag = 'p', cls = '', body = null) => {
     if (!pair) return '';
     const [sid, text] = pair;
     const landed = sid && sid === arrival?.anchor;
-    // A link back to where you came from is the return marker, not a second copy.
+    // A link back to where you came from lives in the note under the line, not in a second marker.
     const out = near.filter((n) => n.a.id === sid && !(landed && n.to === arrival.from));
-    const back =
-      landed && arrival.from
-        ? `<a class="nb return" href="#work-${arrival.from}" data-return aria-label="${esc(`Back to ${BY_ID[arrival.from].name}, score ${arrival.score}`)}"><span aria-hidden="true">←</span><span class="nb-name">${esc(BY_ID[arrival.from].name)}</span> <span class="score">${arrival.score}</span>${+arrival.score < 0.35 ? ' <span class="weak">distant</span>' : ''}</a>`
-        : '';
-    const marks = back + out.map((n) => nb(id, n)).join('');
-    return `<${tag} class="${cls}${landed ? ' landed' : ''}"${sid ? ` data-s="${sid}" tabindex="-1"` : ''}>${body ?? `<span class="said-line">${esc(text)}</span>`}${marks ? `<span class="marks">${marks}</span>` : ''}</${tag}>`;
+    const marks = out.map((n) => nb(id, n)).join('');
+    return `<${tag} class="${cls}${landed ? ' landed' : ''}"${sid ? ` data-s="${sid}" tabindex="-1"` : ''}>${body ?? `<span class="said-line">${esc(text)}</span>`}${marks ? `<span class="marks">${marks}</span>` : ''}</${tag}>${landed ? came(tag === 'li' ? 'li' : 'div') : ''}`;
   };
   const facts = (list) => `<ol class="facts">${list.map((f) => sentence(f, 'li')).join('')}</ol>`;
   const notes = r.notes.filter(Boolean);
@@ -247,5 +258,5 @@ export function runhead(trail) {
   });
   return `<a class="index" href="#top" data-index><span aria-hidden="true">←</span> Index</a>
 <ol class="trail" aria-label="Path">${hidden ? '<li>…<span class="edge"></span></li>' : ''}${crumbs.join('')}</ol>
-<a class="name" href="#top" data-index>${esc(C.person.name)}</a>`;
+<a class="name" href="#top" data-index>${esc(C.person.name)}</a>${find}`;
 }

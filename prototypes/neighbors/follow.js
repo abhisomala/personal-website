@@ -31,7 +31,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     document.querySelector('.skip').href = work ? '#work-view' : '#reading';
     article.style.paddingBottom = '';
     if (work) {
-      $('#runhead').innerHTML = runhead(state.trail);
+      $('#runhead').innerHTML = runhead(state.trail).replace('class="find" hidden', 'class="find"');
       article.innerHTML = reading(work, engine, arrival);
       document.documentElement.style.setProperty('--accent', groupTextColor(BY_ID[work].g));
       document.title = `${BY_ID[work].name} · Abhijit Somala`;
@@ -75,9 +75,9 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
   const blocks = () =>
     now.work
       ? [...article.querySelectorAll('.work-head > *, :scope > :not(.work-head, .facts, .notes, .nearest), .facts li, .notes > *, .nearest > .label, .nearest li')]
-      : [...document.querySelectorAll('body > .spread > #page > .masthead, body > .spread > #page > main > section')];
+      : [...document.querySelectorAll('#page > .masthead, #page .hero, #page .label, #page ol > li, #page section > div, #page ul, #contact > p')];
 
-  // The name that travels: the page title, when it is on screen. The running head only fades its names.
+  // The page title, when it is on screen, arrives from the side its old name was on.
   const titleEl = () => {
     const h1 = article.querySelector('h1');
     return onScreen(h1, 56) ? h1 : null;
@@ -91,7 +91,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     const from = measure(name);
     const plate = $('.plate').getBoundingClientRect();
     const crumbs = new Map([...document.querySelectorAll('#runhead li > a, #runhead li > [aria-current]')].map((el) => [el.textContent, el.getBoundingClientRect()]));
-    const old = snapshot(wasReading, name);
+    const old = snapshot(wasReading);
     const { anchor = null, ys, washFrom, title = null } = mutate() ?? {};
     const list = blocks();
     if (now.work) list.push(wasReading ? $('#runhead .trail li:last-child') : $('#runhead'));
@@ -125,8 +125,9 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     const { from, to, a, b, score } = d;
     const washFrom = source?.getBoundingClientRect();
     const trail = [...(now.work ? now.trail : from ? [{ work: from }] : []), { work: to, score, a, b }];
+    const query = d.query;
     swap(() => {
-      push({ key: key(), work: to, anchor: b, ys, arrival: { from: from || null, anchor: b, score, a }, trail }, `#work-${to}`, { from: a, to: b });
+      push({ key: key(), work: to, anchor: b, ys, arrival: { from: from || null, anchor: b, score, a, query }, trail }, `#work-${to}`, { from: a, to: b });
       const anchor = land(now);
       if (anchor) anchor.focus({ preventScroll: true });
       else article.querySelector('h1').focus({ preventScroll: true });
@@ -135,6 +136,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     if (now.anchor) figure?.light(now.anchor);
     // a point picked on the map is not necessarily a nearest one
     const how = d.picked ? 'From' : 'Nearest to';
+    if (query !== undefined) return announce(`${BY_ID[to].name}. From your search${score ? `, score ${score}` : ''}.`);
     announce(`${BY_ID[to].name}.${from ? ` ${how} ${BY_ID[from].name}, score ${score}.` : ''}`);
   }
 
@@ -151,10 +153,38 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     } else {
       // remember which link was used, so Back returns focus to it
       now.focus = `[data-follow][data-to="${d.to}"][data-a="${d.a}"]`;
+      now.lineY = ys;
     }
     // a paragraph that starts off screen cannot set the height the next one lands at
     if (!inRail) ys = Math.min(Math.max(ys, 72), innerHeight - 160);
     commit(d, source, ys, inRail ? link.querySelector('.nb-name') : link.querySelector('.nb-name') ?? link);
+  }
+
+  // A sentence on the page you are already reading: bring it to the reader.
+  function reveal(id) {
+    const el = sentenceEl(id);
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus({ preventScroll: true });
+    moveWash(null, el);
+    figure?.light(id);
+  }
+
+  // A search result: follow to its sentence, holding the height of the row you chose.
+  function find(p, ys, score, query) {
+    const to = WORKS.find((w) => p.id.startsWith(`${w.id}.`))?.id;
+    if (!to) {
+      const sel = p.g === 'contact' ? '#contact' : p.g === 'awards' ? '#recognition' : p.id.startsWith('education') ? '#experience' : '#top';
+      if (now.work) toIndex(sel);
+      else { document.querySelector(sel).scrollIntoView(); history.replaceState(history.state, '', sel); }
+      const head = document.querySelector(sel === '#top' ? '.hero h1' : `${sel} h2`);
+      head.tabIndex = -1;
+      head.focus({ preventScroll: true });
+      return;
+    }
+    if (to === now.work) return reveal(p.id);
+    now.focus = null;
+    now.lineY = undefined;
+    commit({ from: now.work ?? '', to, b: p.id, score, query }, null, Math.min(Math.max(ys, 72), innerHeight - 160));
   }
 
   // A point on Fig. 1: follow to that sentence, anchored at the figure's centre.
@@ -162,14 +192,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     const to = WORKS.find((w) => p.id.startsWith(`${w.id}.`))?.id;
     if (!to) return;
     sheet.lower(() => {
-      if (to === now.work) {
-        const el = sentenceEl(p.id);
-        el?.scrollIntoView({ block: 'center' });
-        el?.focus({ preventScroll: true });
-        moveWash(null, el);
-        figure.light(p.id);
-        return;
-      }
+      if (to === now.work) return reveal(p.id);
       const mine = now.work ? members(now.work, engine.P) : engine.P.filter((q) => q.id === HERO_ID);
       const best = mine.reduce((m, q) => (dot(q.v, p.v) > m.score ? { id: q.id, score: dot(q.v, p.v) } : m), { score: -1 });
       const plate = $('.plate').getBoundingClientRect();
@@ -209,6 +232,15 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     return true;
   }
 
+  article.addEventListener('click', (e) => {
+    const x = e.target.closest('.came-x');
+    if (!x) return;
+    const note = x.closest('.came');
+    note.previousElementSibling?.focus({ preventScroll: true });
+    note.animate({ opacity: [1, 0] }, { duration: 140, fill: 'forwards' }).finished.then(() => note.remove());
+    announce('Note dismissed.');
+  });
+
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[href^="#"]');
     if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || link.classList.contains('skip')) return;
@@ -243,6 +275,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
       else if (!state.work) document.querySelector(location.hash || '#top')?.scrollIntoView();
       else window.scrollTo(0, 0);
       const link = state.focus && (state.work ? article : document).querySelector(state.focus);
+      if (back && link && state.lineY !== undefined) window.scrollBy(0, row(lineOf(link)).getBoundingClientRect().top - state.lineY);
       (link || (state.work ? article.querySelector('h1') : null))?.focus({ preventScroll: true });
       // the line that was followed from here, or the line this page was entered on
       const line = row(back ? lineOf(link) : sentenceEl(state.anchor));
@@ -285,4 +318,6 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
   } else if (state.y !== undefined) window.scrollTo(0, state.y);
   else if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   if (state.work && state.anchor) figure?.light(state.anchor);
+
+  return { find };
 }

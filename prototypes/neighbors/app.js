@@ -5,27 +5,28 @@ import { page, caption } from './render.js';
 import { createRouter } from './follow.js';
 import { createPeek } from './peek.js';
 import { createSheet } from './sheet.js';
+import { createSearch } from './search.js';
+import { createContact } from './finish.js';
 
 const $ = (s) => document.querySelector(s);
 
+// Controls that only work with JavaScript are printed hidden and shown here.
 function enhance() {
-  for (const b of document.querySelectorAll('button.print')) {
-    b.hidden = false;
-    b.onclick = () => print();
-  }
+  for (const el of document.querySelectorAll('button.print, button.find, .copy-note')) el.hidden = false;
 }
 
 function unavailable() {
   $('.plate').innerHTML = '<p class="unavailable">Map unavailable</p>';
 }
 
+createContact();
 enhance();
 createEngine()
   .then((engine) => {
     const host = $('#page');
     const t = document.createElement('template');
     t.innerHTML = page(engine.P);
-    const same = (h) => h.replace(/ hidden=""/g, '').trim(); // enhance() has already revealed the print button
+    const same = (h) => h.replace(/ hidden=""/g, '').trim(); // enhance() has already revealed the controls
     if (same(t.innerHTML) !== same(host.innerHTML)) {
       console.warn('index.html is stale: rerun prerender.mjs');
       host.innerHTML = t.innerHTML;
@@ -36,7 +37,8 @@ createEngine()
     // the sheet and preview listen first, so Escape and Back close them before anything else moves
     const peek = createPeek(engine, figure);
     const sheet = createSheet(engine);
-    createRouter(engine, figure, caption(engine.P), { peek, sheet });
+    const router = createRouter(engine, figure, caption(engine.P), { peek, sheet });
+    createSearch(engine, figure, router, { peek, sheet });
   })
   .catch((err) => {
     console.error(err);

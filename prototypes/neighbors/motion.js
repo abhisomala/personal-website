@@ -1,5 +1,5 @@
-// Shared-element transitions. The old page fades as a fixed ghost, the new one fades in around the line
-// that stays, and titles and the wash travel between their two places.
+// Page transitions. The old page fades as a fixed ghost while the new one fades in around the line that
+// stays, and the wash travels between its two places.
 import { spring, reduced } from './spring.js';
 
 const $ = (s) => document.querySelector(s);
@@ -26,19 +26,17 @@ const travel = (k, c, apply, done) => {
   running.push(() => { s.stop(); done?.(); });
 };
 
-export const measure = (el) => el && { rect: el.getBoundingClientRect(), size: parseFloat(getComputedStyle(el).fontSize), text: el.textContent };
+export const measure = (el) => el && { rect: el.getBoundingClientRect() };
 export const onScreen = (el, top = 0) => {
   const r = el?.getBoundingClientRect();
   return !!r && r.width > 0 && r.top >= top - 4 && r.bottom <= innerHeight + 4;
 };
 
 // Copy of what is on screen now, taken before the page is re-rendered.
-export function snapshot(reading, shared) {
-  shared?.setAttribute('data-shared', '');
+export function snapshot(reading) {
   const src = reading ? $('#work-view') : $('body > .spread');
   const box = src.getBoundingClientRect();
   const node = src.cloneNode(true);
-  shared?.removeAttribute('data-shared'); // the copy keeps it, to hide the name if it flies
   if (!reading) {
     node.querySelector('#view')?.remove();
     node.querySelector('#live')?.remove();
@@ -52,18 +50,6 @@ export function snapshot(reading, shared) {
   node.setAttribute('aria-hidden', 'true');
   Object.assign(node.style, { top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px` });
   return node;
-}
-
-// Fly an element in from where its name was.
-function fly(el, from) {
-  const to = el.getBoundingClientRect();
-  const s0 = from.size / parseFloat(getComputedStyle(el).fontSize);
-  const dx = from.rect.left - to.left;
-  const dy = from.rect.top - to.top;
-  el.classList.add('flying');
-  travel(420, 40, (p) => {
-    el.style.transform = `translate(${dx * (1 - p)}px, ${dy * (1 - p)}px) scale(${s0 + (1 - s0) * p})`;
-  }, () => { el.style.transform = ''; el.classList.remove('flying'); });
 }
 
 // The accent wash under the landed line: one element in page coordinates that morphs from line to line.
@@ -91,31 +77,31 @@ export function moveWash(fromRect, toEl) {
 }
 
 /* old: ghost from snapshot(). blocks: new elements that only change opacity. anchor: the line that holds.
-   ys: where the old line was. title: { from, el } shared name. */
+   ys: where the old line was. title: { from, el } shared name.
+   Old and new overlap, so the page is never blank. A name never travels across the page, because every route
+   runs over body text: the new title arrives a short step from the side its old name was on. */
 export function enter({ old, blocks, anchor, ys, title }) {
   const quick = reduced.matches;
-  ghost = old;
-  document.body.append(old);
-  animate(old, { opacity: [1, 0] }, { duration: quick ? 120 : 110, fill: 'forwards' }).finished.then(
-    () => old.remove(), () => {});
   // Clamp: the document's bounds kept the line from reaching ys, so only that line glides.
   const dy = anchor && ys !== undefined ? ys - anchor.getBoundingClientRect().top : 0;
   const glide = !quick && Math.abs(dy) > 2;
-  const flying = !quick && title?.from && title.el && title.from.text === title.el.textContent;
-  // a title crossing the page gets there before the text it crosses appears
-  const h1 = flying && title.el.tagName === 'H1';
-  // a block holding the flying title fades around it, so the title stays visible on its way
-  const around = (el) => (flying && el !== title.el && el.contains(title.el) ? [...el.children].flatMap(around) : [el]);
+  const arriving = !quick && !anchor && title?.from && title.el;
+  const step = arriving ? Math.sign(title.from.rect.top - title.el.getBoundingClientRect().top) * 18 : 0;
+
+  ghost = old;
+  document.body.append(old);
+  animate(old, { opacity: [1, 0] }, { duration: quick ? 120 : 150, easing: 'linear', fill: 'forwards' })
+    .finished.then(() => old.remove(), () => {});
+
+  // a block holding the arriving title fades around it, so the two fades do not multiply
+  const around = (el) => (arriving && el !== title.el && el.contains(title.el) ? [...el.children].flatMap(around) : [el]);
   for (const el of blocks.flatMap(around)) {
-    if (el === anchor || el === title?.el || anchor?.contains(el)) continue;
-    animate(el, { opacity: [0, 1] }, quick ? { duration: 120 } : { duration: 220, delay: glide ? 130 : h1 ? 110 : 60 });
+    if (el === anchor || (arriving && el === title.el) || anchor?.contains(el)) continue;
+    animate(el, { opacity: [0, 1] }, quick ? { duration: 120 } : { duration: 180, delay: glide ? 110 : 50 });
   }
-  if (anchor) animate(anchor, { opacity: [0, 1] }, quick ? { duration: 120 } : { duration: 180, delay: 70 });
+  if (arriving) animate(title.el, { opacity: [0, 1], transform: [`translateY(${step}px)`, 'none'] }, { duration: 260, delay: 40, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  if (anchor) animate(anchor, { opacity: [0, 1] }, quick ? { duration: 120 } : { duration: 180, delay: 60 });
   if (glide) travel(300, 30, (p) => { anchor.style.transform = `translateY(${dy * (1 - p)}px)`; }, () => { anchor.style.transform = ''; });
-  if (flying) {
-    old.querySelector('[data-shared]')?.style.setProperty('visibility', 'hidden');
-    fly(title.el, title.from);
-  }
 }
 
 // Slide an element from where it used to be (the figure's plate, older crumbs).

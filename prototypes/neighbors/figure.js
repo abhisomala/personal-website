@@ -122,6 +122,7 @@ export function createFigure(canvas, { P, E }) {
   let peek = null; // [from, to] being previewed
   let cursor = null; // point under the pointer or the keyboard
   let queued = 0;
+  let heat = null; // search scores per sentence, 0 to 1
 
   const request = () => { queued ||= requestAnimationFrame(() => { queued = 0; draw(); }); };
   const sp = (k, c, from, eps) => spring({ k, c, from, eps, onUpdate: request });
@@ -256,6 +257,7 @@ export function createFigure(canvas, { P, E }) {
       const G = GROUPS[q.g];
       const r = lerp(old.look[i][0], scene.look[i][0]);
       let a = lerp(old.look[i][1], scene.look[i][1]) || scene.look[i][1];
+      if (heat) a = 0.15 + 0.85 * heat[i];
       if (peek && i !== peek[0] && i !== peek[1]) a *= 1 - 0.75 * p;
       const big = peek && i === peek[1];
       drawMark(ctx, G.mark, ...at[i], big ? r + (7 - r) * p : r, rgba(G.color, big ? 1 : a));
@@ -371,6 +373,11 @@ export function createFigure(canvas, { P, E }) {
   const api = {
     onPick: null,
     onCursor: null,
+    search(sc) {
+      const top = sc && Math.max(...sc);
+      heat = top > 0 ? sc.map((v) => Math.max(0, v) / top) : null;
+      request();
+    },
     show(id, { from, to, trail = [] } = {}) {
       subject = id;
       lit = null;

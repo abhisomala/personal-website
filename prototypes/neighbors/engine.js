@@ -159,13 +159,14 @@ export async function createEngine() {
 
   let model = null;
   let modelLoading = null;
+  let failures = 0; // browsers remember a failed import by URL, so a retry asks under a new one
 
   function loadModel(onProgress) {
     if (model) return Promise.resolve(model);
     if (modelLoading) return modelLoading;
     const files = {};
     onProgress?.({ stage: 'start', loaded: 0, total: MODEL_MB * 1e6 });
-    modelLoading = import(TF_URL)
+    modelLoading = import(failures ? `${TF_URL}?retry=${failures}` : TF_URL)
       .then(async (T) => {
         T.env.allowLocalModels = false;
         model = await T.pipeline('feature-extraction', E.model, {
@@ -185,6 +186,7 @@ export async function createEngine() {
       })
       .catch((err) => {
         modelLoading = null;
+        failures++;
         throw err;
       });
     return modelLoading;
