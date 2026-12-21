@@ -51,3 +51,9 @@ export function heroNeighbors(P, k = 5) {
     .slice(0, k)
     .map((n) => ({ ...n, strength: strength(n.score) }));
 }
+
+// The k works nearest the opening line, each by its best sentence: [{ to, b, score, strength }]
+export function heroWorks(P, k = 5) {
+  const seen = new Set();
+  return heroNeighbors(P, P.length).filter((n) => !seen.has(n.to) && seen.add(n.to)).slice(0, k);
+}

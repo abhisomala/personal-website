@@ -1,7 +1,7 @@
 // Pure HTML builders, shared by the browser and prerender.mjs. Facts come only from content.js.
 import * as C from '../shared/content.js';
 import { GROUPS } from '../nearest/corpus.js';
-import { BY_ID, HERO_ID, bridges, heroNeighbors, fmt, strength } from './graph.js';
+import { BY_ID, HERO_ID, bridges, heroNeighbors, heroWorks, fmt, strength } from './graph.js';
 import { proof } from './proofs.js';
 
 export const esc = (s) => String(s).replace(/(\w)'/g, '$1’').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -135,6 +135,23 @@ export const page = (P) =>
 
 export const caption = (P) =>
   `<b>Fig. 1</b> ${P.length} sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). The ringed point is my opening line, with hairlines to its five nearest work sentences. Each work links to its 3 nearest works. A link’s score is the cosine of its most similar pair of sentences. Job titles, code links and team lines are excluded. Only one sentence per work is named. The other marks are its remaining sentences and my skills, awards and contact details.`;
+
+// ---------- the field's own text: masthead, opening line, nav pill, phone dock ----------
+
+const NAV = [['Work', '#work'], ['Experience', '#experience'], ['Résumé', '#resume'], ['Contact', '#contact']];
+const navLinks = () => NAV.map(([t, h]) => `<a href="${h}">${t}</a>`).join('');
+
+export function stage(P) {
+  const near = heroWorks(P, 5);
+  const link = (n) => `<a href="#work-${n.to}">${esc(BY_ID[n.to].name)} <span class="score">${fmt(n.score)}</span></a>`;
+  return `<header class="bar"><a class="name" href="#top">${esc(C.person.name)}</a><p class="role">${esc(C.copy.person.short.replace(/\.$/, ''))}</p></header>
+<nav class="pill" aria-label="Sections"><span class="ul" aria-hidden="true"></span>${navLinks()}<button type="button" class="find" disabled aria-keyshortcuts="/" aria-label="Search"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><kbd aria-hidden="true">/</kbd></button></nav>
+<div class="statement" id="statement"><p class="eyebrow" aria-hidden="true">My opening line</p><p class="line" aria-hidden="true">${esc(C.person.line)}</p><nav class="nearest" aria-label="Nearest work to my opening line"><span>nearest:</span> ${near.slice(0, 3).map(link).join(' <i aria-hidden="true">·</i> ')}</nav></div>
+<aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips">${near.slice(0, 3).map(link).join('')}</div><nav class="dock-nav" aria-label="Sections">${navLinks()}</nav></aside>`;
+}
+
+export const figcap = (P) =>
+  `<b>Fig. 1</b> ${P.length} sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). Rings are cosine similarity to my opening line, .25 to .45.`;
 
 // ---------- reading view ----------
 
