@@ -6,6 +6,14 @@ import { mark, esc } from './render.js';
 
 const CHIPS = ['experience', 'projects', 'numbers', 'contact'].map((id) => PRESETS.find((p) => p.id === id));
 const WEAK = 0.3;
+// the words a visitor types, and the words the sentences use
+const ALIAS = [
+  [/\b(accessibility|accessible|a11y)\b/i, 'blind low-vision screen reader'],
+  [/\bspeed\b/i, 'latency'],
+  [/\bclimate\b/i, 'wildfire algal'],
+  [/\b(ml|ai)\b/i, 'model'],
+  [/\bmoney\b/i, '$1.7M'],
+];
 const workOf = (p) => WORKS.find((w) => p.id.startsWith(`${w.id}.`));
 const OTHER = { awards: 'Awards', contact: 'Contact', about: 'About' };
 const placeOf = (p) => workOf(p)?.name ?? (p.id.startsWith('education') ? 'Education' : OTHER[p.g]);
@@ -19,7 +27,7 @@ export function createSearch(engine, figure, router, { peek, sheet }) {
   box.id = 'search';
   box.setAttribute('aria-label', 'Search my work');
   box.innerHTML = `<div class="s-bar">
-<input id="s-q" type="search" role="combobox" aria-label="Search my work by meaning" aria-expanded="false" aria-controls="s-list" aria-autocomplete="list" placeholder="Search my work by meaning" autocomplete="off" spellcheck="false" enterkeyhint="go" autofocus>
+<input id="s-q" type="search" role="combobox" aria-label="Search my work" aria-expanded="false" aria-controls="s-list" aria-autocomplete="list" placeholder="Search my work" autocomplete="off" spellcheck="false" enterkeyhint="go" autofocus>
 <button type="button" class="s-model"></button>
 <button type="button" class="s-x" aria-label="Close search">×</button>
 </div>
@@ -35,6 +43,7 @@ export function createSearch(engine, figure, router, { peek, sheet }) {
   let preset = null; // a chip's query has a stored vector, so it ranks by meaning with no model
   let rows = [];
   let active = 0;
+  let related = false; // the keyword query was widened by an alias
   let turn = 0; // only the newest query may paint
   let timer = 0;
 
@@ -44,6 +53,8 @@ export function createSearch(engine, figure, router, { peek, sheet }) {
     toggle.disabled = model === 'loading';
     toggle.setAttribute('aria-pressed', String(model === 'ready' && meaning));
     toggle.setAttribute('aria-label', model === 'loading' ? `Loading the model, ${pct}%` : model === 'idle' ? `Search by meaning, downloads ${MODEL_MB} megabytes` : label.replace(' ✓', ''));
+    input.placeholder = model === 'ready' ? 'Search by meaning' : 'Search my work';
+    input.setAttribute('aria-label', input.placeholder);
     bar.style.transform = `scaleX(${model === 'loading' ? Math.max(pct, 2) / 100 : 0})`;
   }
 
@@ -69,6 +80,21 @@ export function createSearch(engine, figure, router, { peek, sheet }) {
     paintToggle();
     run();
   }
+
+  function keyword(q) {
+    const extra = ALIAS.filter(([re]) => re.test(q)).map(([, words]) => words);
+    related = extra.length > 0;
+    return engine.keyword([q, ...extra].join(' '));
+  }
+
+  // nothing shares a word: Enter asks the model
+  const wantsMeaning = () => !rows.length && !!input.value.trim() && model !== 'loading' && !(model === 'ready' && meaning);
+  const byMeaning = () => {
+    if (model !== 'ready') return load();
+    meaning = true;
+    paintToggle();
+    run();
+  };
 
   function select(i) {
     active = i;
@@ -103,11 +129,11 @@ export function createSearch(engine, figure, router, { peek, sheet }) {
     if (!rows.length && model !== 'loading' && mode === 'keyword') {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = model === 'error' ? 'Retry meaning' : 'Search by meaning';
-      b.onclick = () => { input.focus(); model === 'ready' ? ((meaning = true), paintToggle(), run()) : load(); };
+      b.textContent = model === 'error' ? 'Retry meaning' : model === 'ready' ? 'Enter to search by meaning' : `Enter to search by meaning (${MODEL_MB} MB)`;
+      b.onclick = () => { input.focus(); byMeaning(); };
       note.append(b);
     }
-    status.textContent = `${rows.length} ${rows.length === 1 ? 'sentence' : 'sentences'} · ${mode}${preset && model !== 'ready' && mode === 'meaning' ? ', stored query' : ''} · ${r.ms < 0.1 ? '0.1' : r.ms.toFixed(1)} ms`;
+    status.textContent = `${rows.length} ${rows.length === 1 ? 'sentence' : 'sentences'} · ${mode === 'keyword' && related && rows.length ? 'related words' : mode}${preset && model !== 'ready' && mode === 'meaning' ? ', stored query' : ''} · ${r.ms < 0.1 ? '0.1' : r.ms.toFixed(1)} ms`;
     input.setAttribute('aria-expanded', String(!!rows.length));
     select(0);
     const sc = new Array(engine.P.length).fill(0);
@@ -132,19 +158,19 @@ export function createSearch(engine, figure, router, { peek, sheet }) {
     if (preset) return paint(engine.cosine(engine.PV[preset]), 'meaning');
     if (meaning && model === 'ready') {
       // keyword holds the list until the first meaning ranking arrives, so it never blinks
-      if (!rows.length) paint(engine.keyword(q), 'keyword');
+      if (!rows.length) paint(keyword(q), 'keyword');
       timer = setTimeout(async () => {
         try {
           const r = await engine.embedText(q);
           if (me === turn) paint({ sc: r.sc, ms: r.embedMs + r.ms }, 'meaning');
         } catch (err) {
           console.warn(err);
-          if (me === turn) paint(engine.keyword(q), 'keyword');
+          if (me === turn) paint(keyword(q), 'keyword');
         }
       }, 120);
       return;
     }
-    paint(engine.keyword(q), 'keyword');
+    paint(keyword(q), 'keyword');
   }
 
   function go(i) {
@@ -201,7 +227,8 @@ export function createSearch(engine, figure, router, { peek, sheet }) {
       select((active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
     } else if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
-      go(active);
+      if (wantsMeaning()) byMeaning();
+      else go(active);
     }
   });
   addEventListener('popstate', () => box.close());

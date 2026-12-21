@@ -2,7 +2,7 @@
 import { BY_ID, WORKS, HERO_ID, members, fmt } from './graph.js';
 import { dot, groupTextColor } from './engine.js';
 import { reading, runhead } from './render.js';
-import { settle, snapshot, enter, measure, onScreen, moveWash, slide } from './motion.js';
+import { settle, snapshot, enter, measure, onScreen, moveWash, slide, fly } from './motion.js';
 
 const $ = (s) => document.querySelector(s);
 const idOf = (hash) => {
@@ -16,6 +16,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
   const positions = new Map(); // scroll position per history entry
   let now = null;
   let indexY = 0;
+  let held = null; // scroll position where a follow landed: until the reader moves, the landed line stays lit
   const key = () => Math.random().toString(36).slice(2);
   history.scrollRestoration = 'manual';
   document.documentElement.classList.add('js'); // the wash replaces :target from here on
@@ -24,6 +25,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
 
   function render(state, ride) {
     now = state;
+    held = null;
     const { work, arrival } = state;
     document.body.classList.toggle('reading', !!work);
     document.documentElement.classList.remove('deep');
@@ -84,13 +86,14 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
   };
 
   // One transition for every page change. mutate() re-renders and scrolls, then reports what holds.
-  function swap(mutate, { name } = {}) {
+  function swap(mutate, { name, score } = {}) {
     peek.close();
     settle();
     const wasReading = !!now.work;
     const from = measure(name);
     const plate = $('.plate').getBoundingClientRect();
     const crumbs = new Map([...document.querySelectorAll('#runhead li > a, #runhead li > [aria-current]')].map((el) => [el.textContent, el.getBoundingClientRect()]));
+    const chosen = score?.getBoundingClientRect();
     const old = snapshot(wasReading);
     const { anchor = null, ys, washFrom, title = null } = mutate() ?? {};
     const list = blocks();
@@ -101,6 +104,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     if (getComputedStyle($('.fig')).position !== 'fixed') slide($('.plate'), plate);
     if (now.work && wasReading)
       for (const el of document.querySelectorAll('#runhead li > a')) slide(el, crumbs.get(el.textContent));
+    if (now.work) fly($('#runhead li:last-child .edge .score'), chosen);
   }
 
   const save = () => {
@@ -121,7 +125,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
   }
 
   // d: { from, to, a, b, score }. source: the line being read, or null. ys: where it sits.
-  function commit(d, source, ys, name) {
+  function commit(d, source, ys, name, chip) {
     const { from, to, a, b, score } = d;
     const washFrom = source?.getBoundingClientRect();
     const trail = [...(now.work ? now.trail : from ? [{ work: from }] : []), { work: to, score, a, b }];
@@ -132,8 +136,9 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
       if (anchor) anchor.focus({ preventScroll: true });
       else article.querySelector('h1').focus({ preventScroll: true });
       return { anchor, ys, washFrom, title: titleEl() };
-    }, { name });
+    }, { name, score: chip });
     if (now.anchor) figure?.light(now.anchor);
+    held = scrollY;
     // a point picked on the map is not necessarily a nearest one
     const how = d.picked ? 'From' : 'Nearest to';
     if (query !== undefined) return announce(`${BY_ID[to].name}. From your search${score ? `, score ${score}` : ''}.`);
@@ -157,7 +162,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
     }
     // a paragraph that starts off screen cannot set the height the next one lands at
     if (!inRail) ys = Math.min(Math.max(ys, 72), innerHeight - 160);
-    commit(d, source, ys, inRail ? link.querySelector('.nb-name') : link.querySelector('.nb-name') ?? link);
+    commit(d, source, ys, link.querySelector('.nb-name') ?? link, link.querySelector('.score'));
   }
 
   // A sentence on the page you are already reading: bring it to the reader.
@@ -283,6 +288,7 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
       const title = state.work ? titleEl() : rowName(left.work);
       return { anchor, ys: anchor?.getBoundingClientRect().top, washFrom, title: onScreen(title) ? title : null };
     }, { name: left.work ? titleEl() : null });
+    if (state.work && state.anchor) { figure?.light(state.anchor); held = scrollY; }
     announce(state.work ? BY_ID[state.work].name : 'Index');
   });
 
@@ -298,9 +304,11 @@ export function createRouter(engine, figure, indexCaption, { peek, sheet }) {
       queued = false;
       if (!now || sheet.open) return;
       positions.set(now.key, scrollY);
-      if (!now.work) return;
+      if (!now.work || (held !== null && Math.abs(scrollY - held) < 40)) return;
+      held = null;
       const mid = innerHeight * 0.35;
-      const off = (el) => Math.abs(el.getBoundingClientRect().top - mid);
+      // distance from the reading height to the sentence, zero while it covers it
+      const off = (el) => { const r = el.getBoundingClientRect(); return Math.max(r.top - mid, mid - r.bottom, 0); };
       const all = [...article.querySelectorAll('[data-s]')];
       if (all.length) figure?.light(all.reduce((a, b) => (off(b) < off(a) ? b : a)).dataset.s);
     });

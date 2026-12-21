@@ -39,6 +39,10 @@ createEngine()
     const sheet = createSheet(engine);
     const router = createRouter(engine, figure, caption(engine.P), { peek, sheet });
     createSearch(engine, figure, router, { peek, sheet });
+    // the list and the map answer each other: a row under the pointer or the focus inks its work
+    const rowWork = (t) => t?.closest?.('#page .work, #page .role-row')?.querySelector('[data-open]')?.dataset.open ?? null;
+    document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') figure?.hover(rowWork(e.target)); });
+    document.addEventListener('focusin', (e) => figure?.hover(rowWork(e.target)));
   })
   .catch((err) => {
     console.error(err);

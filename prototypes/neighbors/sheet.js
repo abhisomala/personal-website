@@ -16,11 +16,21 @@ export function createSheet({ P }) {
   bar.innerHTML = '<i aria-hidden="true"></i>Close map';
   fig.prepend(bar);
 
+  const scrim = document.createElement('div');
+  scrim.className = 'scrim';
+  scrim.hidden = true;
+  scrim.setAttribute('aria-hidden', 'true');
+  document.body.append(scrim);
+  const shade = (v) => {
+    scrim.style.opacity = Math.max(0, Math.min(1, 1 - v));
+    scrim.hidden = !phone.matches || v >= 0.999;
+  };
+
   let open = false;
   let after = null; // what to do once the history entry is gone
   const y = spring({
     k: 300, c: 34, from: 1, eps: 0.002,
-    onUpdate: (v) => { fig.style.transform = phone.matches ? `translateY(${v * 100}%)` : ''; },
+    onUpdate: (v) => { fig.style.transform = phone.matches ? `translateY(${v * 100}%)` : ''; shade(v); },
     onRest: () => { if (!open) fig.classList.remove('up'); },
   });
 
@@ -66,6 +76,7 @@ export function createSheet({ P }) {
     if (e.key === 'Escape' && open) { e.stopImmediatePropagation(); lower(); }
   }, true);
   bar.addEventListener('click', () => lower());
+  scrim.addEventListener('click', () => lower());
   rail.addEventListener('click', (e) => { if (e.target.closest('button')) raise(); });
 
   let start = null;
@@ -81,6 +92,7 @@ export function createSheet({ P }) {
     drag.d = Math.max(0, e.touches[0].clientY - drag.y);
     y.x = drag.d / fig.offsetHeight;
     fig.style.transform = `translateY(${drag.d}px)`;
+    shade(y.x);
   }, { passive: false });
   bar.addEventListener('touchend', () => {
     if (!drag) return;
@@ -98,7 +110,7 @@ export function createSheet({ P }) {
     set(work) {
       let list = work ? bridges(work, P) : heroNeighbors(P, 40);
       list = list.filter((n, i) => list.findIndex((m) => m.to === n.to) === i).slice(0, 3);
-      rail.innerHTML = `<div class="chips">${list.map((n) => nb(work, n.a ? n : { ...n, a: { id: HERO_ID } })).join('')}</div><button type="button" aria-label="Open the map"><span aria-hidden="true">↑</span> Map</button>`;
+      rail.innerHTML = `<p class="rail-kicker">Nearest to ${work ? 'this page' : 'my opening line'}</p><div class="chips">${list.map((n) => nb(work, n.a ? n : { ...n, a: { id: HERO_ID } })).join('')}</div><button type="button" aria-label="Open the map"><span aria-hidden="true">↑</span> Map</button>`;
     },
   };
 }

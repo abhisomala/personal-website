@@ -40,8 +40,10 @@ export function createPeek({ P }, figure) {
     const r = a.getBoundingClientRect();
     const w = box.offsetWidth;
     const h = box.offsetHeight;
-    const below = r.bottom + 10 + h < innerHeight - (hint === 'Lift to follow' ? 72 : 8);
-    box.style.left = `${Math.max(12, Math.min(r.left, innerWidth - w - 12))}px`;
+    const below = r.bottom + 10 + h < innerHeight - (hint === 'Lift to follow' ? 92 : 8);
+    // it stays in the reading column, so it never covers the edge it previews
+    const col = a.closest('main, #work-view')?.getBoundingClientRect().right || innerWidth - 12; // main has no box below 1024px
+    box.style.left = `${Math.max(12, Math.min(r.left, col - w, innerWidth - w - 12))}px`;
     box.style.top = `${below ? r.bottom + 10 : Math.max(8, r.top - h - 10)}px`;
     figure?.preview(d.a, d.b);
   }

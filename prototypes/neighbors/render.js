@@ -33,14 +33,14 @@ export const nb = (from, n, label = BY_ID[from]?.name ?? 'the line above') => {
 const title = (id, name) => `<a href="#work-${id}" data-open="${id}">${esc(name)}</a>`;
 
 // "Mar 2026–Jun 2026" prints as "Mar–Jun 2026"
-const span = (d = '') => d.replace(/^(\w{3}) (\d{4})–(\w{3}) \2$/, '$1–$3 $2');
+const span = (d = '') => d.replace(/^(\w{3}) (\d{4})–(\w{3}) \2$/, '$1–$3 $2').replace('–', '\u2009–\u2009');
 
 const find = `<button type="button" class="find" hidden aria-haspopup="dialog" aria-keyshortcuts="/"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button>`;
 
 export function masthead() {
   const P = C.person;
   return `<header class="masthead">
-<div class="who"><a class="name" href="#top">${esc(P.name)}</a><p class="role">ML researcher, Cornell ORIE · Founding engineer</p></div>
+<div class="who"><a class="name" href="#top">${esc(P.name)}</a><p class="role">${esc(C.copy.person.short.replace(/\.$/, ''))}</p></div>
 <nav aria-label="Sections"><a href="#work">Work</a><a href="#experience">Experience</a><a href="#contact">Contact</a>${find}</nav>
 </header>`;
 }
@@ -194,10 +194,10 @@ export function reading(id, engine, arrival) {
     const { from, a, score, query } = arrival;
     const said = query ?? engine.P.find((p) => p.id === a)?.text;
     if (!said) return '';
-    const name = query !== undefined ? 'your search' : from ? BY_ID[from].name : 'my opening line';
-    const cos = score ? `<span class="score">${score} ${strength(+score)}</span>` : '';
+    const name = query !== undefined ? 'Your search' : from ? BY_ID[from].name : 'My opening line';
+    const cos = score ? `<span class="score">· ${score} ${strength(+score)}</span>` : '';
     return `<${tag} class="came" role="note" aria-label="Where you came from">
-<p class="came-head"><a href="${from ? `#work-${from}` : '#top'}" data-return><span aria-hidden="true">←</span> From ${esc(name)}</a>${cos}<button type="button" class="came-x" aria-label="Dismiss this note">×</button></p>
+<p class="came-head"><a href="${from ? `#work-${from}` : '#top'}" data-return>${esc(name)} <span aria-hidden="true">→</span><span class="sr">to</span> ${esc(r.title)}</a>${cos}<button type="button" class="came-x" aria-label="Dismiss this note">×</button></p>
 <p class="came-said">${esc(said)}</p>
 </${tag}>`;
   };

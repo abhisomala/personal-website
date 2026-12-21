@@ -6,6 +6,9 @@ import { spring } from './spring.js';
 
 const INK = '#131A22';
 const PAPER = '#F4F6F7';
+const FIG = '#EEF1F3'; // the phone sheet's ground
+const INK2 = '#4A5561';
+const INK3 = '#66707B';
 const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
 
 export function drawMark(ctx, mark, x, y, r, color) {
@@ -73,7 +76,7 @@ function place(P, layout, W, H) {
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 // First free spot around (x, y), nearest rings first. Labels never overlap labels, and avoid marks when they can.
-function spot(x, y, w, h, taken, marks, W, H, from = 7) {
+function spot(x, y, w, h, taken, marks, W, H, from = 7, pad = 0) {
   for (const strict of [true, false])
     for (let r = from; r < 200; r += 5)
       for (const deg of [0, 180, -90, 90, -35, 35, -145, 145, -65, 65, -115, 115]) {
@@ -81,17 +84,17 @@ function spot(x, y, w, h, taken, marks, W, H, from = 7) {
         const s = Math.sin((deg * Math.PI) / 180);
         const box = { x: x + c * r - (w * (1 - c)) / 2, y: y + s * r - (h * (1 - s)) / 2, w, h };
         if (box.x < 2 || box.y < 2 || box.x + w > W - 2 || box.y + h > H - 2) continue;
-        if (taken.some((t) => overlap(t, box))) continue;
+        if (taken.some((t) => overlap({ x: t.x - pad, y: t.y - pad, w: t.w + 2 * pad, h: t.h + 2 * pad }, box))) continue;
         if (strict && marks.some(([mx, my]) => overlap(box, { x: mx - 4, y: my - 4, w: 8, h: 8 }))) continue;
         return box;
       }
   return null;
 }
 
-// Frame a set of points: zoom and centre for a work and its neighbours.
-function camera(at, ids, W, H) {
-  const xs = ids.map((i) => at[i][0]);
-  const ys = ids.map((i) => at[i][1]);
+// Frame points: zoom and centre so every one of them is on the plate.
+function camera(pts, W, H) {
+  const xs = pts.map((q) => q[0]);
+  const ys = pts.map((q) => q[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   return [Math.min((W - 130) / (x1 - x0 || 1), (H - 90) / (y1 - y0 || 1), 2.2), (x0 + x1) / 2, (y0 + y1) / 2];
 }
@@ -123,6 +126,7 @@ export function createFigure(canvas, { P, E }) {
   let cursor = null; // point under the pointer or the keyboard
   let queued = 0;
   let heat = null; // search scores per sentence, 0 to 1
+  let over = null; // index only: the work whose row is hovered or focused
 
   const request = () => { queued ||= requestAnimationFrame(() => { queued = 0; draw(); }); };
   const sp = (k, c, from, eps) => spring({ k, c, from, eps, onUpdate: request });
@@ -130,6 +134,8 @@ export function createFigure(canvas, { P, E }) {
   const mix = sp(260, 32, 1, 0.004);
   const dot = sp(220, 24, 1, 0.002);
   const grow = sp(520, 46, 0, 0.004);
+  const tint = sp(520, 46, 0, 0.004);
+  const workAt = new Map(WORKS.flatMap((w) => members(w.id, P).map((p) => [idx.get(p.id), w.id])));
 
   const accentOf = (id) => (id ? groupTextColor(BY_ID[id].g) : INK);
   const curvePoints = (at, a, b) => {
@@ -147,12 +153,18 @@ export function createFigure(canvas, { P, E }) {
   function build() {
     const mine = subject ? members(subject, P).map((p) => idx.get(p.id)) : [];
     const out = subject ? near.get(subject) : [];
-    const target = subject ? camera(base, [...mine, ...out.map((n) => idx.get(n.b.id))], W, H) : [1, W / 2, H / 2];
+    const links3 = out.map((n) => [idx.get(n.a.id), idx.get(n.b.id)]);
+    // every drawn edge stays on the plate: both ends and the top of its bow
+    const bows = [...links3, ...path].map(([a, b]) => {
+      const [x1, y1, qx, qy, x2, y2] = curvePoints(base, a, b);
+      return [(x1 + 2 * qx + x2) / 4, (y1 + 2 * qy + y2) / 4];
+    });
+    const framed = [...mine, ...[...links3, ...path].flat()].map((i) => base[i]);
+    const target = subject ? camera([...framed, ...bows], W, H) : [1, W / 2, H / 2];
     const at = project(base, target, W, H);
     const accent = accentOf(subject);
-    const edges = subject
-      ? out.map((n) => [idx.get(n.a.id), idx.get(n.b.id)])
-      : fan.map((n) => [hero, idx.get(n.b.id)]);
+    const edges = subject ? links3 : fan.map((n) => [hero, idx.get(n.b.id)]);
+    const near5 = new Set(fan.map((n) => n.to));
     const inSubject = new Set(mine);
     const targets = new Set(edges.map(([, b]) => b));
     const sources = new Set(edges.map(([a]) => a));
@@ -168,15 +180,15 @@ export function createFigure(canvas, { P, E }) {
     if (focus !== null) taken.push({ x: at[focus][0] - 11, y: at[focus][1] - 11, w: 22, h: 22 });
 
     // parts: [text, font, color] drawn as one label, stored relative to its point so it rides the camera
-    const label = (i, parts, gap) => {
+    const label = (i, parts, gap, work) => {
       const [x, y] = at[i];
       if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return;
       const widths = parts.map(([text, font]) => ((ctx.font = font), ctx.measureText(text).width));
       const w = widths.reduce((s, v) => s + v, 6 * (parts.length - 1) + 4);
-      const box = spot(x, y, w, 15, taken, at, W, H, gap);
+      const box = spot(x, y, w, 15, taken, at, W, H, gap, W < 600 ? 7 : 0);
       if (!box) return;
       taken.push(box);
-      labels.push({ i, dx: box.x - x, dy: box.y - y, w, parts, widths });
+      labels.push({ i, dx: box.x - x, dy: box.y - y, w, parts, widths, work });
     };
     const NAME = '600 12px "Bricolage Grotesque", sans-serif';
     const SCORE = '500 12px "Geist Mono", monospace';
@@ -196,7 +208,7 @@ export function createFigure(canvas, { P, E }) {
     } else {
       label(hero, [['My opening line', 'italic 14px Newsreader, serif', INK]]);
       for (const n of fan) label(idx.get(n.b.id), [[fmt(n.score), SCORE, INK]], 11);
-      for (const w of WORKS) label(central(w.id), [[w.name, NAME, groupTextColor(w.g)]]);
+      for (const w of WORKS) label(central(w.id), [[w.name, NAME, near5.has(w.id) ? groupTextColor(w.g) : INK2]], undefined, w.id);
     }
     canvas.dataset.labels = JSON.stringify(taken.map((b) => [b.x, b.y, b.w, b.h].map(Math.round)));
     canvas.setAttribute(
@@ -205,7 +217,7 @@ export function createFigure(canvas, { P, E }) {
         ? `Map framed on ${BY_ID[subject].name}. Nearest works: ${out.map((n) => `${BY_ID[n.to].name} ${fmt(n.score)}`).join(', ')}.`
         : 'Map of every sentence on this site, placed by similarity. The ringed point is my opening line.'} Arrow keys move between sentences, Enter follows.`
     );
-    return { subject, accent, edges, look, focus, labels, target };
+    return { subject, accent, edges, look, focus, labels, target, targets };
   }
 
   function draw() {
@@ -248,9 +260,18 @@ export function createFigure(canvas, { P, E }) {
     // Background links stay barely there. Only the subject's links are drawn to be read.
     for (const l of links.values()) curve(idx.get(l.a.id), idx.get(l.b.id), 0.75, rgba(INK, lerp(old.subject ? 0.05 : 0.08, scene.subject ? 0.05 : 0.08)));
     const fade = 1 - 0.75 * p;
-    if (past && m < 1) for (const [a, b] of past.edges) curve(a, b, 1.5, rgba(past.accent, 0.9 * (1 - m) * fade));
-    for (const [a, b] of scene.edges) curve(a, b, 1.5, rgba(scene.accent, 0.9 * (past ? m : 1) * fade));
-    for (const [a, b] of path) curve(a, b, 1.5, rgba(scene.accent, 0.35));
+    const shown = (past ? m : 1) * fade;
+    // the line being read and its threads are one object: its edges inked, the rest hairlines
+    const own = scene.subject && scene.edges.some(([a]) => a === scene.focus);
+    if (past && m < 1) for (const [a, b] of past.edges) curve(a, b, past.subject ? 1.5 : 0.75, rgba(past.accent, 0.9 * (1 - m) * fade));
+    scene.edges.forEach(([a, b], k) => {
+      // on the index only the opening line's nearest is inked
+      const strong = scene.subject ? !own || a === scene.focus : k === 0;
+      curve(a, b, strong ? 1.5 : own ? 0.6 : 0.75, rgba(scene.accent, (strong ? 0.9 : 0.55) * shown));
+    });
+    for (const [a, b] of path) if (!(own && a === scene.focus)) curve(a, b, own ? 0.6 : 1.5, rgba(scene.accent, 0.35));
+    const h = !scene.subject && over ? clamp(tint.x) : 0;
+    if (h) for (const n of near.get(over)) curve(idx.get(n.a.id), idx.get(n.b.id), 1.5, rgba(accentOf(over), 0.9 * h));
 
     P.forEach((q, i) => {
       if (!scene.subject && i === hero) return;
@@ -260,7 +281,9 @@ export function createFigure(canvas, { P, E }) {
       if (heat) a = 0.15 + 0.85 * heat[i];
       if (peek && i !== peek[0] && i !== peek[1]) a *= 1 - 0.75 * p;
       const big = peek && i === peek[1];
-      drawMark(ctx, G.mark, ...at[i], big ? r + (7 - r) * p : r, rgba(G.color, big ? 1 : a));
+      const quiet = !scene.subject && !scene.targets.has(i) && !heat && !big;
+      drawMark(ctx, G.mark, ...at[i], big ? r + (7 - r) * p : r, quiet ? rgba(INK3, 0.35) : rgba(G.color, big ? 1 : a));
+      if (h && workAt.get(i) === over) drawMark(ctx, G.mark, ...at[i], r + h, rgba(G.color, h));
     });
     if (!scene.subject) {
       drawMark(ctx, 'circle', ...at[hero], 4.5, INK);
@@ -275,12 +298,13 @@ export function createFigure(canvas, { P, E }) {
       drawMark(ctx, 'circle', u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2, 5, scene.accent);
     }
 
+    const ground = canvas.closest('.fig.up') ? FIG : PAPER;
     const put = (text, font, color, x, y) => {
       ctx.font = font;
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = ground;
       ctx.strokeText(text, x, y);
       ctx.fillStyle = color;
       ctx.fillText(text, x, y);
@@ -288,7 +312,7 @@ export function createFigure(canvas, { P, E }) {
     const labels = (list, alpha) => {
       if (alpha <= 0) return;
       ctx.globalAlpha = alpha;
-      for (const { i, dx, dy, w, parts, widths } of list) {
+      for (const { i, dx, dy, w, parts, widths, work } of list) {
         const [x, y] = at[i];
         const bx = x + dx;
         const by = y + dy;
@@ -302,9 +326,12 @@ export function createFigure(canvas, { P, E }) {
           ctx.strokeStyle = rgba(INK, 0.45);
           ctx.stroke();
         }
+        // edges never run between a name and its score
+        ctx.fillStyle = ground;
+        ctx.fillRect(bx, by + 1, w, 14);
         let left = bx + 2;
         parts.forEach(([text, font, color], k) => {
-          put(text, font, color, left, by + 8);
+          put(text, font, h && work === over ? accentOf(over) : color, left, by + 8);
           left += widths[k] + 6;
         });
       }
@@ -384,7 +411,9 @@ export function createFigure(canvas, { P, E }) {
       peek = null;
       cursor = null;
       const pair = (a, b) => (idx.has(a) && idx.has(b) ? [idx.get(a), idx.get(b)] : null);
-      path = trail.map((t) => pair(t.a, t.b)).filter(Boolean);
+      path = trail.map((t) => pair(t.a, t.b)).filter(Boolean).slice(-1); // the edge just crossed
+      over = null;
+      tint.snap(0);
       ride = from && to ? pair(from, to) : null;
       update(true);
       if (ride) { dot.snap(0); dot.set(1); }
@@ -395,6 +424,14 @@ export function createFigure(canvas, { P, E }) {
       if (!base) return;
       scene = build();
       request();
+    },
+    // index: light one work's marks and its three edges, fading back on null
+    hover(id) {
+      if (subject) return;
+      if (!id) return tint.set(0);
+      if (id !== over) tint.snap(0);
+      over = id;
+      tint.set(1);
     },
     preview(a, b) {
       peek = a && idx.has(a) && idx.has(b) ? [idx.get(a), idx.get(b)] : null;

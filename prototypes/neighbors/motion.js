@@ -90,18 +90,41 @@ export function enter({ old, blocks, anchor, ys, title }) {
 
   ghost = old;
   document.body.append(old);
-  animate(old, { opacity: [1, 0] }, { duration: quick ? 120 : 150, easing: 'linear', fill: 'forwards' })
+  animate(old, { opacity: [1, 0] }, { duration: quick ? 120 : 90, easing: quick ? 'linear' : 'ease-in', fill: 'forwards' })
     .finished.then(() => old.remove(), () => {});
 
   // a block holding the arriving title fades around it, so the two fades do not multiply
-  const around = (el) => (arriving && el !== title.el && el.contains(title.el) ? [...el.children].flatMap(around) : [el]);
+  // the same for the anchor, so nothing that holds it moves or blanks it
+  const holds = (el, x) => x && el !== x && el.contains(x);
+  const around = (el) => ((arriving && holds(el, title.el)) || holds(el, anchor) ? [...el.children].flatMap(around) : [el]);
+  const wait = glide ? 130 : 80;
+  const ease = 'cubic-bezier(.2,.8,.2,1)';
+  const rise = { opacity: [0, 1], transform: ['translateY(4px)', 'none'] };
   for (const el of blocks.flatMap(around)) {
     if (el === anchor || (arriving && el === title.el) || anchor?.contains(el)) continue;
-    animate(el, { opacity: [0, 1] }, quick ? { duration: 120 } : { duration: 180, delay: glide ? 110 : 50 });
+    animate(el, quick ? { opacity: [0, 1] } : rise, quick ? { duration: 120 } : { duration: 220, delay: wait, easing: ease });
   }
-  if (arriving) animate(title.el, { opacity: [0, 1], transform: [`translateY(${step}px)`, 'none'] }, { duration: 260, delay: 40, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  if (anchor) animate(anchor, { opacity: [0, 1] }, quick ? { duration: 120 } : { duration: 180, delay: 60 });
+  if (arriving) animate(title.el, { opacity: [0, 1], transform: [`translateY(${step}px)`, 'none'] }, { duration: 220, delay: wait, easing: ease });
+  // the height the reader is looking at never goes blank
+  if (anchor) animate(anchor, { opacity: [quick ? 0 : 0.4, 1] }, { duration: quick ? 120 : 140 });
   if (glide) travel(300, 30, (p) => { anchor.style.transform = `translateY(${dy * (1 - p)}px)`; }, () => { anchor.style.transform = ''; });
+}
+
+// The score you chose flies up to become the bridge in the running head. A copy flies, so nothing clips it.
+export function fly(el, before) {
+  if (!el || !before?.width || reduced.matches) return;
+  const after = el.getBoundingClientRect();
+  if (!after.width) return;
+  const f = el.cloneNode(true);
+  f.className = 'score flyer';
+  f.setAttribute('aria-hidden', 'true');
+  Object.assign(f.style, { left: `${after.left}px`, top: `${after.top}px` });
+  document.body.append(f);
+  el.style.visibility = 'hidden';
+  const done = () => { f.remove(); el.style.visibility = ''; };
+  const a = f.animate({ transform: [`translate(${before.left - after.left}px, ${before.top - after.top}px)`, 'none'] }, { duration: 260, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' });
+  a.finished.then(done, done);
+  running.push(() => a.cancel());
 }
 
 // Slide an element from where it used to be (the figure's plate, older crumbs).
