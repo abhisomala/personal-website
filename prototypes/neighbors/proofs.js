@@ -34,9 +34,10 @@ ${row('', '0.58<span class="dash">–</span>0.64', 'Cross-state', 'the signal th
   );
 }
 
+// The lab results come first. The page's own demo is folded away under them, so its scores cannot read as lab scores.
 function vtNlp(engine) {
   const col = (name, r) =>
-    `<div class="rank"><p class="numeral">${r.ap.toFixed(2)}</p><p class="rank-name">${name}</p><ol>${r.order
+    `<div class="rank"><p class="rank-name">${name} <span class="score">AP ${r.ap.toFixed(2)}</span></p><ol>${r.order
       .slice(0, 5)
       .map((i) => {
         const rel = engine.mapdemoRelevant(engine.P[i]);
@@ -44,11 +45,14 @@ function vtNlp(engine) {
       })
       .join('')}</ol></div>`;
   const kw = engine.rankDemo('kw');
-  return fig(
-    `<p class="query">Query: <em>${esc(engine.PRE.mapdemo.q)}</em></p>
-<div class="ranks">${col('Keywords (BM25)', kw)}${col('Embeddings (cosine)', engine.rankDemo('em'))}</div>`,
-    `Average precision, computed live over this page, not the lab’s system. Filled dots are the ${kw.relevantCount} sentences judged relevant. In the lab, the pipeline I redesigned gained 40%+ MAP with no existing baseline.`
-  );
+  const fact = (n, label) => `<div><dt>${label}</dt><dd class="numeral">${n}</dd></div>`;
+  return `${fig(
+    `<dl class="results">${fact('40%+', 'MAP improvement, with no existing baseline')}${fact('45,000', 'users served by the shipped pipelines')}${fact('10', 'people on the team I led')}${fact('250<small>ms</small>', 'inference latency cut, as ML developer')}</dl>`,
+    'Virginia Tech NLP Research Lab, Aug 2025 to May 2026.'
+  )}
+<details class="demo"><summary>Toy demo on this page, not the lab’s results</summary>
+<p>Keywords (BM25) and embeddings (cosine) ranking this site’s own sentences for <em>${esc(engine.PRE.mapdemo.q)}</em>. Average precision is computed live. Filled dots are the ${kw.relevantCount} sentences judged relevant.</p>
+<div class="ranks">${col('Keywords', kw)}${col('Embeddings', engine.rankDemo('em'))}</div></details>`;
 }
 
 function edtech(engine) {

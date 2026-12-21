@@ -3,6 +3,8 @@ import { createEngine } from './engine.js';
 import { createFigure } from './figure.js';
 import { page, caption } from './render.js';
 import { createRouter } from './follow.js';
+import { createPeek } from './peek.js';
+import { createSheet } from './sheet.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -31,7 +33,10 @@ createEngine()
     }
     const figure = createFigure($('#fig1'), engine);
     if (!figure) unavailable();
-    createRouter(engine, figure, caption(engine.P));
+    // the sheet and preview listen first, so Escape and Back close them before anything else moves
+    const peek = createPeek(engine, figure);
+    const sheet = createSheet(engine);
+    createRouter(engine, figure, caption(engine.P), { peek, sheet });
   })
   .catch((err) => {
     console.error(err);

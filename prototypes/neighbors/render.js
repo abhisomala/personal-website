@@ -25,7 +25,7 @@ export const mark = (g) =>
 
 // A footnote-style marker: the neighbor's mark, name and cosine score. Weak links say so.
 // `from` is the work the link starts at (null for the opening line). `n` is a bridge.
-const nb = (from, n, label = BY_ID[from]?.name ?? 'the line above') => {
+export const nb = (from, n, label = BY_ID[from]?.name ?? 'the line above') => {
   const w = BY_ID[n.to];
   const weak = n.strength === 'distant' ? ' <span class="weak">distant</span>' : '';
   return `<a class="nb" href="#work-${n.to}" data-follow data-from="${from ?? ''}" data-to="${n.to}" data-a="${n.a?.id ?? HERO_ID}" data-b="${n.b.id}" data-score="${fmt(n.score)}" aria-label="${esc(`Nearest to ${label}: ${w.name}, score ${fmt(n.score)}, ${n.strength}`)}">${mark(w.g)}<span class="nb-name">${esc(w.name)}</span> <span class="score">${fmt(n.score)}</span>${weak}</a>`;
@@ -186,7 +186,7 @@ function record(id) {
 export function reading(id, engine, arrival) {
   const r = record(id);
   const near = bridges(id, engine.P);
-  const sentence = (pair, tag = 'p', cls = '') => {
+  const sentence = (pair, tag = 'p', cls = '', body = null) => {
     if (!pair) return '';
     const [sid, text] = pair;
     const landed = sid && sid === arrival?.anchor;
@@ -194,10 +194,10 @@ export function reading(id, engine, arrival) {
     const out = near.filter((n) => n.a.id === sid && !(landed && n.to === arrival.from));
     const back =
       landed && arrival.from
-        ? `<a class="nb return" href="#work-${arrival.from}" data-return aria-label="${esc(`Back to ${BY_ID[arrival.from].name}, score ${arrival.score}`)}"><span aria-hidden="true">←</span><span class="nb-name">${esc(BY_ID[arrival.from].name)}</span> <span class="score">${arrival.score}</span></a>`
+        ? `<a class="nb return" href="#work-${arrival.from}" data-return aria-label="${esc(`Back to ${BY_ID[arrival.from].name}, score ${arrival.score}`)}"><span aria-hidden="true">←</span><span class="nb-name">${esc(BY_ID[arrival.from].name)}</span> <span class="score">${arrival.score}</span>${+arrival.score < 0.35 ? ' <span class="weak">distant</span>' : ''}</a>`
         : '';
     const marks = back + out.map((n) => nb(id, n)).join('');
-    return `<${tag} class="${cls}${landed ? ' landed' : ''}"${sid ? ` data-s="${sid}" tabindex="-1"` : ''}><span class="said-line">${esc(text)}</span>${marks ? `<span class="marks">${marks}</span>` : ''}</${tag}>`;
+    return `<${tag} class="${cls}${landed ? ' landed' : ''}"${sid ? ` data-s="${sid}" tabindex="-1"` : ''}>${body ?? `<span class="said-line">${esc(text)}</span>`}${marks ? `<span class="marks">${marks}</span>` : ''}</${tag}>`;
   };
   const facts = (list) => `<ol class="facts">${list.map((f) => sentence(f, 'li')).join('')}</ol>`;
   const notes = r.notes.filter(Boolean);
@@ -209,8 +209,7 @@ export function reading(id, engine, arrival) {
 ${sentence(r.deck, 'p', 'lede')}
 ${sentence(r.why, 'p', 'why')}
 </header>
-${proof(id, engine)}
-${sentence(r.pipeline, 'p', 'pipe-line')}
+${id === 'opensight' ? sentence(r.pipeline, 'div', 'traced', proof(id, engine)) : `${proof(id, engine)}\n${sentence(r.pipeline, 'p', 'pipe-line')}`}
 ${facts(r.facts)}
 ${r.earlier ? `<h2 class="label sub"><span>${esc(r.earlier.head)}</span></h2>${facts(r.earlier.facts)}` : ''}
 ${notes.length ? `<div class="notes">${notes.map((n) => sentence(n)).join('')}</div>` : ''}

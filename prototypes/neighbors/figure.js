@@ -2,6 +2,7 @@
 import { GROUPS } from '../nearest/corpus.js';
 import { groupTextColor } from './engine.js';
 import { WORKS, BY_ID, HERO_ID, members, bridges, heroNeighbors, fmt } from './graph.js';
+import { spring } from './spring.js';
 
 const INK = '#131A22';
 const PAPER = '#F4F6F7';
@@ -87,14 +88,15 @@ function spot(x, y, w, h, taken, marks, W, H, from = 7) {
   return null;
 }
 
-// Frame a set of points: the camera for a work and its neighbours.
+// Frame a set of points: zoom and centre for a work and its neighbours.
 function camera(at, ids, W, H) {
   const xs = ids.map((i) => at[i][0]);
   const ys = ids.map((i) => at[i][1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const z = Math.min((W - 130) / (x1 - x0 || 1), (H - 90) / (y1 - y0 || 1), 2.2);
-  return at.map(([x, y]) => [W / 2 + (x - (x0 + x1) / 2) * z, H / 2 + (y - (y0 + y1) / 2) * z]);
+  return [Math.min((W - 130) / (x1 - x0 || 1), (H - 90) / (y1 - y0 || 1), 2.2), (x0 + x1) / 2, (y0 + y1) / 2];
 }
+const project = (at, [z, mx, my], W, H) => at.map(([x, y]) => [W / 2 + (x - mx) * z, H / 2 + (y - my) * z]);
+const clamp = (v) => Math.min(1, Math.max(0, v));
 
 export function createFigure(canvas, { P, E }) {
   const ctx = canvas.getContext('2d');
@@ -105,33 +107,131 @@ export function createFigure(canvas, { P, E }) {
   const links = new Map();
   for (const list of near.values()) for (const b of list) links.set([b.a.id, b.b.id].sort().join(), b);
   const idx = new Map(P.map((p, i) => [p.id, i]));
+  // only sentences that open a work's page can be picked
+  const pickable = WORKS.flatMap((w) => members(w.id, P).map((p) => idx.get(p.id)));
+
   let subject = null; // work id, or null for the index
   let lit = null; // sentence id being read
+  let W = 0;
+  let H = 0;
+  let base = null; // the fixed layout in this box
+  let scene = null;
+  let past = null; // the scene being left
+  let path = []; // edges already followed, as point index pairs
+  let ride = null; // [from, to] the dot is travelling
+  let peek = null; // [from, to] being previewed
+  let cursor = null; // point under the pointer or the keyboard
+  let queued = 0;
 
-  function draw() {
-    const { width: W, height: H } = canvas.getBoundingClientRect();
-    if (!W || !H) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    let at = place(P, E.layout, W, H);
-    const mine = subject ? members(subject, P).map((p) => idx.get(p.id)) : [];
-    const out = subject ? near.get(subject) : [];
-    if (subject) at = camera(at, [...mine, ...out.map((n) => idx.get(n.b.id))], W, H);
+  const request = () => { queued ||= requestAnimationFrame(() => { queued = 0; draw(); }); };
+  const sp = (k, c, from, eps) => spring({ k, c, from, eps, onUpdate: request });
+  const cam = [sp(120, 22, 1, 0.002), sp(120, 22, 0, 0.1), sp(120, 22, 0, 0.1)];
+  const mix = sp(260, 32, 1, 0.004);
+  const dot = sp(220, 24, 1, 0.002);
+  const grow = sp(520, 46, 0, 0.004);
+
+  const accentOf = (id) => (id ? groupTextColor(BY_ID[id].g) : INK);
+  const curvePoints = (at, a, b) => {
     const cx = at.reduce((s, q) => s + q[0], 0) / at.length;
     const cy = at.reduce((s, q) => s + q[1], 0) / at.length;
+    const [x1, y1] = at[a];
+    const [x2, y2] = at[b];
+    let nx = -(y2 - y1) * 0.12;
+    let ny = (x2 - x1) * 0.12;
+    if (((x1 + x2) / 2 - cx) * nx + ((y1 + y2) / 2 - cy) * ny < 0) { nx = -nx; ny = -ny; }
+    return [x1, y1, (x1 + x2) / 2 + nx * 2, (y1 + y2) / 2 + ny * 2, x2, y2];
+  };
 
-    // quadratic curve bowed 12% away from the centre of the map
-    const curve = (a, b, width, style) => {
-      const [x1, y1] = at[a];
-      const [x2, y2] = at[b];
-      let nx = -(y2 - y1) * 0.12;
-      let ny = (x2 - x1) * 0.12;
-      if (((x1 + x2) / 2 - cx) * nx + ((y1 + y2) / 2 - cy) * ny < 0) { nx = -nx; ny = -ny; }
+  // Everything that depends on the subject, with labels solved once at the camera's destination.
+  function build() {
+    const mine = subject ? members(subject, P).map((p) => idx.get(p.id)) : [];
+    const out = subject ? near.get(subject) : [];
+    const target = subject ? camera(base, [...mine, ...out.map((n) => idx.get(n.b.id))], W, H) : [1, W / 2, H / 2];
+    const at = project(base, target, W, H);
+    const accent = accentOf(subject);
+    const edges = subject
+      ? out.map((n) => [idx.get(n.a.id), idx.get(n.b.id)])
+      : fan.map((n) => [hero, idx.get(n.b.id)]);
+    const inSubject = new Set(mine);
+    const targets = new Set(edges.map(([, b]) => b));
+    const sources = new Set(edges.map(([a]) => a));
+    const look = P.map((p, i) => {
+      if (!subject && i === hero) return [4.5, 0];
+      const strong = targets.has(i) || inSubject.has(i) || sources.has(i);
+      return [targets.has(i) ? (subject ? 6.5 : 5) : strong ? 4.5 : 3.5, strong ? 1 : subject ? 0.22 : 0.5];
+    });
+
+    const taken = [];
+    const labels = [];
+    const focus = subject ? (lit && idx.has(lit) && inSubject.has(idx.get(lit)) ? idx.get(lit) : null) : hero;
+    if (focus !== null) taken.push({ x: at[focus][0] - 11, y: at[focus][1] - 11, w: 22, h: 22 });
+
+    // parts: [text, font, color] drawn as one label, stored relative to its point so it rides the camera
+    const label = (i, parts, gap) => {
+      const [x, y] = at[i];
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return;
+      const widths = parts.map(([text, font]) => ((ctx.font = font), ctx.measureText(text).width));
+      const w = widths.reduce((s, v) => s + v, 6 * (parts.length - 1) + 4);
+      const box = spot(x, y, w, 15, taken, at, W, H, gap);
+      if (!box) return;
+      taken.push(box);
+      labels.push({ i, dx: box.x - x, dy: box.y - y, w, parts, widths });
+    };
+    const NAME = '600 12px "Bricolage Grotesque", sans-serif';
+    const SCORE = '500 12px "Geist Mono", monospace';
+    // anchor a work's name on its most central sentence
+    const central = (id) => {
+      const m = members(id, P).map((p) => idx.get(p.id));
+      const mx = m.reduce((s, i) => s + at[i][0], 0) / m.length;
+      const my = m.reduce((s, i) => s + at[i][1], 0) / m.length;
+      return m.reduce((b, i) => (Math.hypot(at[i][0] - mx, at[i][1] - my) < Math.hypot(at[b][0] - mx, at[b][1] - my) ? i : b));
+    };
+
+    if (subject) {
+      // each score sits on the point its link reaches, with that work's name
+      for (const n of out)
+        label(idx.get(n.b.id), [[BY_ID[n.to].name, NAME, groupTextColor(BY_ID[n.to].g)], [fmt(n.score), SCORE, INK]], 10);
+      label(central(subject), [[BY_ID[subject].name, '700 14px "Bricolage Grotesque", sans-serif', accent]]);
+    } else {
+      label(hero, [['My opening line', 'italic 14px Newsreader, serif', INK]]);
+      for (const n of fan) label(idx.get(n.b.id), [[fmt(n.score), SCORE, INK]], 11);
+      for (const w of WORKS) label(central(w.id), [[w.name, NAME, groupTextColor(w.g)]]);
+    }
+    canvas.dataset.labels = JSON.stringify(taken.map((b) => [b.x, b.y, b.w, b.h].map(Math.round)));
+    canvas.setAttribute(
+      'aria-label',
+      `${subject
+        ? `Map framed on ${BY_ID[subject].name}. Nearest works: ${out.map((n) => `${BY_ID[n.to].name} ${fmt(n.score)}`).join(', ')}.`
+        : 'Map of every sentence on this site, placed by similarity. The ringed point is my opening line.'} Arrow keys move between sentences, Enter follows.`
+    );
+    return { subject, accent, edges, look, focus, labels, target };
+  }
+
+  function draw() {
+    if (!scene) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const at = project(base, cam.map((s) => s.x), W, H);
+    const m = clamp(mix.x);
+    const old = past ?? scene;
+    const lerp = (a, b) => a + (b - a) * m;
+    const p = peek ? clamp(grow.x) : 0;
+
+    const curve = (a, b, width, style, upto = 1) => {
+      const [x1, y1, qx, qy, x2, y2] = curvePoints(at, a, b);
       ctx.beginPath();
       ctx.moveTo(x1, y1);
-      ctx.quadraticCurveTo((x1 + x2) / 2 + nx * 2, (y1 + y2) / 2 + ny * 2, x2, y2);
+      // the first `upto` of the curve (de Casteljau)
+      const ax = x1 + (qx - x1) * upto;
+      const ay = y1 + (qy - y1) * upto;
+      const bx = qx + (x2 - qx) * upto;
+      const by = qy + (y2 - qy) * upto;
+      ctx.quadraticCurveTo(ax, ay, ax + (bx - ax) * upto, ay + (by - ay) * upto);
       ctx.lineWidth = width;
       ctx.strokeStyle = style;
       ctx.stroke();
@@ -145,97 +245,189 @@ export function createFigure(canvas, { P, E }) {
     };
 
     // Background links stay barely there. Only the subject's links are drawn to be read.
-    for (const l of links.values()) curve(idx.get(l.a.id), idx.get(l.b.id), 0.75, rgba(INK, subject ? 0.05 : 0.08));
-    const accent = subject ? groupTextColor(BY_ID[subject].g) : INK;
-    const edges = subject
-      ? out.map((n) => [idx.get(n.a.id), idx.get(n.b.id)])
-      : fan.map((n) => [hero, idx.get(n.b.id)]);
-    for (const [a, b] of edges) curve(a, b, 1.5, rgba(accent, 0.9));
+    for (const l of links.values()) curve(idx.get(l.a.id), idx.get(l.b.id), 0.75, rgba(INK, lerp(old.subject ? 0.05 : 0.08, scene.subject ? 0.05 : 0.08)));
+    const fade = 1 - 0.75 * p;
+    if (past && m < 1) for (const [a, b] of past.edges) curve(a, b, 1.5, rgba(past.accent, 0.9 * (1 - m) * fade));
+    for (const [a, b] of scene.edges) curve(a, b, 1.5, rgba(scene.accent, 0.9 * (past ? m : 1) * fade));
+    for (const [a, b] of path) curve(a, b, 1.5, rgba(scene.accent, 0.35));
 
-    const inSubject = new Set(mine);
-    const targets = new Set(edges.map(([, b]) => b));
-    const sources = new Set(edges.map(([a]) => a));
-    P.forEach((p, i) => {
-      if (!subject && i === hero) return;
-      const G = GROUPS[p.g];
-      const strong = targets.has(i) || inSubject.has(i) || sources.has(i);
-      const r = targets.has(i) ? (subject ? 6.5 : 5) : strong ? 4.5 : 3.5;
-      drawMark(ctx, G.mark, ...at[i], r, rgba(G.color, strong ? 1 : subject ? 0.22 : 0.5));
+    P.forEach((q, i) => {
+      if (!scene.subject && i === hero) return;
+      const G = GROUPS[q.g];
+      const r = lerp(old.look[i][0], scene.look[i][0]);
+      let a = lerp(old.look[i][1], scene.look[i][1]) || scene.look[i][1];
+      if (peek && i !== peek[0] && i !== peek[1]) a *= 1 - 0.75 * p;
+      const big = peek && i === peek[1];
+      drawMark(ctx, G.mark, ...at[i], big ? r + (7 - r) * p : r, rgba(G.color, big ? 1 : a));
     });
-
-    const taken = [];
-    const focus = subject ? (lit && idx.has(lit) && inSubject.has(idx.get(lit)) ? idx.get(lit) : null) : hero;
-    if (!subject) {
+    if (!scene.subject) {
       drawMark(ctx, 'circle', ...at[hero], 4.5, INK);
       ring(hero, 10, INK);
-    } else if (focus !== null) ring(focus, 9, accent);
-    if (focus !== null) taken.push({ x: at[focus][0] - 11, y: at[focus][1] - 11, w: 22, h: 22 });
+    } else if (scene.focus !== null) ring(scene.focus, 9, scene.accent);
 
-    // parts: [text, font, color] drawn as one label
-    const label = (x, y, parts, gap) => {
-      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return;
-      const widths = parts.map(([text, font]) => ((ctx.font = font), ctx.measureText(text).width));
-      const w = widths.reduce((s, v) => s + v, 6 * (parts.length - 1) + 4);
-      const h = 15;
-      const box = spot(x, y, w, h, taken, at, W, H, gap);
-      if (!box) return;
-      taken.push(box);
-      const lx = Math.min(Math.max(x, box.x), box.x + w);
-      const ly = Math.min(Math.max(y, box.y), box.y + h);
-      if (Math.hypot(lx - x, ly - y) > 9) {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(lx, ly);
-        ctx.lineWidth = 0.75;
-        ctx.strokeStyle = rgba(INK, 0.45);
-        ctx.stroke();
-      }
+    if (peek) curve(peek[0], peek[1], 1.5, rgba(scene.accent, 1), p);
+    if (ride && dot.x !== dot.to) {
+      const [x1, y1, qx, qy, x2, y2] = curvePoints(at, ...ride);
+      const t = dot.x;
+      const u = 1 - t;
+      drawMark(ctx, 'circle', u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2, 5, scene.accent);
+    }
+
+    const put = (text, font, color, x, y) => {
+      ctx.font = font;
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      let left = box.x + 2;
-      parts.forEach(([text, font, color], i) => {
-        ctx.font = font;
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = PAPER;
-        ctx.strokeText(text, left, box.y + h / 2 + 0.5);
-        ctx.fillStyle = color;
-        ctx.fillText(text, left, box.y + h / 2 + 0.5);
-        left += widths[i] + 6;
-      });
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = PAPER;
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
     };
-    const NAME = '600 12px "Bricolage Grotesque", sans-serif';
-    const SCORE = '500 12px "Geist Mono", monospace';
-    // anchor a work's name on its most central sentence
-    const central = (id) => {
-      const m = members(id, P).map((p) => idx.get(p.id));
-      const mx = m.reduce((s, i) => s + at[i][0], 0) / m.length;
-      const my = m.reduce((s, i) => s + at[i][1], 0) / m.length;
-      return at[m.reduce((b, i) => (Math.hypot(at[i][0] - mx, at[i][1] - my) < Math.hypot(at[b][0] - mx, at[b][1] - my) ? i : b))];
+    const labels = (list, alpha) => {
+      if (alpha <= 0) return;
+      ctx.globalAlpha = alpha;
+      for (const { i, dx, dy, w, parts, widths } of list) {
+        const [x, y] = at[i];
+        const bx = x + dx;
+        const by = y + dy;
+        const lx = Math.min(Math.max(x, bx), bx + w);
+        const ly = Math.min(Math.max(y, by), by + 15);
+        if (Math.hypot(lx - x, ly - y) > 9) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(lx, ly);
+          ctx.lineWidth = 0.75;
+          ctx.strokeStyle = rgba(INK, 0.45);
+          ctx.stroke();
+        }
+        let left = bx + 2;
+        parts.forEach(([text, font, color], k) => {
+          put(text, font, color, left, by + 8);
+          left += widths[k] + 6;
+        });
+      }
+      ctx.globalAlpha = 1;
     };
+    // old names leave before new ones arrive, so two sets never overlap
+    if (past && m < 1) labels(past.labels, clamp(1 - m * 3));
+    labels(scene.labels, (past ? clamp((m - 0.55) / 0.45) : 1) * (1 - 0.75 * p));
 
-    if (subject) {
-      // each score sits on the point its link reaches, with that work's name
-      for (const n of out)
-        label(...at[idx.get(n.b.id)], [[BY_ID[n.to].name, NAME, groupTextColor(BY_ID[n.to].g)], [fmt(n.score), SCORE, INK]], 10);
-      label(...central(subject), [[BY_ID[subject].name, '700 14px "Bricolage Grotesque", sans-serif', accent]]);
-    } else {
-      label(...at[hero], [['My opening line', 'italic 14px Newsreader, serif', INK]]);
-      for (const n of fan) label(...at[idx.get(n.b.id)], [[fmt(n.score), SCORE, INK]], 11);
-      for (const w of WORKS) label(...central(w.id), [[w.name, NAME, groupTextColor(w.g)]]);
+    if (cursor !== null) {
+      const [x, y] = at[cursor];
+      ring(cursor, 9, INK);
+      const font = '600 12px "Bricolage Grotesque", sans-serif';
+      const work = WORKS.find((w) => P[cursor].id.startsWith(`${w.id}.`));
+      const text = `${work ? `${work.name}: ` : ''}${P[cursor].short}`;
+      ctx.font = font;
+      const w = ctx.measureText(text).width;
+      put(text, font, INK, Math.max(4, Math.min(x - w / 2, W - w - 4)), y > 34 ? y - 20 : y + 20);
     }
-    canvas.dataset.labels = JSON.stringify(taken.map((b) => [b.x, b.y, b.w, b.h].map(Math.round)));
-    canvas.setAttribute(
-      'aria-label',
-      subject
-        ? `Map framed on ${BY_ID[subject].name}. Nearest works: ${out.map((n) => `${BY_ID[n.to].name} ${fmt(n.score)}`).join(', ')}.`
-        : 'Map of every sentence on this site, placed by similarity. The ringed point is my opening line.'
-    );
   }
 
-  new ResizeObserver(draw).observe(canvas);
-  document.fonts.ready.then(draw);
-  return {
-    show(id) { subject = id; lit = null; draw(); },
-    light(id) { if (id !== lit) { lit = id; draw(); } },
+  // Solve the scene again. travel: spring there, keeping velocity. Otherwise jump.
+  function update(travel) {
+    if (!base) return;
+    const next = build();
+    if (travel) { past = scene; mix.snap(0); }
+    scene = next;
+    cam.forEach((s, k) => (travel ? s.set(next.target[k]) : s.snap(next.target[k])));
+    if (travel) mix.set(1);
+    request();
+  }
+
+  function resize() {
+    const box = canvas.getBoundingClientRect();
+    const w = canvas.offsetWidth || box.width;
+    const h = canvas.offsetHeight || box.height;
+    if (!w || !h || (w === W && h === H)) return;
+    W = w;
+    H = h;
+    base = place(P, E.layout, W, H);
+    past = null;
+    update(false);
+    draw();
+  }
+  new ResizeObserver(resize).observe(canvas);
+  document.fonts.ready.then(() => { W = 0; resize(); });
+
+  const hit = (e, reach) => {
+    const r = canvas.getBoundingClientRect();
+    const at = project(base, cam.map((s) => s.x), W, H);
+    let best = null;
+    let d = reach;
+    for (const i of pickable) {
+      const v = Math.hypot(at[i][0] - (e.clientX - r.left), at[i][1] - (e.clientY - r.top));
+      if (v < d) { d = v; best = i; }
+    }
+    return best;
   };
+  const point = (i) => {
+    if (i === cursor) return;
+    cursor = i;
+    canvas.style.cursor = i === null ? '' : 'pointer';
+    request();
+  };
+
+  const api = {
+    onPick: null,
+    onCursor: null,
+    show(id, { from, to, trail = [] } = {}) {
+      subject = id;
+      lit = null;
+      peek = null;
+      cursor = null;
+      const pair = (a, b) => (idx.has(a) && idx.has(b) ? [idx.get(a), idx.get(b)] : null);
+      path = trail.map((t) => pair(t.a, t.b)).filter(Boolean);
+      ride = from && to ? pair(from, to) : null;
+      update(true);
+      if (ride) { dot.snap(0); dot.set(1); }
+    },
+    light(id) {
+      if (id === lit) return;
+      lit = id;
+      if (!base) return;
+      scene = build();
+      request();
+    },
+    preview(a, b) {
+      peek = a && idx.has(a) && idx.has(b) ? [idx.get(a), idx.get(b)] : null;
+      grow.snap(0);
+      if (peek) grow.set(1);
+      request();
+    },
+  };
+
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'application');
+  canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') point(hit(e, 14)); });
+  canvas.addEventListener('pointerleave', () => point(null));
+  canvas.addEventListener('click', (e) => {
+    const i = hit(e, e.pointerType === 'mouse' ? 14 : 24);
+    if (i !== null) api.onPick?.(P[i]);
+  });
+  canvas.addEventListener('focus', () => {
+    if (canvas.matches(':focus-visible') && cursor === null) point(scene?.focus !== null && pickable.includes(scene.focus) ? scene.focus : pickable[0]);
+  });
+  canvas.addEventListener('blur', () => point(null));
+  canvas.addEventListener('keydown', (e) => {
+    const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (e.key === 'Enter' && cursor !== null) return api.onPick?.(P[cursor]);
+    if (!dir || e.altKey) return;
+    e.preventDefault();
+    if (cursor === null) return point(pickable[0]);
+    const at = project(base, scene.target, W, H);
+    let best = null;
+    let cost = Infinity;
+    for (const i of pickable) {
+      const dx = at[i][0] - at[cursor][0];
+      const dy = at[i][1] - at[cursor][1];
+      const along = dx * dir[0] + dy * dir[1];
+      const c = along + 2.5 * Math.abs(dx * dir[1] - dy * dir[0]);
+      if (along > 1 && c < cost) { cost = c; best = i; }
+    }
+    if (best === null) return;
+    point(best);
+    api.onCursor?.(P[best]);
+  });
+  return api;
 }
