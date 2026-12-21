@@ -31,7 +31,7 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
   let g = null;
   el.addEventListener('touchstart', (e) => {
     if (name === 'hidden' || e.touches.length > 1) return;
-    const grip = !!e.target.closest('.layer-grip, #runhead');
+    const grip = !!e.target.closest('.layer-grip, #runhead, .sheet-head');
     g = { y0: e.touches[0].clientY, y: e.touches[0].clientY, base: y.x, mode: grip ? 'sheet' : 'undecided', samples: [[performance.now(), e.touches[0].clientY]] };
     y.stop();
   }, { passive: true });

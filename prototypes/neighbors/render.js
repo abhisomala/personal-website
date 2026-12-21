@@ -33,7 +33,7 @@ export const nb = (from, n, label = BY_ID[from]?.name ?? 'the line above') => {
 const title = (id, name) => `<a href="#work-${id}" data-open="${id}">${esc(name)}</a>`;
 
 // "Mar 2026–Jun 2026" prints as "Mar–Jun 2026"
-const span = (d = '') => d.replace(/^(\w{3}) (\d{4})–(\w{3}) \2$/, '$1–$3 $2').replace('–', '\u2009–\u2009');
+export const span = (d = '') => d.replace(/^(\w{3}) (\d{4})–(\w{3}) \2$/, '$1–$3 $2').replace('–', '\u2009–\u2009');
 
 const find = `<button type="button" class="find" hidden aria-haspopup="dialog" aria-keyshortcuts="/"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button>`;
 
@@ -139,7 +139,8 @@ export const caption = (P) =>
 // ---------- the field's own text: masthead, opening line, nav pill, phone dock ----------
 
 const NAV = [['Work', '#work'], ['Experience', '#experience'], ['Résumé', '#resume'], ['Contact', '#contact']];
-const navLinks = () => NAV.map(([t, h]) => `<a href="${h}">${t}</a>`).join('');
+const navLinks = () => NAV.map(([t, h]) => `<a href="${h}" data-t="${t}">${t}</a>`).join('');
+const lens = '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg>';
 
 export function stage(P) {
   const near = heroWorks(P, 5);
@@ -147,7 +148,7 @@ export function stage(P) {
   return `<header class="bar"><a class="name" href="#top">${esc(C.person.name)}</a><p class="role">${esc(C.copy.person.short.replace(/\.$/, ''))}</p></header>
 <nav class="pill" aria-label="Sections"><span class="ul" aria-hidden="true"></span>${navLinks()}<button type="button" class="find" disabled aria-keyshortcuts="/" aria-label="Search"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><kbd aria-hidden="true">/</kbd></button></nav>
 <div class="statement" id="statement"><p class="eyebrow" aria-hidden="true">Abhijit Somala · opening line, measured against my work</p><p class="line" aria-hidden="true">${esc(C.person.line)}</p><nav class="nearest" aria-label="Nearest work to my opening line"><span>nearest:</span> ${near.slice(0, 3).map(link).join(' <i aria-hidden="true">·</i> ')}</nav></div>
-<aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips">${near.slice(0, 3).map(link).join('')}</div><nav class="dock-nav" aria-label="Sections">${navLinks()}</nav></aside>`;
+<aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips">${near.slice(0, 3).map(link).join('')}</div><nav class="dock-nav" aria-label="Sections">${navLinks()}<button type="button" class="find dock-find" disabled aria-keyshortcuts="/" aria-label="Search">${lens}</button></nav></aside>`;
 }
 
 export const figcap = (P) =>

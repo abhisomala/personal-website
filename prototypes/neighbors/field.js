@@ -1035,6 +1035,7 @@ export function createField(root, { P, E }) {
   }
   const timers = [];
   const focusOn = (i) => { focus = i; focusScores = P.map((p) => dotp(P[i].v, p.v)); resolve(600); };
+  let panned = null;
   let searchSc = null; // search lights the field: radius and opacity follow score
   let searchMax = 1;
   let pendingSel = null; // asked for before the first layout: applied as soon as there is one
@@ -1113,9 +1114,24 @@ export function createField(root, { P, E }) {
     search(sc) {
       searchSc = sc;
       searchMax = sc ? Math.max(0.01, ...sc) : 1;
-      if (sc) { focusScores = sc.map((v) => v * (0.45 / searchMax)); resolve(400); } else focusOn(sel ? (nbs.length ? nbs[0].ai : focus) : hero);
+      if (sc) { focus = sc.indexOf(Math.max(...sc)); focusScores = sc.map((v) => v * (0.45 / searchMax)); resolve(400); } else focusOn(sel ? (nbs.length ? nbs[0].ai : focus) : hero);
+      // the works that hold the best hits light their names, the rest recede
+      const hit = new Set();
+      if (sc) for (const [i, w] of workAt) if (sc[i] >= 0.5 * searchMax) hit.add(w);
+      for (const l of L.W) l.el.classList.toggle('hit', hit.has(l.id));
+      if (sc) root.dataset.search = '1'; else delete root.dataset.search;
       request();
     },
+    // a section panel opens over the left: the field slides right and comes back
+    shift(px) {
+      if (px && !panned && lvl === 0) { panned = target.slice(); go(target[0], target[1] - px / target[0], target[2]); }
+      else if (!px && panned) { if (lvl === 0) go(panned[0], panned[1], panned[2]); panned = null; }
+    },
+    // the camera follows the highlighted result, landing it at a screen height (a fraction of the viewport)
+    look(i, f = 0.5) { const z = Math.max(target[0], 1.5); go(z, base[i][0], base[i][1] - (H * f - H / 2) / z); },
+    get cam() { return target.slice(); },
+    camTo(c, snap = false) { go(c[0], c[1], c[2], snap, true); },
+    glow(id) { const l = id && L.W.find((w) => w.id === id); if (l) light(l.c); else unlight(); },
     cursorTo(id) { const i = idx.get(id); if (i !== undefined && cursor !== null) point(i); },
     get level() { return lvl; },
     get selected() { return sel; },

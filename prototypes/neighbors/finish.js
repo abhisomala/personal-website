@@ -4,7 +4,7 @@ import { esc } from './render.js';
 
 const $ = (s) => document.querySelector(s);
 
-function resume() {
+export function resume() {
   const e = C.education[0];
   const row = (a, b) => `<p class="r-row"><span>${esc(a)}</span><span>${esc(b ?? '')}</span></p>`;
   const ul = (xs) => (xs?.length ? `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');

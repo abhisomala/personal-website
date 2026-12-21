@@ -10,7 +10,7 @@ const phone = () => matchMedia('(max-width: 599px)').matches;
 export const idOf = (hash) => { const m = /^#work-([a-z0-9-]+)$/.exec(hash || ''); return m && BY_ID[m[1]] ? m[1] : null; };
 export const byHash = (h) => { try { return document.getElementById(decodeURIComponent((h || '').slice(1))); } catch { return null; } };
 
-export function createRouter({ engine, field, layer, peek }) {
+export function createRouter({ engine, field, layer, peek, sections, nav }) {
   const P = engine.P;
   const idx = new Map(P.map((p, i) => [p.id, i]));
   const live = $('#live');
@@ -60,7 +60,9 @@ export function createRouter({ engine, field, layer, peek }) {
   const fresh = (work, level, extra = {}) => ({ key: key(), n: now ? now.n + 1 : 0, work, level, trail: work ? [{ work }] : [], arrival: null, ...extra });
   function commit(st, replace = false) {
     if (now) { now.scroll = layer.scroller.scrollTop; history.replaceState({ ...now }, ''); }
-    const url = st.level === 2 ? `#work-${st.work}` : base();
+    const url = st.sect ? `#${st.sect}` : st.level === 2 ? `#work-${st.work}` : base();
+    // anything that is not a section puts the open section away: its history entry stays below, so Back returns to it
+    if (!st.sect && sections.isOpen) sections.hide();
     if (replace) { st.n = now.n; history.replaceState(st, '', url); } else history.pushState(st, '', url);
     states.length = st.n;
     states[st.n] = st;
@@ -194,6 +196,23 @@ export function createRouter({ engine, field, layer, peek }) {
     return true;
   }
 
+  // ---- sections: Work, Experience, Résumé, Contact are layers over whatever the field is showing ----
+  const SECT = /^#(work|experience|resume|contact)$/;
+  function openSection(name, opener = null) {
+    if (now.sect === name) return closeSection();
+    const st = { ...now, key: key(), sect: name };
+    if (now.sect) commit(st, true); // another section replaces this one in place
+    else commit({ ...st, n: now.n + 1, pushed: true });
+    sections.show(name, { from: opener });
+  }
+  function closeSection() {
+    if (!now.sect) return false;
+    if (now.pushed) history.back();
+    else { commit({ ...now, key: key(), sect: null }, true); sections.hide({ restoreFocus: true }); }
+    return true;
+  }
+  const sectState = (h) => { const m = SECT.exec(h || ''); return m ? m[1] : null; };
+
   // ---- links ----
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[href^="#"], button[data-close]');
@@ -213,6 +232,7 @@ export function createRouter({ engine, field, layer, peek }) {
     const id = idOf(href);
     if (id) {
       e.preventDefault();
+      if (link.closest('#sect')) sections.hide();
       // while a case study is open, another work's name in the field is a bridge to follow when one joins them
       if (now.level === 2 && link.classList.contains('wl') && id !== now.work) {
         const n = field.bridges.find((x) => x.to === id);
@@ -222,9 +242,9 @@ export function createRouter({ engine, field, layer, peek }) {
       return;
     }
     if (href === '#top') { e.preventDefault(); toHome(); return; }
-    if (/^#(work|experience|resume|contact)$/.test(href)) {
+    if (SECT.test(href)) {
       e.preventDefault();
-      document.dispatchEvent(new CustomEvent('nn:section', { detail: href.slice(1) }));
+      openSection(href.slice(1), link);
     }
   });
 
@@ -254,15 +274,42 @@ export function createRouter({ engine, field, layer, peek }) {
     layer.el.setAttribute('aria-modal', String(d === 'full'));
   };
 
+  // ---- section hooks: the nav marks where you are, the field steps aside, a phone sheet takes the screen ----
+  const others = '#stage > :not(#sect, #live, #sparse)';
+  const reinert = () => {
+    const full = phone() && layer.isOpen && layer.sheet?.name === 'full';
+    for (const el of document.querySelectorAll(others)) el.inert = full && el !== layer.el;
+  };
+  Object.assign(sections.hooks, {
+    opening: (k) => {
+      nav.setActive(k);
+      $('#stage').dataset.sect = k;
+      if (phone()) for (const el of document.querySelectorAll(others)) el.inert = true;
+      else if (k !== 'contact') field.shift(innerWidth * 0.12);
+    },
+    swapped: (k) => { nav.setActive(k); $('#stage').dataset.sect = k; field.shift(k === 'contact' || phone() ? 0 : innerWidth * 0.12); },
+    closing: () => { nav.setActive(null); delete $('#stage').dataset.sect; field.shift(0); },
+    closed: () => { nav.setActive(null); delete $('#stage').dataset.sect; field.shift(0); if (phone()) reinert(); },
+    dismiss: () => closeSection(),
+  });
+
   // ---- history ----
   addEventListener('popstate', (e) => {
-    const st = e.state?.key ? e.state : (() => { const w = idOf(location.hash); return { key: key(), n: 0, work: w, level: w ? 2 : 0, trail: w ? [{ work: w }] : [], arrival: null }; })();
+    const st = e.state?.key ? e.state : (() => { const w = idOf(location.hash); return { key: key(), n: 0, work: w, level: w ? 2 : 0, trail: w ? [{ work: w }] : [], arrival: null, sect: sectState(location.hash) }; })();
     if (!now || st.key === now.key) return;
     const prev = now;
     const back = st.n < prev.n;
     now = st;
     states[st.n] = st;
     chrome(st);
+    const same = prev.work === st.work && prev.level === st.level;
+    if (st.sect) {
+      if (!same) { if (!st.work) showHome(); else if (st.level === 1) showNeighborhood(st); else showWork(st); }
+      if (sections.kind === st.sect && sections.isOpen) return;
+      sections.show(st.sect, { from: nav.item(st.sect) });
+      return;
+    }
+    if (prev.sect) { sections.hide({ restoreFocus: true }); if (same) return; }
     if (!st.work) return showHome();
     if (st.level === 1) return showNeighborhood(st);
     if (prev.level === 2 && layer.isOpen && prev.work !== st.work) {
@@ -286,6 +333,7 @@ export function createRouter({ engine, field, layer, peek }) {
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (peek.close()) return;
+      if (now.sect) { e.preventDefault(); closeSection(); return; }
       if (document.querySelector('dialog[open]')) return;
       if (settleCheck()) { e.preventDefault(); return; }
       if (now.level === 2) { e.preventDefault(); closeToL1(); } else if (now.level === 1) { e.preventDefault(); toHome(); }
@@ -298,18 +346,21 @@ export function createRouter({ engine, field, layer, peek }) {
   // ---- first paint: a deep link or a reload ----
   const w0 = idOf(location.hash);
   const hs = history.state?.key ? history.state : null;
-  const st0 = hs ?? { key: key(), n: 0, work: w0, level: w0 ? 2 : 0, trail: w0 ? [{ work: w0 }] : [], arrival: null };
+  const sect0 = sectState(location.hash);
+  const st0 = hs ?? { key: key(), n: 0, work: w0, level: w0 ? 2 : 0, trail: w0 ? [{ work: w0 }] : [], arrival: null, sect: sect0 };
   states[st0.n] = st0;
   now = st0;
-  history.replaceState(st0, '', location.hash && !w0 && !byHash(location.hash) ? base() : undefined);
+  history.replaceState(st0, '', location.hash && !w0 && !st0.sect && !byHash(location.hash) ? base() : undefined);
   chrome(st0);
   if (st0.work) {
     if (st0.level === 2) showWork(st0, { instant: true });
     else showNeighborhood(st0, { instant: true });
   }
+  if (st0.sect) sections.show(st0.sect, { instant: true });
   // a search result: its work opens with that sentence landed and lit, at the height of the row that was chosen
   function find(p, ys, score, query) {
     const to = WORKS.find((w) => p.id.startsWith(`${w.id}.`))?.id;
+    sections.hide();
     if (!to) { announce(`${p.text}`); return; }
     if (now.work === to && now.level === 2) { layer.flash(p.id); field.ring(p.id); return; }
     const st = fresh(to, 2, { arrival: { from: null, anchor: p.id, score, a: null, query }, anchor: p.id });
@@ -318,5 +369,5 @@ export function createRouter({ engine, field, layer, peek }) {
     showWork(st, {});
     later(reduced.matches ? 0 : 900, () => { layer.flash(p.id); field.ring(p.id); });
   }
-  return { openWork, selectWork, closeToL1, toHome, followEdge, find, get state() { return now; }, settleAll };
+  return { openWork, selectWork, closeToL1, toHome, followEdge, find, openSection, closeSection, get state() { return now; }, settleAll };
 }

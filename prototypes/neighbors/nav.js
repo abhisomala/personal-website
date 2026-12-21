@@ -1,14 +1,16 @@
-// The floating pill: an ink underline slides between items on a spring and rests when the pointer or focus leaves.
+// The floating pill: an ink underline slides between items on a spring. At rest it sits under the open section, otherwise it goes away.
 import { spring } from './spring.js';
 
 export function createNav(pill) {
   const ul = pill.querySelector('.ul');
   const items = [...pill.querySelectorAll('a')];
   let on = false;
+  let current = null; // the item whose section is open
   const x = spring({ k: 380, c: 32, from: 0, eps: 0.05, onUpdate: paint });
   const w = spring({ k: 380, c: 32, from: 0, eps: 0.05, onUpdate: paint });
   function paint() { ul.style.transform = `translate3d(${x.x}px,0,0)`; ul.style.width = `${Math.max(w.x, 0)}px`; }
   function to(a) {
+    if (!a.offsetParent) return off(); // the phone has no pill
     const first = !on;
     on = true;
     const l = a.offsetLeft + 12;
@@ -17,10 +19,23 @@ export function createNav(pill) {
     ul.style.opacity = '1';
   }
   const off = () => { on = false; ul.style.opacity = '0'; };
+  const rest = () => (current ? to(current) : off());
   for (const a of items) {
     a.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && to(a));
     a.addEventListener('focus', () => a.matches(':focus-visible') && to(a));
   }
-  pill.addEventListener('pointerleave', off);
-  pill.addEventListener('focusout', (e) => { if (!pill.contains(e.relatedTarget)) off(); });
+  pill.addEventListener('pointerleave', rest);
+  pill.addEventListener('focusout', (e) => { if (!pill.contains(e.relatedTarget)) rest(); });
+  const find = (name) => items.find((a) => a.getAttribute('href') === `#${name}`) ?? null;
+  return {
+    item: (name) => [...document.querySelectorAll('.pill a, .dock-nav a')].find((a) => a.getAttribute('href') === `#${name}` && a.offsetParent) ?? null,
+    // the open section: marked in the pill and in the phone dock
+    setActive(name) {
+      for (const a of document.querySelectorAll('.pill a, .dock-nav a')) {
+        if (a.getAttribute('href') === `#${name}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      }
+      current = name ? find(name) : null;
+      rest();
+    },
+  };
 }

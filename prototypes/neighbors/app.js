@@ -3,6 +3,8 @@ import { createEngine } from './engine.js';
 import { createField } from './field.js';
 import { createNav } from './nav.js';
 import { createLayer } from './layer.js';
+import { createSections } from './sections.js';
+import { createContact } from './finish.js';
 import { createPeek } from './peek.js';
 import { createRouter } from './follow.js';
 import { createSearch } from './search.js';
@@ -34,16 +36,19 @@ createEngine()
     const stageEl = $('#stage');
     const field = createField(stageEl, engine);
     if (!field) throw new Error('canvas unavailable');
-    createNav($('.pill'));
+    const nav = createNav($('.pill'));
     const layer = createLayer({ engine, field });
     const peek = createPeek(engine, field);
-    const router = createRouter({ engine, field, layer, peek });
+    const sections = createSections({ engine, field });
+    const router = createRouter({ engine, field, layer, peek, sections, nav });
     window.__router = router;
-    createSearch(engine, field, router, { peek, sheet: { lower: (f) => f?.() } });
-    for (const b of document.querySelectorAll('.pill .find')) b.disabled = false;
+    createSearch(engine, field, router, { peek });
+    createContact();
+    for (const b of document.querySelectorAll('button.find')) b.disabled = false;
     document.documentElement.classList.add('ready');
     window.__field = field;
     window.__layer = layer;
+    window.__sections = sections;
   })
   .catch((err) => {
     console.error(err);
