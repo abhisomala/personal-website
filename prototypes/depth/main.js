@@ -41,7 +41,7 @@ async function depth() {
 
   /* ── building blocks ── */
   const put = (el, z, o, x = 0, y = 0, extra = '') => {
-    el.style.transform = `translate3d(${x}px,${y}px,${Math.min(z, 850)}px) ${extra}`;
+    el.style.transform = `translate3d(${x}px,${y}px,${Math.min(z, 420)}px) ${extra}`;
     el.style.opacity = o < .004 ? 0 : o > .996 ? 1 : o.toFixed(3);
     el.style.visibility = o < .004 && !el.matches('.end') ? 'hidden' : ''; // hidden controls must stay tabbable
   };
@@ -84,12 +84,12 @@ async function depth() {
 
   /* hero */
   {
-    const c = chapters[0], name = $('.name', c.stage), role = $('.role', c.stage), line = $('.line', c.stage);
+    const c = chapters[0], name = $('.name', c.stage), role = $('.who-is', c.stage), line = $('.line', c.stage);
     scene.hero = {draw({s}) {
       const f = ss(s, .02, 1.15);
-      put(name, f * 800 + nudge * .25, 1 - ss(s, .3, .8));
-      put(role, f * 560, 1 - ss(s, .12, .55));
-      put(line, f * 360, 1 - ss(s, .05, .45));
+      put(name, f * 170 + nudge * .25, 1 - ss(s, .75, 1.18), 0, -f * H * .14);
+      put(role, f * 300, 1 - ss(s, .2, .9));
+      put(line, f * 200, 1 - ss(s, .1, .8));
     }};
   }
 
@@ -105,18 +105,14 @@ async function depth() {
     });
     scene.opensight = {
       after, fit() { fit(before, 150); halves.forEach(h => { h.style.cssText += `;font-size:${before.style.fontSize};font-variation-settings:${before.style.fontVariationSettings}`; h.wdth = h.cur = before.wdth; }); fit(after, 62); },
-      draw({p, inn, z, o, v, s}) {
+      draw({p, inn, z, o, v}) {
         const u = ss(p, .28, .52), creep = (p - .5) * 70;
-        let zb = z + creep + u * 640, ob = o * (1 - ss(u, .3, .82));
-        if (s < c.start) { // already there, far down the corridor, behind his name
-          const g = ss(s, .1, c.start);
-          zb = -2400 * (1 - g) + nudge - 35; ob = .36 + .64 * g * g;
-        }
-        halves.forEach((h, k) => { put(h, zb, ob, 0, (k ? 1 : -1) * u * H * .34); squeeze(h, v); });
+        const zb = z + creep + u * 420, ob = o * (1 - ss(u, .3, .82));
+        halves.forEach((h, k) => { put(h, zb, k ? o * (1 - ss(u, .05, .42)) : ob, 0, k ? u * H * .12 : -u * H * .34); squeeze(h, v); });
         put(after, z + creep - 700 * (1 - u), o * ss(u, .3, .95)); squeeze(after, v);
-        on(after, u > .5 && inn > .9);
-        const set = inn > .96 && o > .9;
-        on(text, set); on(pre, set && p < .26); on(post, set && p > .5);
+        on(after, u > .4);
+        const set = inn > .6;
+        on(text, set); on(pre, set && p < .26); on(post, inn > .96 && p > .5);
         hair.style.opacity = ss(u, .8, 1) * o; bar.style.transform = `scaleX(${ss(p, .46, .72)})`;
       }};
   }
@@ -163,8 +159,8 @@ async function depth() {
           squeeze(el, v);
         });
         put(after, z + creep, whole ? o : 0); squeeze(after, v);
-        const ready = inn > .96 && o > .9;
-        on(text, ready); on(pre, ready && p < .36); on(post, ready && p > .48);
+        const ready = inn > .6;
+        on(text, ready); on(pre, ready && p < .36); on(post, inn > .96 && p > .48);
       }};
   }
 
@@ -182,8 +178,8 @@ async function depth() {
         put(before, z - 90 * (1 - ss(p, 0, .5)), o, 0, 0, `scale(${1 + .06 * ss(p, 0, .5)})`); squeeze(before, v);
         put(after, z + (cracked ? (p - .7) * 60 : -700), cracked ? o : 0); squeeze(after, v);
         if (cracked) after.classList.add('landed');
-        on(after, p > .54 && inn > .9);
-        const ready = inn > .96 && o > .9;
+        on(after, p > .52);
+        const ready = inn > .6;
         on(text, ready); on(pre, ready && !cracked); on(post, ready && p > .57); on(u1, ready && !cracked); on(u2, ready && p > .57);
       }};
   }
@@ -197,25 +193,23 @@ async function depth() {
       after, fit() { fit(before, 130); fit(after, 100); },
       draw({p, inn, z, o, v}) {
         const u = ss(p, .2, .5), creep = (p - .5) * 70;
-        put(before, z + creep + u * 850, o * (1 - ss(u, .3, .75))); squeeze(before, v);
-        put(after, z + creep - 650 * (1 - u), o * ss(u, .55, .95)); squeeze(after, v);
-        on(after, u > .65 && inn > .9);
-        const ready = inn > .96 && o > .9;
+        put(before, z + creep + u * 420, o * (1 - ss(u, .15, .5))); squeeze(before, v);
+        put(after, z + creep - 650 * (1 - u), o * ss(u, .35, .75)); squeeze(after, v);
+        on(after, u > .4);
+        const ready = inn > .6;
         on(text, ready); on(pre, ready && u < .05); on(post, ready && u > .9); on(u1, ready && u < .05); on(u2, ready && u > .9);
       }};
   }
 
   /* Wildfire: the number is made of data points */
   {
-    const c = chapters[5], st = c.stage, num = $('.after', st), cv = $('canvas', st), ctx = cv.getContext('2d');
+    const c = chapters[5], st = c.stage, num = $('.after', st);
     const text = $('.text', st), post = $('.post', st), u2 = $('.u-post', st);
     num.classList.add('sl');
-    let dots = [], R = 2, dpr = 1;
+    let dots = [], R = 2, frame = null;
     scene.wildfire = {
       after:num, fit() {
         fit(num, 120, W * (mobile ? .92 : .8));
-        dpr = Math.min(2, devicePixelRatio || 1);
-        cv.width = W * dpr; cv.height = H * dpr;
         const w = num.offsetWidth, h = Math.ceil(parseFloat(num.style.fontSize)), m = document.createElement('canvas');
         m.width = Math.ceil(w); m.height = h;
         const g = m.getContext('2d', {willReadFrequently:true});
@@ -238,19 +232,21 @@ async function depth() {
       },
       draw({p, inn, z, o}) {
         put(num, z, 0);
-        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-        const cx = W / 2, cy = H * (mobile ? .31 : .36), oy = H * .45;
-        const k = 1100 / (1100 - Math.min(850, z + (p - .5) * 90));
-        ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * cx * (1 - k), dpr * oy * (1 - k));
+        frame = {p, z, o};
+        const ready = inn > .6;
+        on(text, ready); on(post, ready && p > .3); on(u2, ready && p > .3);
+      },
+      dots(ctx, dpr, lift, fade) { // the number is made of data points, placed in the corridor
+        const {p, z, o} = frame, cx = W / 2, cy = H * (mobile ? .31 : .36), oy = H * .45;
+        const k = 1100 / (1100 - Math.min(420, z + (p - .5) * 90));
+        ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * cx * (1 - k), dpr * (oy * (1 - k) - lift));
         const conv = ss(p, 0, .42), depthK = [.62, .84, 1.15, 1.45];
         for (const d of dots) {
           const t = ss(conv, d.d * .35, .65 + d.d * .35), s = lerp(depthK[d.plane], 1, t);
-          ctx.globalAlpha = o * lerp(.25 + d.plane * .15, 1, t);
+          ctx.globalAlpha = o * fade * lerp(.25 + d.plane * .15, 1, t);
           ctx.fillStyle = d.d < .14 ? '#FF4A1C' : '#F2EFE8';
           ctx.beginPath(); ctx.arc(cx + lerp(d.sx, d.x, t) * s, cy + lerp(d.sy, d.y, t) * s, R * s, 0, 7); ctx.fill();
         }
-        const ready = inn > .96 && o > .9;
-        on(text, ready); on(post, ready && p > .3); on(u2, ready && p > .3);
       }};
   }
 
@@ -265,7 +261,7 @@ async function depth() {
         const a = ss(p, .02, .28) * (1 - ss(p, .42, .62));
         ad.style.transform = `translateY(${-.11 * a}em) scale(${1 + .1 * a})`;
         ad.style.margin = `0 ${.06 * a}em`;
-        const ready = inn > .96 && o > .9;
+        const ready = inn > .6;
         on(text, ready); on(post, ready);
       }};
   }
@@ -275,7 +271,7 @@ async function depth() {
     const c = chapters[7], st = c.stage, floor = $('.floor', st), rows = $$('.row', floor), h2 = $('h2', st);
     scene.work = {
       draw({p, inn, z, o}) {
-        const tilt = (mobile ? 18 : 27) * ss(p, .02, .24) * (1 - ss(p, .66, .8));
+        const tilt = (mobile ? 10 : 14) * ss(p, .02, .24) * (1 - ss(p, .66, .8));
         floor.style.transform = `translate3d(0,0,${Math.min(z, 400)}px) rotateX(${tilt}deg)`;
         floor.style.opacity = o; h2.style.opacity = o * ss(inn, .7, 1);
         const near = clamp(Math.floor((p - .14) / .6 * rows.length), 0, rows.length - 1);
@@ -291,7 +287,7 @@ async function depth() {
         put(school, z, o);
         items.forEach((li, k) => {
           const a = ss(s, c.start - .45 + k * .06, c.start + .2 + k * .06);
-          put(li, -(1 - a) * (320 + k * 60) + Math.min(0, z) * .4 + Math.max(0, z), a * o);
+          put(li, 0, a * o, 0, (1 - a) * (28 + k * 8));
         });
       }};
   }
@@ -314,15 +310,15 @@ async function depth() {
         fit(before, 130, W * .4); fit(after, 70, W * .46);
       },
       draw({p, inn, z, o}) {
-        const u = ss(p, .42, .6), creep = (p - .5) * 60, za = z + creep + u * (mobile ? 450 : 800), oa = o * (1 - ss(u, .05, .55));
+        const u = ss(p, .42, .6), creep = (p - .5) * 60, za = z + creep + u * 250, oa = o * (1 - ss(u, .02, .45)), rise = -u * H * .2;
         const gap = mobile ? parseFloat(money.style.fontSize) * .55 : 0, side = mobile ? 0 : W * .235;
-        put(money, za, oa, -side, -gap); put(kids, za, oa, side, gap);
-        on(money, inn > .9); on(kids, inn > .9);
+        put(money, za, oa, -side, rise - gap); put(kids, za, oa, side, rise + gap);
+        on(money, inn > .3); on(kids, inn > .3);
         units.slice(0, 2).forEach(n => {
           n.style.transform = mobile ? '' : `translateX(${n.side * W * .235}px)`;
           n.style.top = `calc(var(--ay) + ${mobile ? n.side * gap + gap * .8 : parseFloat(money.style.fontSize) * .65}px)`;
         });
-        const zb = z + creep - 700 * (1 - u), ob = o * ss(u, .55, .95), dx = mobile ? W * .23 : W * .2;
+        const zb = z + creep - 700 * (1 - u), ob = o * ss(u, .3, .75), dx = mobile ? W * .23 : W * .2;
         put(before, zb, ob, -dx); put(after, zb, ob, dx); on(after, u > .7);
         h2.style.opacity = o * ss(inn, .7, 1);
         const ready = inn > .96 && o > .9;
@@ -362,7 +358,7 @@ async function depth() {
       },
       draw({p, inn, z, o, s}) {
         const q = clamp((s - c.start) / (c.len - 1)), u = ss(q, .12, .5);
-        put(you, z + u * 850, o * (1 - ss(u, .25, .7)));
+        put(you, z + u * 420, o * (1 - ss(u, .25, .7)));
         const wall = z - 700 * (1 - u);
         put(end, wall, o * ss(u, .45, .9));
         on(mail, u > .6); on(end, u > .9);
@@ -375,21 +371,138 @@ async function depth() {
   function render() {
     const cur = chapters.findLast(c => x >= c.start - T * .5) ?? chapters[0];
     for (const c of chapters) {
-      const inn = c.i === 0 ? 1 : c.i === 1 ? ss(x, .15, c.start) : ss(x, c.start - T * .9, c.start + T * .2);
+      const inn = c.i === 0 ? 1 : ss(x, c.start - T, c.start + T * .2);
       const out = c === last ? 0 : clamp((x - (c.start + c.len - T)) / T);
-      const live = (c.i === 1 ? x > -1 : inn > 0) && out < .999;
-      if (c.live !== live) { c.live = live; c.el.classList.toggle('live', live); if (!live) $$('.on', c.stage).forEach(e => e.classList.remove('on')); }
+      const live = inn > 0 && out < .999;
+      if (c.live !== live) { c.live = live; c.el.classList.toggle('live', live); if (!live) { $$('.on', c.stage).forEach(e => e.classList.remove('on')); c.stage.style.cssText = ''; } }
       c.stage.style.zIndex = live ? 10 - (c.i > cur.i ? c.i - cur.i : 0) : 0;
       if (!live) continue;
       const solid = c.id === 'work' || c.id === 'education'; // text plates clear out before the next arrives
-      let o = (c.i === 0 ? 1 : ss(inn, 0, .9)) * (1 - ss(out, 0, solid ? .6 : .9));
+      let o = c.i === 0 ? 1 : ss(inn, 0, .5);
       if (flying !== null && c !== chapters[flying] && c.i !== 0) o *= Math.abs(v) > .6 ? .15 : 1;
-      const z = ss(out) * 800 - (1 - inn) * 1300;
+      const z = ss(out) * 300 - (1 - inn) * 1000;
+      /* leaving: the camera dips under the whole chapter, so it clears the centre before the next one lands there */
+      c.lift = ss(out) * H * .7;
+      c.fade = 1 - (solid ? ss(out, .05, .65) : ss(out, .2, .68));
+      c.stage.style.translate = `0 ${-c.lift}px`;
+      c.stage.style.opacity = c.fade;
+      c.stage.style.setProperty('--vis', 1 - ss(out, 0, .25));
       scene[c.id].draw({p:(x - c.start) / c.len, inn, out, z, o, v, s:x});
       if (out > .02 && flying === null) resolve(c, true);
       else if (x > c.start + c.len - T) resolve(c, false);
     }
     current(cur);
+    paint();
+  }
+
+  /* ── the world: one corridor behind every chapter ── */
+  const world = document.createElement('canvas');
+  world.className = 'world'; world.setAttribute('aria-hidden', 'true');
+  $('#content').before(world);
+  const g = world.getContext('2d'), F = 1100, Z = 1600;
+  const prog = document.createElement('div');
+  prog.className = 'prog'; prog.setAttribute('aria-hidden', 'true'); prog.innerHTML = '<span></span><b><i></i></b>';
+  $('.top').append(prog);
+  /* only the measured figures become landmarks */
+  const marks = [['opensight','10 min','<60 s'],['comsail','74x','1.07x'],['algae','0.761','0.512'],['vtnlp','0','40%+'],['wildfire','100K+','100K+'],['impact','$1.7M+','$1.7M+']]
+    .map(([id, b, a], n) => ({i:chapters.findIndex(c => c.id === id), b, a, side:n % 2 ? 1 : -1}));
+  const HERO = [[-.82,.3],[.7,.22],[-.34,.17],[.24,.36],[-.5,.42],[.86,.44]];
+  const sprite = rgb => {
+    const s = document.createElement('canvas'); s.width = s.height = 256;
+    const q = s.getContext('2d'), r = q.createRadialGradient(128, 128, 0, 128, 128, 128);
+    for (let k = 0; k <= 8; k++) r.addColorStop(k / 8, `rgba(${rgb},${(1 - k / 8) ** 2})`);
+    q.fillStyle = r; q.fillRect(0, 0, 256, 256); return s;
+  };
+  const SIGNAL = sprite('255,74,28'), BLUE = sprite('141,180,255'), PAPER = sprite('242,239,232');
+  const light = id => id === 'algae' ? [BLUE, .13, '#8DB4FF'] : id === 'work' || id === 'education' || id === 'hero' || id === 'contact' ? [PAPER, .06, '#F2EFE8'] : [SIGNAL, .11, '#FF4A1C'];
+  let motes = [], dpr = 1, rungs = true, cost = 0, frames = 0;
+
+  function build() {
+    dpr = Math.min(1.5, devicePixelRatio || 1);
+    world.width = W * dpr; world.height = H * dpr;
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    motes = Array.from({length:mobile ? 450 : 1200}, () => {
+      const z = rnd() * (chapters.length + 1) * Z;
+      return {z, x:(rnd() - .5) * W * 2.6, y:(rnd() - .5) * H * 2.4, r:.6 + rnd(), hue:rnd() < .12 ? light(chapters[Math.min(chapters.length - 1, z / Z | 0)].id)[2] : '#F2EFE8'};
+    });
+  }
+
+  function paint() {
+    const t0 = performance.now();
+    const here = chapters.findLast(c => x >= c.start) ?? chapters[0];
+    const cam = here.i + clamp((x - here.start) / here.len), cz = cam * Z + nudge;
+    const cx = W / 2, cy = H * .45;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+
+    for (const c of chapters) { // a lit room per chapter
+      const d = (c.i + (c === last ? .9 : REST[c.id]) - cam) * Z;
+      const a = 1 - Math.abs(d) / 2200;
+      if (a <= 0) continue;
+      const [img, peak] = light(c.id), k = F / (F + Math.max(-500, d)), R = Math.max(W, H) * .55 * (.5 + .5 * k);
+      g.globalAlpha = peak * a * 1.6;
+      g.drawImage(img, cx + (c.i % 2 ? .16 : -.16) * W * k - R, cy - R, R * 2, R * 2);
+    }
+
+    g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = 'rgba(242,239,232,.055)';
+    g.beginPath();
+    for (let j = 0; j < 14; j++) { g.moveTo(cx, cy); g.lineTo(cx + (j - 6.5) * W * .3, H * 1.25); }
+    g.stroke();
+    if (rungs) for (let n = 0, off = 400 - (cz % 400); n < 12; n++) {
+      const y = cy + H * .8 * F / (F + off + n * 400 - 200);
+      g.globalAlpha = .12 * (1 - n / 12); g.fillStyle = '#F2EFE8'; g.fillRect(0, y, W, 1);
+    }
+
+    for (const m of motes) {
+      const d = m.z - cz;
+      if (d < -600 || d > 4200) continue;
+      const k = F / (F + d), px = cx + m.x * k, py = cy + m.y * k;
+      if (px < 0 || px > W || py < 0 || py > H) continue;
+      const r = m.r * clamp(k * 1.5, .6, 1.6);
+      g.globalAlpha = clamp(.5 - d / 8000, .05, .5); g.fillStyle = m.hue;
+      g.fillRect(px - r, py - r, r * 2, r * 2);
+    }
+
+    /* the path: real figures still ahead stand down the corridor, resolved ones fall back toward the horizon.
+       They stay in the lanes around the content, never behind it. */
+    const gather = ss(ss(clamp((x - last.start) / (last.len - 1)), .12, .5), .6, 1);
+    const open = 1 - ss(x, .5, 1.3); // the hero has the upper sky to itself
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const word = (text, px, py, size, colour, alpha) => {
+      const inside = (1 - ss(Math.abs(px - cx), W * .36, W * .42)) * ss(py, H * .17, H * .21);
+      alpha *= 1 - inside * (1 - open) * (1 - gather);
+      if (alpha < .01 || size < 9) return;
+      g.font = `750 ${Math.round(size)}px Anybody`; if ('fontStretch' in g) g.fontStretch = 'condensed';
+      const half = g.measureText(text).width / 2; // never a cropped figure, never under a heading
+      alpha *= ss(px - half, 0, 32) * (1 - ss(px + half, W - 32, W)) * ss(py - size / 2, H * .06, H * .09);
+      if (px < cx && (here.id === 'work' || here.id === 'impact')) alpha *= ss(py, H * .19, H * .23);
+      g.globalAlpha = alpha; g.fillStyle = colour; g.fillText(text, px, py);
+    };
+    const unit = mobile ? .6 : 1;
+    marks.forEach((m, n) => {
+      const c = chapters[m.i], passed = cam - (m.i + .9);
+      if (passed > 0) {
+        const near = Math.max(0, 1 - passed * .09), px = cx + m.side * W * .45 * near, py = H * (.13 + (mobile ? .008 : .028) * Math.min(passed, 6));
+        word(m.a, lerp(px, cx + m.side * W * (.04 + n * .035), gather), lerp(py, H * (.2 + n * .045), gather),
+          unit * Math.max(16, 44 - passed * 6), light(c.id)[2], lerp(.3 * ss(passed, 0, .3), .09, gather));
+      } else {
+        const d = (m.i + .35 - cam) * lerp(620, Z, ss(x, .1, 1.5)) - nudge, k = F / (F + d);
+        const px = lerp(cx + m.side * W * (mobile ? .72 : .9) * k, cx + HERO[n][0] * W * (mobile ? .36 : .42), open);
+        const py = lerp(cy - H * .7 * k, H * HERO[n][1], open);
+        word(m.b, px, py, unit * lerp(190 * k, 76 - n * 8, open),
+          '#F2EFE8', clamp(.28 - n * .025, .1, .28) * ss(d, 300, 900) * (1 - gather));
+      }
+    });
+
+    const wild = chapters.find(c => c.id === 'wildfire');
+    if (wild.live) scene.wildfire.dots(g, dpr, wild.lift, wild.fade ** 3);
+
+    prog.firstChild.textContent = here.i ? here.name : '';
+    prog.querySelector('i').style.transform = `scaleX(${clamp(x / (total - 1))})`;
+
+    if (frames < 60) { // weak GPU: thin the air
+      cost += performance.now() - t0;
+      if (++frames === 60 && cost / 60 > 12) { motes = motes.filter((_, i) => i % 2); rungs = false; }
+    }
   }
 
   function step(now) {
@@ -413,7 +526,12 @@ async function depth() {
     seen.add(c.id);
     const slot = links[c.i - 1], b = $('b', slot), from = scene[c.id].after;
     const settle = () => { b.textContent = slot.dataset.a; slot.classList.add('done'); b.style.opacity = 1; };
-    const r = from?.getBoundingClientRect(), t = b.getBoundingClientRect();
+    const r = from?.getBoundingClientRect();
+    let t = b.getBoundingClientRect();
+    if (t.width && getComputedStyle(slot).opacity === '0') {
+      const line = prog.querySelector('b').getBoundingClientRect();
+      t = {left:line.left + line.width * clamp(x / (total - 1)), top:line.top - 8, width:1};
+    }
     if (!fly || !from || !t.width || !r.width || r.bottom < 0 || r.top > H) return settle();
     const g = document.createElement('div');
     g.className = 'fly'; g.setAttribute('aria-hidden', 'true'); g.textContent = slot.dataset.a;
@@ -482,7 +600,16 @@ async function depth() {
     document.body.append(probe);
     U = probe.offsetHeight; probe.remove();
     W = document.documentElement.clientWidth; H = innerHeight; mobile = W < 700;
-    for (const c of chapters) scene[c.id].fit?.();
+    for (const c of chapters) {
+      scene[c.id].fit?.();
+      const text = $('.text', c.stage), num = scene[c.id].after;
+      if (!text || !num) continue;
+      const m = parseFloat(getComputedStyle($('.top')).paddingLeft);
+      const left = mobile ? m : Math.max(m, Math.min((W - num.offsetWidth) / 2, W - m - 820));
+      text.style.left = left + 'px';
+      text.style.right = (mobile ? m : Math.max(m, W - left - Math.max(num.offsetWidth, 880))) + 'px';
+    }
+    build();
     if (keep !== undefined) scrollTo(0, keep * U);
     target = x = scrollY / U; v = 0;
     render();
