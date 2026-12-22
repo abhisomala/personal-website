@@ -575,7 +575,7 @@ export function createField(root, { P, E }) {
     const [x1, y1, qx, qy, x2, y2] = curvePoints(at, hero, n.i, [W / 2, H / 2]);
     return Array.from({ length: 12 }, (_, k) => { const t = (k + 0.5) / 12; const u = 1 - t; return [u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2]; });
   });
-  const uiRects = () => [els.bar, els.pill, els.zoom, phone ? els.dock : els.figcap, ...(lvl ? [home] : [])].map(rectOf).filter((r) => r.w);
+  const uiRects = () => [els.bar, els.pill, els.zoom, phone ? els.dock : els.figcap, ...(lvl ? [home] : []), ...(hint?.classList.contains('ph') ? [hint] : [])].map(rectOf).filter((r) => r.w);
 
   // a label takes a new anchor and offset: it glides there from where it is on screen now
   function slot(it, i, tdx, tdy) {
@@ -671,10 +671,14 @@ export function createField(root, { P, E }) {
     nbs.forEach((n, k) => {
       let t = clamp(Math.max(0.5, 34 / (Math.hypot(at[n.bi][0] - at[n.ai][0], at[n.bi][1] - at[n.ai][1]) || 1)), 0, 0.8);
       let c = chipAt(bows[k], t);
-      for (const alt of [0.62, 0.38, 0.72, 0.28]) { if (!placed.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 30)) break; t = alt; c = chipAt(bows[k], t); }
+      const cw = (L.C[k].w || 44) + 8;
+      const ch0 = (L.C[k].h || 22) + 6;
+      const clash = (p) => placed.some((q) => Math.abs(q[0] - p[0]) < cw && Math.abs(q[1] - p[1]) < ch0);
+      for (const alt of [0.62, 0.38, 0.72, 0.28, 0.8, 0.2, 0.55, 0.45]) { if (!clash(c)) break; t = alt; c = chipAt(bows[k], t); }
       n.t = t;
-      placed.push(c);
       const ch = L.C[k];
+      if (clash(c)) { ch.on = false; ch.el.style.opacity = '0'; return; } // no room for this score on its edge: the sheet still lists it
+      placed.push(c);
       ch.on = true;
       ch.el.style.opacity = '1';
       taken.push({ x: c[0] - ch.w / 2 - 3, y: c[1] - ch.h / 2 - 3, w: ch.w + 6, h: ch.h + 6 });
