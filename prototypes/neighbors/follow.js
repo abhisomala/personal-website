@@ -117,9 +117,17 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     const r = now.work && now.level === 1 && !layer.isOpen && !sections.isOpen ? field.labelRect(now.work) : null;
     if (!r) return hideOpen();
     const w = oc.offsetWidth || 150;
-    const x = Math.min(Math.max(r.left, 12), innerWidth - w - 12);
+    const h = oc.offsetHeight || 30;
+    const clampX = (x) => Math.min(Math.max(x, 12), innerWidth - w - 12);
+    const others = [...field.otherRects(now.work), { left: r.left - 2, right: r.right + 2, top: r.top - 2, bottom: r.bottom + 2 }];
+    const hit = (x, y) => others.some((o) => x < o.right + 4 && x + w + 4 > o.left && y < o.bottom + 4 && y + h + 4 > o.top);
+    // under the name first, then under its right end, then above it, then beside it, then sliding further down
+    const tries = [[r.left, r.bottom + 6], [r.right - w, r.bottom + 6], [r.left, r.top - h - 6], [r.right + 10, r.top + (r.height - h) / 2], [r.right - w, r.top - h - 6]];
+    for (let dy = 14; dy <= 96; dy += 12) tries.push([r.left, r.bottom + 6 + dy], [r.right - w, r.bottom + 6 + dy], [(r.left + r.right - w) / 2, r.bottom + 6 + dy]);
+    const pick = tries.map(([tx, ty]) => [clampX(tx), ty]).find(([tx, ty]) => ty > 60 && ty + h < innerHeight - 12 && !hit(tx, ty)) || [clampX(r.left), r.bottom + 6];
+    const [x, y] = pick;
     oc.style.setProperty('--c', groupTextColor(BY_ID[now.work].g));
-    oc.style.transform = `translate3d(${x.toFixed(1)}px,${(r.bottom + 6).toFixed(1)}px,0)`;
+    oc.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
     oc.inert = false;
     oc.classList.add('on');
   }

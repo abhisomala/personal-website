@@ -1141,6 +1141,8 @@ export function createField(root, { P, E }) {
     get selected() { return sel; },
     get bridges() { return nbs; },
     labelRect(id) { const l = L.W.find((w) => w.id === id); return l ? l.el.getBoundingClientRect() : null; },
+    // on-screen rects of every other visible word, so a control placed near the held name can keep clear of them
+    otherRects(id) { return [...L.W, ...L.X, ...L.C].filter((l) => l.id !== id && l.el.isConnected && +getComputedStyle(l.el).opacity > 0.05).map((l) => l.el.getBoundingClientRect()).filter((r) => r.width); },
     labelTargetRect(id) {
       const l = L.W.find((w) => w.id === id);
       if (!l) return null;

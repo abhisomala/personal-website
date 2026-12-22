@@ -565,7 +565,7 @@ html.field .statement.pinned { left: 0; top: 0; bottom: auto; }
   .find { height: 44px; width: 44px; justify-content: center; margin: 0; padding: 0; background: rgba(244, 246, 247, 0.88); border-radius: 22px; }
   .find kbd { display: none; }
   .pill a { display: none; }
-  .terr { font-size: 64px; }
+  .terr { font-size: 60px; color: rgba(19, 26, 34, 0.055); }
   .eyebrow { letter-spacing: 0.03em; font-size: 10.5px; }
   .wl { font-size: 15px; }
   .wl.fan { font-size: 17px; }
