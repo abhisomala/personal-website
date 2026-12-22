@@ -216,7 +216,7 @@ export function createField(root, { P, E }) {
   let lit3 = -1; // bridge lit by [ ] or hover
   const edgeP = [0, 1, 2].map(() => spring({ k: 150, c: 20, from: 0, eps: 0.004, onUpdate: () => request() }));
   const dim = spring({ k: 130, c: 22, from: 0, eps: 0.003, onUpdate: () => request() });
-  const away = spring({ k: 150, c: 24, from: 0, eps: 0.003, onUpdate: () => { request(); statement.style.opacity = String(Math.max(0, 1 - away.x * 2.2)); statement.style.pointerEvents = away.x > 0.5 ? 'none' : ''; statement.inert = away.x > 0.5; if (els.dock) els.dock.inert = away.x > 0.5; home.style.opacity = String(away.x); home.style.pointerEvents = away.x > 0.5 ? '' : 'none'; } });
+  const away = spring({ k: 150, c: 24, from: 0, eps: 0.003, onUpdate: () => { request(); statement.style.opacity = String(Math.max(0, 1 - away.x * 2.2)); statement.style.pointerEvents = away.x > 0.5 ? 'none' : ''; statement.inert = away.x > 0.5; home.style.opacity = String(away.x); home.style.pointerEvents = away.x > 0.5 ? '' : 'none'; } });
   const blend = spring({ k: 110, c: 20, from: 1, eps: 0.004, onUpdate: () => request() });
   const ring = { i: -1, x: 0, y: 0, a: spring({ k: 260, c: 30, from: 0, eps: 0.003, onUpdate: () => request() }), px: spring({ k: 260, c: 30, from: 0, eps: 0.05, onUpdate: () => request() }), py: spring({ k: 260, c: 30, from: 0, eps: 0.05, onUpdate: () => request() }) };
   const rideDot = { on: false, u: 0, a: -1, b: -1, ms: 700, t0: 0, done: null };
@@ -623,14 +623,17 @@ export function createField(root, { P, E }) {
     }
     // territory words are back plane, but the remaining labels still keep clear of them
     terrRects(at).forEach((r) => taken.push(r));
-    const rest = L.W.filter((w) => !w.fan);
+    // on a phone the projects are always named, the rest of the works only if there is room for them
+    const KEY = ['opensight', 'wildfire', 'algae', 'serenade'];
+    const rest = L.W.filter((w) => !w.fan).sort((a, b) => (phone ? KEY.includes(b.id) - KEY.includes(a.id) : 0));
     rest.forEach((l, n) => {
       const [x, y] = at[l.c];
-      const b = n < (phone ? 3 : 99) ? spot(x, y, l.w, l.h, taken, marks, W, H, 10, 64) : null;
+      const key = phone && KEY.includes(l.id);
+      const b = key ? (spot(x, y, l.w, l.h, taken, marks, W, H, 10, 64, true) || spot(x, y, l.w, l.h, taken, marks, W, H, 10, 160, true)) : n < (phone ? 6 : 99) ? spot(x, y, l.w, l.h, taken, marks, W, H, 10, 64) : null;
       if (b) put(l, l.c, b); else hide(l);
     });
     // excerpts: the field is made of his words
-    const cap = phone ? 5 : W >= 1180 ? 18 : W >= 700 ? 10 : 8;
+    const cap = phone ? 0 : W >= 1180 ? 18 : W >= 700 ? 10 : 8;
     let n = 0;
     for (const x of L.X) {
       if (!x.l0 || n >= cap || centrals.has(x.i0)) { hide(x); continue; }
@@ -650,7 +653,7 @@ export function createField(root, { P, E }) {
     // the layer covers the right of the field on desktop and the bottom of it on phone
     lim.x0 = 6; lim.y0 = 6; lim.x1 = 1e9; lim.y1 = 1e9;
     const cover = [];
-    if (mode === 'strip') { lim.x1 = W * 0.34 - 14; cover.push({ x: W * 0.34 - 14, y: 0, w: W, h: H }); }
+    if (mode === 'strip') { lim.x1 = stripX() - 14; cover.push({ x: stripX() - 14, y: 0, w: W, h: H }); }
     if (mode === 'half' || mode === 'peek') { lim.y1 = mode === 'half' ? H * 0.48 - 8 : H - 170; cover.push({ x: 0, y: lim.y1, w: W, h: H }); }
     const selW = L.W.find((l) => l.id === sel);
     const tg = nbs.map((n) => L.W.find((l) => l.id === n.to));
@@ -731,7 +734,7 @@ export function createField(root, { P, E }) {
     const hx = stacked ? W * 0.5 : W * 0.47;
     statement.style.width = `${Math.round(stacked ? Math.min(W - 2 * (phone ? 20 : 40), 640) : Math.max(300, Math.min(W * 0.4, hx - 90)))}px`;
     const bh = statement.offsetHeight;
-    heroAt = stacked ? [hx, Math.max(H * (phone ? 0.4 : 0.3), bh + 100 + 38)] : [hx, Math.max(H * 0.5, bh + 100 + 16)];
+    heroAt = stacked ? [hx, Math.max(H * (phone ? 0.36 : 0.3), bh + 100 + 38)] : [hx, Math.max(H * 0.5, bh + 100 + 16)];
     const sb = statementBox(heroAt[0], heroAt[1]);
     if (stacked) m.t = Math.min(sb.y + sb.h + 18, heroAt[1] - 40);
     base = place(P, E.layout, W, H, m, hero, heroAt, { x: sb.x - 20, y: sb.y - 20, w: sb.w + 40, h: sb.h + 40 }, []);
@@ -1015,8 +1018,9 @@ export function createField(root, { P, E }) {
   canvas.addEventListener('wheel', dismissHint, { passive: true });
 
   // ---- levels: select a work, frame its neighbourhood, light its bridges ----
+  const stripX = () => Math.max(W * 0.44, W - 820); // where the desktop layer begins: the field keeps this much
   function rectFor() {
-    if (mode === 'strip') return { x: 18, y: H * 0.16, w: W * 0.34 - 46, h: H * 0.7 };
+    if (mode === 'strip') return { x: 24, y: H * 0.16, w: stripX() - 14 - 48, h: H * 0.7 };
     if (mode === 'half') return { x: 18, y: 84, w: W - 36, h: H * 0.48 - 98 };
     if (mode === 'peek') return { x: 18, y: 84, w: W - 36, h: H - 148 - 84 - 40 };
     return phone ? { x: 18, y: 84, w: W - 36, h: H - 84 - 190 } : { x: W * 0.06, y: H * 0.17, w: W * 0.88, h: H * 0.66 };

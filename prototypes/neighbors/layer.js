@@ -290,6 +290,13 @@ export function createLayer({ engine, field, hooks = {} }) {
     refill(w, st) { fill(w, st); },
     // where a sentence sits in the viewport now
     yOf(id) { const e = article.querySelector(`[data-s="${id}"]`); return e ? e.getBoundingClientRect().top : null; },
-    flash(id) { const e = article.querySelector(`[data-s="${id}"]`); if (e) { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); } },
+    flash(id) {
+      const e = article.querySelector(`[data-s="${id}"]`);
+      if (!e) return;
+      // on a phone below full the visible part is the top of the sheet: bring the line up to it instead of the middle of the scroller
+      if (phone() && sheet && sheet.name !== 'full') scroller.scrollTop = Math.max(0, e.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 150);
+      else e.scrollIntoView({ block: 'center' });
+      e.focus({ preventScroll: true });
+    },
   };
 }

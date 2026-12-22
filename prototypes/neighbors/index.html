@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <link rel="stylesheet" href="style.css">
-<script>document.documentElement.classList.add('field');setTimeout(function(){var d=document.documentElement;if(!d.classList.contains('ready'))d.classList.remove('field')},8000)</script>
+<script>document.documentElement.classList.add('field');setTimeout(function(){var d=document.documentElement;if(!d.classList.contains('ready')){d.classList.remove('field');d.classList.add('lite')}},8000)</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='%23131A22'/%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='%23131A22'/%3E%3C/svg%3E">
 <script type="module" src="app.js"></script>
 </head>
@@ -19,11 +19,11 @@
 <div id="stage" role="group" aria-label="Map of my work">
 <canvas id="field" aria-hidden="true"></canvas>
 <div id="terr" aria-hidden="true"></div>
-<div id="labels"></div>
 <!--stg--><header class="bar"><a class="name" href="#top">Abhijit Somala</a><p class="role">ML researcher at Cornell, founding engineer at a stealth EdTech startup</p></header>
 <nav class="pill" aria-label="Sections"><span class="ul" aria-hidden="true"></span><a href="#work" data-t="Work">Work</a><a href="#experience" data-t="Experience">Experience</a><a href="#resume" data-t="Résumé">Résumé</a><a href="#contact" data-t="Contact">Contact</a><button type="button" class="find" disabled aria-keyshortcuts="/" aria-label="Search"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><kbd aria-hidden="true">/</kbd></button></nav>
 <div class="statement" id="statement"><p class="eyebrow" aria-hidden="true">Abhijit Somala · opening line, measured against my work</p><p class="line" aria-hidden="true">I build ML for the people existing tools leave out, and I report how well it works, limits included.</p><nav class="nearest" aria-label="Nearest work to my opening line"><span>nearest:</span> <a href="#work-vt-nlp">VT NLP Lab <span class="score">.47</span></a> <i aria-hidden="true">·</i> <a href="#work-nomic">Nomic AI <span class="score">.33</span></a> <i aria-hidden="true">·</i> <a href="#work-rebase">Rebase Labs <span class="score">.32</span></a></nav></div>
 <aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips"><a href="#work-vt-nlp">VT NLP Lab <span class="score">.47</span></a><a href="#work-nomic">Nomic AI <span class="score">.33</span></a><a href="#work-rebase">Rebase Labs <span class="score">.32</span></a></div><nav class="dock-nav" aria-label="Sections"><a href="#work" data-t="Work">Work</a><a href="#experience" data-t="Experience">Experience</a><a href="#resume" data-t="Résumé">Résumé</a><a href="#contact" data-t="Contact">Contact</a><button type="button" class="find dock-find" disabled aria-keyshortcuts="/" aria-label="Search"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg></button></nav></aside><!--/stg-->
+<div id="labels"></div>
 <div class="zoom" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">&minus;</button><button type="button" data-z="fit" aria-label="Fit the whole map" disabled>fit</button><button type="button" data-z="in" aria-label="Zoom in">+</button></div>
 <p class="figcap" id="figcap"><!--fcp--><b>Fig. 1</b> 82 sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). Rings are cosine similarity to my opening line, .25 to .45.<!--/fcp--></p>
 <p id="sparse" class="sr" aria-live="polite"></p>
@@ -35,7 +35,7 @@
 <!--pre--><div id="page">
 <header class="masthead">
 <div class="who"><a class="name" href="#top">Abhijit Somala</a><p class="role">ML researcher at Cornell, founding engineer at a stealth EdTech startup</p></div>
-<nav aria-label="Sections"><a href="#work">Work</a><a href="#experience">Experience</a><a href="#contact">Contact</a><button type="button" class="find" hidden aria-haspopup="dialog" aria-keyshortcuts="/"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button></nav>
+<nav aria-label="Sections"><a href="#work">Work</a><a href="#experience">Experience</a><a href="#contact">Résumé and contact</a><button type="button" class="find" hidden aria-haspopup="dialog" aria-keyshortcuts="/"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button></nav>
 </header>
 <main id="reading">
 <section class="hero" aria-label="Introduction">

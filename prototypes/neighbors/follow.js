@@ -36,6 +36,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     for (const o of list) { clearTimeout(o.id); if (!o.done && !(cancel && o.cancelable)) o.fn(); }
     field.stopRide();
     layer.settle();
+    hideOpen();
   }
 
   // ---- page chrome ----
@@ -62,7 +63,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     if (now) { now.scroll = layer.scroller.scrollTop; history.replaceState({ ...now }, ''); }
     const url = st.sect ? `#${st.sect}` : st.level === 2 ? `#work-${st.work}` : base();
     // anything that is not a section puts the open section away: its history entry stays below, so Back returns to it
-    if (!st.sect && sections.isOpen) sections.hide();
+    if (!st.sect && sections.isOpen) { sections.hide(); nav.setActive(null); }
     if (replace) { st.n = now.n; history.replaceState(st, '', url); } else history.pushState(st, '', url);
     states.length = st.n;
     states[st.n] = st;
@@ -101,7 +102,28 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     } else field.select(w, 'full', { snap: instant });
     if (layer.isOpen || layer.state === 'closing') field.ring(null);
     announce(`${BY_ID[w].name}. Nearest: ${bridges(w, P).map((n) => `${BY_ID[n.to].name} ${fmt(n.score)}`).join(', ')}. Press Enter to read.`);
+    later(instant || reduced.matches ? 0 : 700, placeOpen);
   }
+  // the one way on from a neighbourhood: a quiet mono line pinned under the held name
+  const oc = document.createElement('button');
+  oc.type = 'button';
+  oc.className = 'opencase';
+  oc.innerHTML = 'Open case study <span aria-hidden="true">&rarr;</span>';
+  oc.addEventListener('click', () => { if (now.work && now.level === 1) openWork(now.work, { label: field.labelEl(now.work) }); });
+  $('#stage').append(oc);
+  function hideOpen() { oc.classList.remove('on'); oc.inert = true; }
+  hideOpen();
+  function placeOpen() {
+    const r = now.work && now.level === 1 && !layer.isOpen && !sections.isOpen ? field.labelRect(now.work) : null;
+    if (!r) return hideOpen();
+    const w = oc.offsetWidth || 150;
+    const x = Math.min(Math.max(r.left, 12), innerWidth - w - 12);
+    oc.style.setProperty('--c', groupTextColor(BY_ID[now.work].g));
+    oc.style.transform = `translate3d(${x.toFixed(1)}px,${(r.bottom + 6).toFixed(1)}px,0)`;
+    oc.inert = false;
+    oc.classList.add('on');
+  }
+  addEventListener('resize', () => { if (oc.classList.contains('on')) placeOpen(); });
   function showHome(instant = false) {
     settleAll();
     peek.close();
@@ -130,7 +152,6 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
       later(200, () => field.ride(a, b, 560));
       later(420, () => field.select(w, 'half'));
       later(640, () => { swap(); ring(); });
-      later(760, () => layer.detent('full'), true);
     }
   }
 
@@ -160,6 +181,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     field.ride(d.a, d.b, 700);
     field.cursorTo(d.b);
     later(110, () => field.select(to, phone() ? 'half' : 'full'));
+    later(reduced.matches ? 0 : 820, placeOpen);
     announce(`${BY_ID[to].name}. Nearest to ${BY_ID[from].name}, score ${d.score}. Press Enter to read.`);
   }
   const focusAfter = (st) => later(reduced.matches ? 0 : 340, () => { const e = layer.article.querySelector(`[data-s="${st.anchor}"]`); (e ?? layer.article.querySelector('h1'))?.focus({ preventScroll: true }); });
@@ -238,6 +260,8 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
         const n = field.bridges.find((x) => x.to === id);
         if (n) return followEdge({ to: id, a: n.a.id, b: n.b.id, score: fmt(n.score) }, {});
       }
+      // a first press on a name in the field holds at its neighbourhood. Enter, or a second press, opens it.
+      if (link.classList.contains('wl') && e.detail > 0 && now.level < 2 && !(now.level === 1 && now.work === id)) { selectWork(id); return; }
       openWork(id, { label: link.classList.contains('wl') ? link : null });
       return;
     }
@@ -264,7 +288,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
   field.onFollowEdge = (n) => followEdge({ to: n.to, a: n.a.id, b: n.b.id, score: fmt(n.score) });
   // a finger on the map during a phone Follow ends the ride and leaves the sheet at half
   $('#field').addEventListener('pointerdown', () => { if (fx.some((o) => o.cancelable && !o.done)) settleAll({ cancel: true }); });
-  layer.hooks.closed = () => { for (const el of document.querySelectorAll('#stage > *')) el.inert = false; if (now.work && now.level === 1) focusLabel(now.work); };
+  layer.hooks.closed = () => { if (phone() && sections.isOpen) { for (const el of document.querySelectorAll('#stage > :not(#sect, #live, #sparse)')) el.inert = true; } else for (const el of document.querySelectorAll('#stage > *')) el.inert = false; if (now.work && now.level === 1) focusLabel(now.work); };
   layer.hooks.opened = () => { if (now.level === 2 && !now.anchor) layer.article.querySelector('h1')?.focus({ preventScroll: true }); };
   layer.hooks.dismiss = () => { if (now.level === 2) closeToL1(); };
   layer.hooks.detent = (d) => {

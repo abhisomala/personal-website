@@ -29,10 +29,16 @@ function refresh(P) {
   }
 }
 
+// The prerendered page stays real text for screen readers and without JavaScript. With the field live it is not a place to tab through.
+function quiet() {
+  for (const el of document.querySelectorAll('#page a, #page button')) el.tabIndex = -1;
+}
+
 enhance();
 createEngine()
   .then((engine) => {
     refresh(engine.P);
+    quiet();
     const stageEl = $('#stage');
     const field = createField(stageEl, engine);
     if (!field) throw new Error('canvas unavailable');
@@ -52,5 +58,6 @@ createEngine()
   })
   .catch((err) => {
     console.error(err);
-    document.documentElement.classList.remove('field'); // the editorial page is still all there
+    document.documentElement.classList.remove('field'); // the editorial page is still all there, as one column
+    document.documentElement.classList.add('lite');
   });
