@@ -34,7 +34,17 @@ Phone label drift, orphan score labels, "01" numerals against the rule, Experien
 - **Frame time target not met.** 50 ms p95 against a 33 ms target. Headless Chromium on software GL with a 4x CPU throttle quantises to 16.7 ms steps, so only relative comparison is meaningful. No real GPU or phone was available.
 - **Two field labels** (a dense search state and one case state) still have a hit area under 44px because neighbouring labels sit closer than 22px.
 - **Hidden labels on phone.** To keep labels honest, some project names (for example Wildfire, Algae Bloom) are not drawn at rest on a phone when their marks sit in a mixed cluster. They stay reachable from the dock chips, the Work list and search.
+- **Harness assertion changed.** Interruption test #20 originally failed on both V5 and V6 because a section opened beside a case study. That split layout is intentional, so I relaxed the assertion (hash is a section while the case stays open is allowed). #9 (focus after tapping the sheet) was a real gap and is fixed by making the panels focusable containers. #19 failed only under CPU load.
 - Motion was judged from timing data and frame sequences, not by eye in real time. Easing, interruptibility, focus rings and press feel were tested by scripts only.
 - Not verified on real hardware: iOS `visualViewport` keyboard behaviour, Web Share, `prefers-reduced-transparency` (emulated only through CSS review), real touch drags.
 - Reference research: Apple HIG, Rauno, Emil, NN/g, Mapbox, Supahero, Watermelon UI and Design Spells were applied from the principles in installed skills and documentation, not copied. Several sites returned no usable text earlier in the project.
-- Independent critiques scored from stills and frames: see the project notes in the final report.
+- **Independent critique (Opus, stills plus frames from the real recordings), V5 to V6, second pass after fixes:** typography 7 to 7.5, resting composition 7 to 7.5, dark mode 8 (new), glass 7 to 7.5, search 6.5 to 8, semantic field 7 to 7.5, navigation and sharing 6.5 to 8, micro-interactions 6.5 to 7 (evidence-limited), case studies 7 to 7.5, mobile 6.5 to 6.5, overall 7 to 7.5. The 9/10 target was not reached. Scores were not adjusted.
+
+## Known remaining defects (from the second critique, not fixed)
+1. Phone neighbourhood draws only one edge score (V5 showed three): real edges to Stealth EdTech and Nomic AI have no number. Fix: slide chips along their edge instead of hiding them.
+2. Phone: the selected label is drawn across its own selection rings. Fix: add the rings to the label obstacle set.
+3. Desktop hover card can cover the Fig. 1 caption.
+4. Phone shows fewer names at rest (a result of the honest-label rule). Fix idea: one light name per group.
+5. After Follow the case title can sit under the sticky header, and the "came from" note sits flush on its rule (both also true in V5).
+6. Phone framing when a work is selected: neighbours pile under "My opening line" while the lower half stays empty.
+7. The .41 and .28 chips bunch where two edges cross on desktop.
