@@ -45,10 +45,12 @@ function place(P, layout, W, H, m, hero, heroAt, clear = null, keep = []) {
   if ((bx[1] - bx[0] > by[1] - by[0]) !== (x1 - x0 > y1 - y0)) pts = pts.map(([x, y]) => [y, -x]);
   [bx, by] = bounds();
   pts = pts.map(([x, y]) => [x0 + ((x - bx[0]) / (bx[1] - bx[0])) * (x1 - x0), y1 - ((y - by[0]) / (by[1] - by[0])) * (y1 - y0)]);
-  // blend toward rank order on each axis: the dense core gets room, empty space closes, order holds
+  // blend toward rank order on each axis: the dense core gets room, empty space closes, order holds. A tall phone field leans further on it,
+  // so the cluster uses the whole band between the statement and the dock. Only screen positions change: every cosine is computed from the vectors.
+  const rw = W < 600 ? 0.93 : 0.8;
   for (const [k, lo, hi] of [[0, x0, x1], [1, y0, y1]])
     [...pts.keys()].sort((i, j) => pts[i][k] - pts[j][k]).forEach((i, rank) => {
-      pts[i][k] = 0.2 * pts[i][k] + 0.8 * (lo + (rank / (pts.length - 1)) * (hi - lo));
+      pts[i][k] = (1 - rw) * pts[i][k] + rw * (lo + (rank / (pts.length - 1)) * (hi - lo));
     });
   // the opening line lands exactly on its mark: a monotone warp, so left-right and up-down order hold
   const warp = (v, from, lo, hi, to) => (v <= from ? lo + ((v - lo) / (from - lo)) * (to - lo) : to + ((v - from) / (hi - from)) * (hi - to));
@@ -74,21 +76,24 @@ function place(P, layout, W, H, m, hero, heroAt, clear = null, keep = []) {
   };
   separate(60);
   // nothing is drawn under the statement: every point that falls beneath it steps out to the nearer free side
-  if (clear)
+  const clears = clear ? [].concat(clear) : [];
+  if (clears.length)
     for (let pass = 0; pass < 3; pass++) {
       let moved = false;
       pts.forEach(([x, y], i) => {
         if (i === hero) return;
-        if (x > clear.x && x < clear.x + clear.w && y > clear.y && y < clear.y + clear.h) {
-          const below = clear.y + clear.h + 14 - y;
-          const right = clear.x + clear.w + 14 - x;
-          const left = x - (clear.x - 14);
-          const up = y - (clear.y - 14);
-          const opts = [[below, 1, 1], [right, 0, 1], ...(clear.x > 120 ? [[left, 0, -1]] : []), ...(clear.y > 110 ? [[up, 1, -1]] : [])].sort((a, b) => a[0] - b[0]);
-          const [dist, k, sgn] = opts[0];
-          pts[i][k] += sgn * dist;
-          moved = true;
-        }
+        for (const c of clears)
+          if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) {
+            const below = c.y + c.h + 14 - y;
+            const right = c.x + c.w + 14 - x;
+            const left = x - (c.x - 14);
+            const up = y - (c.y - 14);
+            const opts = [...(c.y + c.h < H - 60 ? [[below, 1, 1]] : []), ...(c.x + c.w < W - 60 ? [[right, 0, 1]] : []), ...(c.x > 120 ? [[left, 0, -1]] : []), ...(c.y > 110 ? [[up, 1, -1]] : [])].sort((a, b) => a[0] - b[0]);
+            if (!opts.length) continue;
+            const [dist, k, sgn] = opts[0];
+            pts[i][k] += sgn * dist;
+            moved = true;
+          }
       });
       if (!moved) break;
       separate(16);
@@ -332,12 +337,23 @@ export function createField(root, { P, E }) {
     a: spring({ k: 170, c: 24, from: 0, eps: 0.003, onUpdate: () => request() }),
     x: spring({ k: 150, c: 22, from: 0, eps: 0.05, onUpdate: () => request() }),
     y: spring({ k: 150, c: 22, from: 0, eps: 0.05, onUpdate: () => request() }),
-    e: [0, 1, 2].map(() => spring({ k: 150, c: 20, from: 0, eps: 0.004, onUpdate: () => request() })),
+    e: [0, 1, 2].map(() => spring({ k: 420, c: 38, from: 0, eps: 0.004, onUpdate: () => request() })), // edges draw in about 160 ms each
     to: [-1, -1, -1], s: [0, 0, 0], timers: [0, 0, 0], from: null, fade: 0,
   };
   const mkQ = (cls, text = '') => { const el = document.createElement('span'); el.className = cls; el.textContent = text; el.setAttribute('aria-hidden', 'true'); el.style.opacity = '0'; root.querySelector('#labels').append(el); return el; };
   Q.tag = mkQ('qtag');
   Q.chips = [0, 1, 2].map(() => mkQ('chip qchip'));
+  let tickSet = [];
+  let tickPick = null;
+  let tickOcc = null;
+  const ticks = [0, 1, 2, 3, 4].map(() => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'stick'; b.hidden = true; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = '<i></i><span></span>';
+    b.addEventListener('click', () => tickPick?.(+b.dataset.i));
+    root.querySelector('#labels').append(b);
+    return b;
+  });
   const toWorld = ([px, py]) => { const [z, cx, cy] = camNow(); return [cx + (px - W / 2) / z, cy + (py - H / 2) / z]; };
   // under reduced motion the point does not travel: it fades in 120 ms
   function fadeQ(to) {
@@ -372,7 +388,7 @@ export function createField(root, { P, E }) {
         if (!ed) { Q.to[k] = -1; Q.e[k].set(0); continue; }
         Q.s[k] = ed.s;
         Q.chips[k].textContent = ed.s.toFixed(2).replace(/^0/, '');
-        if (Q.to[k] !== ed.i) { Q.to[k] = ed.i; Q.e[k].snap(0); Q.timers[k] = setTimeout(() => Q.e[k].set(1), fresh ? 280 + k * 110 : 30 + k * 60); } else Q.e[k].set(1);
+        if (Q.to[k] !== ed.i) { Q.to[k] = ed.i; Q.e[k].snap(0); Q.timers[k] = setTimeout(() => Q.e[k].set(1), k * 30); } else Q.e[k].set(1); // nearest first, 30 ms apart
       }
       fadeQ(1);
       wake();
@@ -393,16 +409,90 @@ export function createField(root, { P, E }) {
     // contours of true cosine to the query, centred on the query point
     focusQuery(scores) { focusScores = scores; focusPt = [0, 0]; resolve(400); request(); },
     worldPos(i) { return base[i].slice(); },
+    // an arrow moved the highlight: pan only when the mark is out of sight or under the panel, 180 ms, no zoom. true when it moved
+    reveal(i, occ) {
+      if (!base.length) return false;
+      const [z, cx, cy] = camNow();
+      const px = W / 2 + (base[i][0] - cx) * z;
+      const py = H / 2 + (base[i][1] - cy) * z;
+      const m = 60;
+      const wide = occ && occ.right - occ.left > W * 0.6;
+      const under = occ && px > occ.left - 20 && px < occ.right + 20 && py > occ.top - 20 && py < occ.bottom + 20;
+      if (!under && px >= m && px <= W - m && py >= m && py <= H - m) return false;
+      const tx = clamp(px, m, occ && !wide ? occ.left - 60 : W - m);
+      const ty = clamp(py, m + 20, occ && wide ? occ.top - 50 : H - m);
+      const x1 = cx + (px - tx) / z;
+      const y1 = cy + (py - ty) / z;
+      cancelAnimationFrame(Q.pan);
+      if (reduced.matches) { go(z, x1, y1, true); return true; }
+      const t0 = performance.now();
+      const step = (t) => { const u = clamp((t - t0) / 180); const e = 1 - (1 - u) ** 3; go(z, cx + (x1 - cx) * e, cy + (y1 - cy) * e, true); if (u < 1) Q.pan = requestAnimationFrame(step); };
+      Q.pan = requestAnimationFrame(step);
+      return true;
+    },
+    // matches the camera cannot see get a small tick at the edge. list: [{ i, text }] or null. pick(i) runs on a click, occ() is the panel's rect
+    matches(list, pick, occ) {
+      tickSet = list ? list.slice(0, ticks.length) : [];
+      tickPick = pick ?? null;
+      tickOcc = occ ?? null;
+      ticks.forEach((t, k) => {
+        const m = tickSet[k];
+        t.hidden = !m;
+        if (!m) return;
+        t.dataset.i = m.i;
+        t.style.setProperty('--c', groupTextColor(P[m.i].g));
+        t.lastChild.textContent = m.text;
+        t.lastChild.hidden = !m.text;
+        t.setAttribute('aria-label', `${P[m.i].text.slice(0, 60)}, off screen`);
+      });
+      request();
+    },
+    // after Esc restores the view the selected mark's ring contracts once, so the reader sees where they are
+    confirm() { Q.pulse = performance.now(); request(); },
     get queryAt() { return Q.a.x > 0.05 ? [Q.x.x, Q.y.x] : null; },
   };
   function drawQuery(at, z, cx, cy, t) {
     // matched sentences in a keyword search: a quiet ring on the mark
     if (halo.a.x > 0.01 && halo.set.length) {
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.5;
       ctx.strokeStyle = INK;
-      ctx.globalAlpha = 0.5 * halo.a.x;
-      for (const i of halo.set) { ctx.beginPath(); ctx.arc(sx[i], sy[i], 9.5, 0, 7); ctx.stroke(); }
+      ctx.globalAlpha = 0.8 * halo.a.x;
+      for (const i of halo.set) {
+        const v = searchSc ? clamp(searchSc[i] / searchMax) : 0;
+        ctx.beginPath(); ctx.arc(sx[i], sy[i], (workAt.has(i) ? 4.5 : 3.5) * (1 + 0.9 * v) + 4, 0, 7); ctx.stroke();
+      }
       ctx.globalAlpha = 1;
+    }
+    // restoration: the selected mark's ring contracts once, 1.08 to 1 in 160 ms, then lets go
+    if (Q.pulse) {
+      const u = (performance.now() - Q.pulse) / 160;
+      const li = sel ? L.W.find((l) => l.id === sel)?.c : hero;
+      if (u >= 2 || li == null || li < 0) Q.pulse = 0;
+      else {
+        ctx.beginPath(); ctx.arc(sx[li], sy[li], 13 * (1 + 0.08 * (1 - clamp(u))), 0, 7);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.globalAlpha = 0.55 * (1 - clamp(u - 1)); ctx.stroke(); ctx.globalAlpha = 1;
+        request();
+      }
+    }
+    // matches out of sight: a tick at the edge of the viewport, with its cosine
+    const o = tickOcc?.();
+    const placed = [];
+    for (let k = 0; k < ticks.length; k++) {
+      const m = tickSet[k];
+      const t = ticks[k];
+      if (!m) continue;
+      const x = sx[m.i], y = sy[m.i];
+      const out = x < 14 || x > W - 14 || y < 14 || y > H - 14;
+      if (!out) { t.style.opacity = '0'; t.style.pointerEvents = 'none'; continue; }
+      let tx = clamp(x, 34, W - 34), ty = clamp(y, 34, H - 34);
+      if (o && tx > o.left - 12 && tx < o.right + 12 && ty > o.top - 12 && ty < o.bottom + 12) { if (o.right - o.left > W * 0.6) ty = o.top - 28; else tx = o.left - 40; }
+      // ticks that land on the same spot slide apart along the edge
+      const w = t.offsetWidth + 6;
+      const alongX = ty <= 34 || ty >= H - 34 || (o && ty === o.top - 28);
+      for (let n = 0; n < 6 && placed.some(([px, py]) => Math.abs(px - tx) < w && Math.abs(py - ty) < 30); n++) { if (alongX) tx -= w; else ty -= 30; }
+      placed.push([tx, ty]);
+      t.style.opacity = '1'; t.style.pointerEvents = '';
+      t.style.transform = `translate3d(${(tx - t.offsetWidth / 2).toFixed(1)}px,${(ty - t.offsetHeight / 2).toFixed(1)}px,0)`;
     }
     const a = Q.a.x;
     if (a < 0.01) { if (Q.tag.style.opacity !== '0') { Q.tag.style.opacity = '0'; Q.chips.forEach((c) => (c.style.opacity = '0')); } return; }
@@ -512,7 +602,7 @@ export function createField(root, { P, E }) {
       if (i === litI) r *= 1 + 0.6 * lit.x;
       const rl = rel[i];
       let keep = rl ? 1 : 1 - 0.68 * dim.x;
-      if (searchSc) { const v = clamp(searchSc[i] / searchMax); keep = Math.min(1, 0.22 + 0.9 * v); r *= 1 + 0.9 * v; }
+      if (searchSc) { const v = clamp(searchSc[i] / searchMax); keep = Math.min(1, 0.35 + 0.9 * v); r *= 1 + 0.9 * v; }
       if (rl) r *= 1 + (rl === 2 ? 0.3 : 0.4) * dim.x;
       drawMark(ctx, G.mark, sx[i], sy[i], r, work ? rgba(G.color, (isC ? 1 : 0.72) * keep) : rgba(quiet ? INK3 : G.color, 0.45 * keep));
     });
@@ -714,7 +804,7 @@ export function createField(root, { P, E }) {
     L.W.forEach((l) => sizeClass(l, ''));
     const hs = [at[hero][0], at[hero][1]];
     const stm = statementBox(hs[0], hs[1]);
-    const taken = [pad(stm, 18), { x: hs[0] - 24, y: hs[1] - 24, w: 48, h: 48 }, ...uiRects().map((r) => pad(r, 4))];
+    const taken = [pad(stm, 18), { x: hs[0] - 24, y: hs[1] - 24, w: 48, h: 48 }, ...uiRects().map((r) => pad(r, 10))];
     const marks = [...at, ...edgeSamples(at)];
     // score chips sit on their edges and keep 30px apart
     const placed = [];
@@ -722,10 +812,14 @@ export function createField(root, { P, E }) {
       const bowPts = curvePoints(at, hero, n.i, [W / 2, H / 2]);
       let t = null;
       let c = chipAt(bowPts);
-      if (placed.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 30))
-        for (const alt of [0.62, 0.38, 0.72, 0.28]) { c = chipAt(bowPts, alt); t = alt; if (!placed.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 30)) break; }
+      // a score chip keeps 30px from its neighbours and out of the statement's box
+      const bad = (p) => placed.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 30 || (Math.abs(q[0] - p[0]) < 48 && Math.abs(q[1] - p[1]) < 26)) || (p[0] + 20 > stm.x - 6 && p[0] - 20 < stm.x + stm.w + 6 && p[1] + 12 > stm.y - 6 && p[1] - 12 < stm.y + stm.h + 6);
+      if (bad(c))
+        for (const alt of [0.62, 0.38, 0.72, 0.28, 0.82, 0.18]) { c = chipAt(bowPts, alt); t = alt; if (!bad(c)) break; }
       L.S[k].t = t;
       [L.S[k].tx, L.S[k].ty] = c;
+      L.S[k].off = k > 0 && bad(c); // no honest room for this score on its edge (a very short window): the nearest-work row still lists it
+      if (L.S[k].off) continue;
       placed.push(c);
       taken.push({ x: c[0] - L.S[k].w / 2 - 3, y: c[1] - L.S[k].h / 2 - 3, w: L.S[k].w + 6, h: L.S[k].h + 6 });
     }
@@ -750,16 +844,16 @@ export function createField(root, { P, E }) {
       if (b) put(l, l.c, b); else hide(l);
     });
     // excerpts: the field is made of his words
-    const cap = phone ? 0 : W >= 1180 ? 8 : W >= 700 ? 6 : 5; // a few of his words at rest, the rest appear inside a focused neighbourhood
+    const cap = phone ? 0 : 4; // four of his words at rest, each 24px clear of every label and of the chrome. The rest appear inside a focused neighbourhood
     let n = 0;
     for (const x of L.X) {
       if (!x.l0 || n >= cap || centrals.has(x.i0)) { hide(x); continue; }
       const [px, py] = at[x.i0];
-      const b = spot(px, py, x.w, x.h, taken, marks, W, H, 7, 40);
+      const b = spot(px, py, x.w, x.h, taken.map((t) => pad(t, 24)), marks, W, H, 7, 40);
       if (b) { put(x, x.i0, b); n++; } else hide(x);
     }
     L.C.forEach((c) => { c.on = false; c.el.style.opacity = '0'; });
-    L.S.forEach((c) => { c.el.style.opacity = ''; });
+    L.S.forEach((c) => { c.el.style.opacity = c.off ? '0' : ''; });
     blend.snap(0);
     blend.set(1);
     request();
@@ -858,7 +952,9 @@ export function createField(root, { P, E }) {
     heroAt = stacked ? [hx, Math.max(H * (phone ? 0.36 : 0.3), bh + 100 + 38)] : [hx, Math.max(H * 0.5, bh + 100 + 16)];
     const sb = statementBox(heroAt[0], heroAt[1]);
     if (stacked) m.t = Math.min(sb.y + sb.h + 18, heroAt[1] - 40);
-    base = place(P, E.layout, W, H, m, hero, heroAt, { x: sb.x - 20, y: sb.y - 20, w: sb.w + 40, h: sb.h + 40 }, []);
+    // the caption has a solid backing and marks do not sit under it
+    const cr = !phone && els.figcap.offsetWidth ? rectOf(els.figcap) : null;
+    base = place(P, E.layout, W, H, m, hero, heroAt, [{ x: sb.x - 20, y: sb.y - 20, w: sb.w + 40, h: sb.h + 40 }, ...(cr ? [{ x: cr.x - 14, y: cr.y - 16, w: Math.min(cr.w, 440) + 28, h: cr.h + 36 }] : [])], []);
     drift = base.map((b) => [...b]);
     mid = [W / 2, H / 2];
     for (const l of L.W) l.i = fanAt.get(l.id) ?? idx.get(members(l.id, P)[0].id);
@@ -904,6 +1000,8 @@ export function createField(root, { P, E }) {
     request();
   }
   new ResizeObserver(layout).observe(canvas);
+  // the caption's height is a layout input for what sits above it (zoom in case mode)
+  if (els.figcap) new ResizeObserver(() => root.style.setProperty('--cap-h', `${els.figcap.offsetHeight}px`)).observe(els.figcap);
   document.fonts.ready.then(() => { W = 0; layout(); wake(); });
 
   // ---- camera input ----
@@ -1060,6 +1158,7 @@ export function createField(root, { P, E }) {
   function light(i) {
     if (i === litI) return;
     litI = i;
+    root.dispatchEvent(new CustomEvent('markhover', { detail: { i } }));
     lit.snap(0);
     lit.set(1);
     clearTimeout(moiTimer);
@@ -1071,6 +1170,7 @@ export function createField(root, { P, E }) {
   }
   function unlight() {
     if (litI < 0) return;
+    root.dispatchEvent(new CustomEvent('markhover', { detail: { i: -1 } }));
     lit.set(0);
     const was = litI;
     clearTimeout(moiTimer);
@@ -1239,7 +1339,7 @@ export function createField(root, { P, E }) {
     search(sc, opts) {
       searchSc = sc;
       searchMax = sc ? Math.max(0.01, ...sc) : 1;
-      halo.set = opts?.halo && sc ? sc.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0) : [];
+      halo.set = sc && opts?.ring ? opts.ring : opts?.halo && sc ? sc.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0) : [];
       halo.a.set(halo.set.length ? 1 : 0);
       if (sc && opts?.keep) { /* keyword hits light marks and names only, the rings stay where they were */ } else if (sc) { focus = sc.indexOf(Math.max(...sc)); focusScores = sc.map((v) => v * (0.45 / searchMax)); resolve(400); } else focusOn(sel ? (nbs.length ? nbs[0].ai : focus) : hero);
       // the works that hold the best hits light their names, the rest recede

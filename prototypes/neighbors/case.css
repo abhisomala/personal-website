@@ -1,0 +1,123 @@
+/* case.css: case-study typography, evidence interactions, section type roles. Loaded after glass.css.
+   Case studies sit on the solid paper, never glass. Secondary text uses --tint (AA on paper). */
+
+/* ---------- reading ---------- */
+#layer .layer-scroll { scroll-padding-top: 76px; }
+#layer #work-view h1, #layer #work-view [data-s], #layer #work-view .nearest, #layer #work-view .proof { scroll-margin-top: 76px; }
+#layer #work-view { font-size: 19px; line-height: 1.6; font-variant-numeric: lining-nums; }
+#layer #work-view h1, #layer #work-view h2, #layer #work-view h3 { text-wrap: balance; }
+#layer .facts li, #layer .why, #layer .notes, #layer .pipe-line, #layer .came-said { text-wrap: pretty; }
+#layer .facts li { max-width: 66ch; line-height: 1.6; }
+#layer .why, #layer .notes { max-width: 62ch; }
+#layer .kicker { font-variant-numeric: tabular-nums lining-nums; }
+#layer .marks { display: block; margin-top: 2px; }
+#layer .marks-lab { margin-left: 0; font: italic 400 15px/1.3 var(--serif); color: var(--tint); white-space: nowrap; }
+#layer .lede .marks { margin-top: 8px; }
+#layer .lede .marks .nb { vertical-align: 0.06em; font-size: 15px; }
+#layer .marks .nb { margin-left: 10px; }
+#layer .marks .marks-lab ~ .nb ~ .nb { margin-left: 16px; }
+@media (max-width: 599px) {
+  #layer .marks { gap: 0 14px; align-items: baseline; }
+  #layer .marks-lab { margin: 0; flex: 1 0 100%; padding-top: 6px; }
+  #layer .marks .nb, #layer .marks .marks-lab ~ .nb ~ .nb { margin: 0; }
+  #layer .facts li, #layer .why, #layer .notes { max-width: none; }
+}
+
+/* optical alignment: big numerals sit a hair left so their stems meet the text edge */
+#layer .auc-num, #layer .change .numeral:first-child, #layer .results dd { margin-left: -0.035em; }
+#layer .big .cos { margin-left: -0.03em; font-variant-numeric: tabular-nums lining-nums; }
+
+/* ---------- case panel details ---------- */
+#layer #runhead::after { height: 8px; }
+#layer .trail { flex: 1 1 auto; min-width: 0; }
+#layer .trail li { min-width: 0; flex: 0 1 auto; }
+#layer .trail li:last-child { flex: 0 0 auto; max-width: 100%; }
+#layer .trail a, #layer .trail [aria-current] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#layer .trail .edge { flex: none; }
+#layer .nearest .follow { min-height: 44px; }
+
+/* ---------- evidence: shared ---------- */
+#layer .proof { font-variant-numeric: tabular-nums lining-nums; --px: 28px; }
+#layer .proof figcaption { font: 400 15px/1.5 var(--serif); padding-right: max(var(--px), calc(100% - 62ch - var(--px))); text-wrap: pretty; color: var(--ink-2); }
+#layer .proof figcaption b { font: 600 14px/1 var(--mono); letter-spacing: .04em; margin-right: 4px; }
+@media (max-width: 599px) { #layer .proof { --px: 20px; } }
+@media (min-width: 600px) and (max-width: 1100px) { #layer .proof { --px: 20px; } }
+@media (max-width: 359px) { #layer .proof { --px: 16px; } }
+
+/* ---------- evidence: Algae dot-plot ---------- */
+#layer .aucs { position: relative; padding-bottom: 34px; }
+#layer .auc { margin: 0 -12px; padding: 18px 12px; border-radius: 6px; border-bottom: 0; transition: background-color .16s; }
+#layer .auc + .auc { box-shadow: 0 -1px 0 var(--rule); }
+#layer .auc:is(:hover, :focus) { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+#layer .auc:focus { outline: none; }
+#layer .auc:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+#layer .auc .rail i { transition: transform .18s cubic-bezier(.2, .8, .2, 1), opacity .16s; }
+#layer .auc .pt { transform: scale(1); }
+#layer .auc .band { transform-origin: 50% 50%; }
+#layer .auc:is(:hover, :focus) .pt { transform: scale(1.35); }
+#layer .auc:is(:hover, :focus) .band { transform: scaleY(1.4); }
+#layer .aucs:has(.auc:is(:hover, :focus)) .auc:not(:hover, :focus) .rail { opacity: .5; transition: opacity .16s; }
+#layer .auc-name span { transition: color .16s; }
+#layer .auc:is(:hover, :focus) .auc-name span { color: var(--ink); }
+#layer .axis { margin-top: 6px; height: 44px; }
+#layer .auc-read { position: absolute; left: 270px; right: 0; bottom: 0; height: 30px; margin: 0; padding-top: 10px; font: 400 15px/1.3 var(--serif); font-style: italic; color: var(--ink); white-space: nowrap; opacity: 0; transition: opacity .14s; pointer-events: none; }
+#layer .auc-read b { font: 600 15px/1 var(--mono); font-style: normal; margin-right: 6px; }
+#layer .auc-read b .dash { color: inherit; padding: 0 .1em; }
+#layer .auc-read .mk { position: absolute; top: 0; height: 8px; min-width: 2px; margin-left: -1px; background: var(--ink); }
+#layer .auc:is(:hover, :focus) .auc-read { opacity: 1; transition-duration: .18s; }
+#layer .auc-read b { position: relative; }
+@media (max-width: 1100px) { #layer .auc-read { left: 0; } }
+@media (max-width: 599px) { #layer .auc-read { white-space: normal; height: 48px; } #layer .aucs { padding-bottom: 52px; } }
+
+/* ---------- evidence: OpenSight pipeline ---------- */
+#layer .trace li { border-radius: 4px; }
+#layer .trace li::before { transition: transform .16s, box-shadow .16s; }
+#layer .trace li:not(:last-child)::after { transition: background-color .16s; }
+#layer .trace li:is(:hover, :focus-visible)::before,
+#layer .trace li:has(~ li:is(:hover, :focus-visible))::before,
+#layer .proof:has(.bar.os:is(:hover, :focus-visible)) .trace li::before { transform: scale(1.3); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); transition-duration: .2s; transition-delay: calc(var(--i, 0) * 80ms); }
+#layer .trace li:has(~ li:is(:hover, :focus-visible))::after,
+#layer .proof:has(.bar.os:is(:hover, :focus-visible)) .trace li:not(:last-child)::after { background: var(--accent); transition-delay: calc(var(--i, 0) * 80ms + 40ms); }
+#layer .bar.os { border-radius: 4px; }
+#layer .bar.os:focus-visible { outline-offset: 6px; }
+#layer .bar.os:is(:hover, :focus-visible) .bar-track i { background: var(--accent); }
+#layer .bar-track i { transition: background-color .2s; }
+
+/* ---------- evidence: EdTech bars draw in once, the browser measurement is a footnote ---------- */
+#layer .proof.anim .bar-track i { transform-origin: 0 50%; transform: scaleX(0); transition: transform .4s cubic-bezier(.2, .7, .3, 1); }
+#layer .proof.anim.in .bar-track i { transform: scaleX(1); }
+#layer .proof.anim.in .bar:nth-child(2) .bar-track i { transition-delay: 80ms; }
+#layer .local { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--rule); }
+#layer .local-lab { margin: 0; font: 500 14px/1.3 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--tint); }
+#layer .local-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin: 8px 0 0; }
+#layer .local-row span { font: 520 15px/1.3 var(--display); }
+#layer .local-row .bar-val { font-size: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  #layer .proof.anim .bar-track i { transform: none; transition: none; }
+  #layer .auc, #layer .auc .rail i, #layer .auc-read, #layer .trace li::before, #layer .trace li::after { transition: none; transition-delay: 0s; }
+}
+
+/* ---------- sections: same type roles as the case studies ---------- */
+#sect .sr-name { text-wrap: balance; }
+#sect .sr-deck, #sect .s-note, #sect .c-based { text-wrap: pretty; max-width: 62ch; }
+#sect .sr-score, #sect .sr-meta, #sect .sr-no { font-variant-numeric: tabular-nums lining-nums; }
+#sect .sr-meta span { white-space: nowrap; }
+#sect .s-key { max-width: 62ch; text-wrap: pretty; }
+#sect .btn { min-width: 112px; }
+#sect .btn[data-state="ok"] { animation: btn-ok .24s cubic-bezier(.2, .8, .2, 1); }
+@keyframes btn-ok { 40% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { #sect .btn[data-state="ok"] { animation: none; } }
+
+/* narrow layer beside the field (tablet width, or 200% zoom): big figures step down instead of overflowing */
+@media (min-width: 600px) and (max-width: 760px) {
+  #layer .change { font-size: 46px; flex-wrap: wrap; }
+  #layer .results { column-gap: 16px; }
+  #layer .results dd { font-size: 48px; }
+  #layer .results dt { overflow-wrap: break-word; }
+  #layer .bar-val { font-size: 26px; }
+}
+
+/* "came from" note: sentence case, one reading line that wraps by phrase, never stacked word by word */
+.came-head { text-transform: none; letter-spacing: .01em; flex-wrap: wrap; gap: 2px 10px; font-size: 15px; }
+.came-head a { white-space: normal; }
+#layer .marks-lab { margin-right: .5em; }

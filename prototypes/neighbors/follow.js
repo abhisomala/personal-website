@@ -157,10 +157,14 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
       later(110, () => field.select(w, 'strip'));
       later(300, () => { swap(); ring(); });
     } else {
-      layer.detent('half');
+      // the case lands at the detent the reader was at. From full the sheet steps down to half for the ride, so the field is visible, then returns.
+      const keep = layer.sheet?.name || 'half';
+      const frame = keep === 'peek' ? 'peek' : 'half';
+      if (keep === 'full') layer.detent('half');
       later(200, () => field.ride(a, b, 560));
-      later(420, () => field.select(w, 'half'));
+      later(420, () => field.select(w, frame));
       later(640, () => { swap(); ring(); });
+      if (keep === 'full') later(700, () => layer.detent('full'));
     }
   }
 
@@ -303,15 +307,16 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
   layer.hooks.detent = (d) => {
     if (!phone() || now.level !== 2) return;
     field.reframe(d === 'full' || d === 'half' ? 'half' : 'peek');
-    for (const el of document.querySelectorAll('#stage > :not(#layer, #live, #sparse)')) el.inert = d === 'full';
-    layer.el.setAttribute('aria-modal', String(d === 'full'));
+    // the phone dock (sections, search) stays live at every detent, so the sheet is never modal
+    for (const el of document.querySelectorAll('#stage > :not(#layer, #live, #sparse, .dock)')) el.inert = d === 'full';
+    layer.el.setAttribute('aria-modal', 'false');
   };
 
   // ---- section hooks: the nav marks where you are, the field steps aside, a phone sheet takes the screen ----
   const others = '#stage > :not(#sect, #live, #sparse)';
   const reinert = () => {
     const full = phone() && layer.isOpen && layer.sheet?.name === 'full';
-    for (const el of document.querySelectorAll(others)) el.inert = full && el !== layer.el;
+    for (const el of document.querySelectorAll(others)) el.inert = full && el !== layer.el && !el.classList.contains('dock');
   };
   Object.assign(sections.hooks, {
     opening: (k) => {

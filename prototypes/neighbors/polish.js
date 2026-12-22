@@ -12,8 +12,8 @@ export function createPolish(engine) {
   // 1. Kin ripple. Rest on a name and its three nearest works answer in order of similarity, each by the weight of its real score.
   //    Only at the overview: inside a neighbourhood the field already says it.
   let lit = [];
-  const clear = () => { for (const el of lit) { el.classList.remove('kin'); el.style.removeProperty('--r'); el.style.removeProperty('--s'); } lit = []; stage.classList.remove('kinning'); };
-  const ripple = (id) => {
+  const clear = () => { for (const el of lit) { el.classList.remove('kin', 'quiet'); el.style.removeProperty('--r'); el.style.removeProperty('--s'); } lit = []; stage.classList.remove('kinning'); };
+  const ripple = (id, quiet = false) => {
     clear();
     if (reduced.matches || (stage.dataset.lvl || '0') !== '0' || !byId.has(id)) return;
     bridges(id, engine.P, 3).forEach((b, rank) => {
@@ -22,6 +22,7 @@ export function createPolish(engine) {
       el.style.setProperty('--r', String(rank));
       el.style.setProperty('--s', b.score.toFixed(2));
       el.classList.add('kin');
+      el.classList.toggle('quiet', quiet); // keyboard focus shows the relation without animating it
       lit.push(el);
     });
     stage.classList.add('kinning');
@@ -30,7 +31,7 @@ export function createPolish(engine) {
   let hoverT = 0;
   document.addEventListener('pointerover', (e) => { const id = idOf(e); if (id && e.pointerType !== 'touch') { clearTimeout(hoverT); hoverT = setTimeout(() => ripple(id), 140); } });
   document.addEventListener('pointerout', (e) => { if (idOf(e)) { clearTimeout(hoverT); clear(); } });
-  document.addEventListener('focusin', (e) => { const id = idOf(e); if (id) ripple(id); });
+  document.addEventListener('focusin', (e) => { const id = idOf(e); if (id) ripple(id, true); });
   document.addEventListener('focusout', clear);
   new MutationObserver(clear).observe(stage, { attributes: true, attributeFilter: ['data-lvl'] });
 

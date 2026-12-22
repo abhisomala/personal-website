@@ -1,0 +1,57 @@
+/* phone.css: resting composition and the phone. Loaded after glass.css, so it only places and sizes. Materials come from glass.css. */
+
+/* ---------- resting composition, all widths ---------- */
+/* the caption reads on a solid backing, like the statement, and marks never sit under it (field.js keeps them clear) */
+.figcap { padding: 2px 0; border-radius: 10px; background: rgba(244, 246, 247, 0.94); box-shadow: 0 0 12px 10px rgba(244, 246, 247, 0.94); }
+/* in case mode the zoom stack sits above the caption, whatever its height */
+#stage[data-lvl="2"] .zoom { bottom: calc(var(--cap-h, 96px) + 44px); }
+/* "fit" is a state, not a ghost: it stays readable when there is nothing to fit */
+.zoom button:disabled { opacity: 1; color: var(--ink-2); border-color: transparent; background: transparent; }
+.zoom button:disabled[data-z="fit"] { font-weight: 500; }
+/* the nav underline: 1px of ink, 6px under the baseline */
+.pill .ul { height: 1px; bottom: 11px; }
+
+/* ---------- phone ---------- */
+@media (max-width: 599px) {
+  /* one search button: the dock's. The top-right copy and its pill are gone, so the corner is free. */
+  .pill { display: none; }
+  .eyebrow { letter-spacing: 0.02em; gap: 8px; }
+  .eyebrow::before { width: 12px; flex: none; }
+  .eyebrow { gap: 6px; }
+
+  /* the dock is the thumb zone at every level: Work, Experience, Résumé, Contact, Search, all 44px or more */
+  .dock { padding-bottom: env(safe-area-inset-bottom); height: calc(148px + env(safe-area-inset-bottom)); }
+  .dock-nav a { min-width: 44px; justify-content: center; }
+  #stage[data-lvl="1"] .dock, #stage[data-lvl="2"] .dock { opacity: 1; pointer-events: auto; visibility: visible; height: calc(62px + env(safe-area-inset-bottom)); padding-top: 4px; transition: opacity .2s; }
+  #stage[data-lvl="2"] .dock .grip, #stage[data-lvl="2"] .dock .dock-h, #stage[data-lvl="2"] .dock .chips { display: none; }
+  #stage[data-lvl="2"] .dock .dock-nav { margin-top: 0; }
+  /* over a case study the dock is a solid bar on the sheet, never glass over reading */
+  #stage[data-lvl="2"] .dock { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 7; }
+  #stage[data-searching] .dock, #stage[data-search] .dock { opacity: 0; pointer-events: none; }
+
+  /* zoom: above the 62px dock in a neighbourhood, absent under a case study (pinch still works) */
+  #stage[data-lvl="1"] .zoom { bottom: calc(62px + 14px + env(safe-area-inset-bottom)); }
+  #stage[data-lvl="2"] .zoom { display: none; }
+
+  /* the hint gives way to search and to every first touch */
+  #stage[data-searching] .hint, #stage[data-search] .hint { opacity: 0; transition: opacity .15s; }
+
+  /* sheet: Close sits on the thumb side, the handle has a 44px hit area that stays clear of both ends of the header */
+  #layer #runhead { justify-content: flex-start; }
+  #layer #runhead .trail { order: 1; min-width: 0; margin: 0; justify-content: flex-start; }
+  #layer #runhead .close { order: 2; margin-left: auto; }
+  .layer-grip { left: 50%; right: auto; width: 96px; margin-left: -48px; height: 44px; }
+  .layer-paper { background: var(--paper); }
+  #layer { bottom: 0; }
+}
+@media (max-width: 359px) {
+  .eyebrow { letter-spacing: 0; }
+}
+@media (min-width: 375px) and (max-width: 599px) {
+  .eyebrow { white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .dock { padding-left: 10px; padding-right: 10px; }
+  .dock-nav .find { width: 44px; flex: none; }
+  .dock-nav a { padding: 0 3px; }
+}

@@ -30,6 +30,7 @@ export function createSections({ engine, field, hooks = {} }) {
   let opener = null;
   let sheet = null;
   let copyTimer = 0;
+  let printTimer = 0;
   let restore = false;
 
   // ---- content: every line comes from content.js, every score from the vectors ----
@@ -213,7 +214,15 @@ export function createSections({ engine, field, hooks = {} }) {
 
   // ---- controls ----
   el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-print]')) return window.print();
+    const pr = e.target.closest('[data-print]');
+    if (pr) {
+      clearTimeout(printTimer);
+      pr.dataset.state = 'ok';
+      pr.textContent = 'Opening print…';
+      live.textContent = 'Opening the print dialog.';
+      printTimer = setTimeout(() => { pr.dataset.state = ''; pr.textContent = 'Print'; }, 1600);
+      return setTimeout(() => window.print(), 60);
+    }
     if (e.target.closest('[data-sclose]')) { e.preventDefault(); hooks.dismiss?.(); return; }
     if (e.target.closest('[data-copy], .c-email')) return copy();
   });

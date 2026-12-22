@@ -3,7 +3,6 @@ import { PRESETS } from '../nearest/corpus.js';
 import { MODEL_MB } from './engine.js';
 import { WORKS } from './graph.js';
 import { mark, esc } from './render.js';
-import { createEmerge } from './emerge.js';
 import { reduced } from './spring.js';
 
 const CHIPS = ['experience', 'projects', 'numbers', 'contact'].map((id) => PRESETS.find((p) => p.id === id));
@@ -41,7 +40,14 @@ const placeOf = (p) => workOf(p)?.name ?? (p.id.startsWith('education') ? 'Educa
 // only sentences that have somewhere to go on this site
 export const findable = (p) =>
   !/\.(role|earlier|code)$/.test(p.id) && !!(workOf(p) || /^(award\.|contact\.|education\.|copy\.person\.line$)/.test(p.id));
-const score = (s) => s.toFixed(2).replace(/^0/, '');
+const score2 = (s) => s.toFixed(2).replace(/^0/, '');
+
+const RECENT = 'nn-recent';
+const recents = () => { try { return JSON.parse(sessionStorage.getItem(RECENT) ?? '[]').slice(0, 5); } catch { return []; } };
+const remember = (q) => { try { sessionStorage.setItem(RECENT, JSON.stringify([q, ...recents().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 5))); } catch { /* private mode */ } };
+const JUMP = [['work', 'Work'], ['experience', 'Experience'], ['resume', 'Résumé'], ['contact', 'Contact']];
+// the cosine scale is absolute, so one number means the same thing in every row
+const frac = (s) => Math.min(1, Math.max(0, (s - 0.2) / 0.5));
 
 export function createSearch(engine, figure, router, { peek }) {
   const stage = document.querySelector('#stage');
@@ -49,55 +55,50 @@ export function createSearch(engine, figure, router, { peek }) {
   const box = document.createElement('div');
   box.id = 'cmd';
   box.hidden = true;
-  box.innerHTML = `<div class="cmd-paper" aria-hidden="true"></div><div class="cmd-in" role="dialog" aria-label="Search my work">
-<div class="s-bar"><svg class="s-ico" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg>
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Search my work');
+  box.innerHTML = `<div class="s-bar"><svg class="s-ico" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg>
 <input id="s-q" type="search" role="combobox" aria-label="Search my work" aria-expanded="false" aria-controls="s-list" aria-autocomplete="list" placeholder="Search my work" autocomplete="off" spellcheck="false" enterkeyhint="go">
-<button type="button" class="s-x" data-on="0" tabindex="-1">Clear</button>
-</div>
-<div class="s-progress" aria-hidden="true"><i></i></div>
-<div class="s-modes"><button type="button" class="s-model"></button></div>
-<div class="s-body"><p class="s-note"></p><div class="s-chips"></div><ul id="s-list" role="listbox" aria-label="Matching sentences"></ul></div>
-<p class="s-foot"><span role="status"></span><button type="button" class="s-esc">Esc to close</button></p></div>`;
+<button type="button" class="s-x" data-on="0" tabindex="-1">Clear</button></div>
+<div class="s-drop"><div class="s-body"><p class="s-note"></p><div class="s-chips"></div><ul id="s-list" role="listbox" aria-label="Matching sentences"></ul></div>
+<div class="s-foot"><p class="s-method"></p><span class="s-status" role="status"></span><div class="s-row"><span class="s-seg" role="group" aria-label="Search by"><button type="button" data-m="words">Words</button><button type="button" data-m="meaning">Meaning</button></span><span class="s-mb"></span><button type="button" class="s-esc">Esc to close</button></div></div></div>`;
   stage.append(box);
-  const [input, toggle, bar, note, chips, list, status, clear, esc2] = ['#s-q', '.s-model', '.s-progress i', '.s-note', '.s-chips', '#s-list', '.s-foot [role]', '.s-x', '.s-esc'].map((s) => box.querySelector(s));
+  const [input, segW, segM, mb, note, chips, list, status, method, clear, esc2, drop, barEl] = ['#s-q', '[data-m="words"]', '[data-m="meaning"]', '.s-mb', '.s-note', '.s-chips', '#s-list', '.s-status', '.s-method', '.s-x', '.s-esc', '.s-drop', '.s-bar'].map((s) => box.querySelector(s));
 
   let model = 'idle'; // idle, loading, ready, error
   let meaning = false; // the reader asked for meaning
   let pct = 0;
   let preset = null; // a chip's query has a stored vector, so it ranks by meaning with no model
-  let rows = [];
+  let rows = []; // result rows, or the actions of the empty state
   let active = 0;
   let related = false; // the keyword query was widened by an alias
   let turn = 0; // only the newest query may paint
   let timer = 0;
+  let idle = 0; // the query point and its edges wait for the typing to settle
+  let hideT = 0;
   let cycle = 0;
-  let src = null; // the control the bar grew from, and shrinks back into
-  let cam = null; // where the camera was before the results moved it
-  let qpos = null; // world position of the query point, when it has one
+  let src = null; // the control that opened the bar, and gets focus back
+  let cam = null; // where the camera was before an arrow moved it
+  let panned = false;
+  let qpos = null;
+  const opts = () => [...list.querySelectorAll('[role="option"]')];
 
-  // ---- the bar: one spring grows it out of the nav search button and puts it back ----
-  const emerge = createEmerge({
-    el: box, paper: box.querySelector('.cmd-paper'), content: box.querySelector('.cmd-in'), radius: 18,
-    onRest: (p) => { if (p === 0) { box.hidden = true; box.classList.remove('on'); delete stage.dataset.searching; } },
-  });
-  const isOpen = () => box.classList.contains('on') && emerge.to === 1;
+  const isOpen = () => box.classList.contains('on');
   const origin = () => (src && src.offsetParent ? src : [...document.querySelectorAll('button.find')].find((b) => b.offsetParent) ?? null);
 
   function paintToggle() {
-    const label = {
-      idle: `Search by meaning (${MODEL_MB} MB download)`,
-      loading: `Downloading meaning search, ${pct}%`,
-      ready: meaning ? 'Meaning search on' : 'Meaning search off',
-      error: 'Meaning search could not load. Retry',
-    }[model];
     const stored = !!preset && model !== 'ready'; // a chip's query ships with its own vector, so it is a meaning result with no download
-    toggle.textContent = stored ? 'Meaning search on (stored query)' : label;
-    toggle.disabled = model === 'loading';
-    toggle.dataset.model = model;
-    toggle.setAttribute('aria-pressed', String(stored || (model === 'ready' && meaning)));
+    const on = stored || (model === 'ready' && meaning) || model === 'loading';
+    segW.setAttribute('aria-pressed', String(!on));
+    segM.setAttribute('aria-pressed', String(on));
+    segM.textContent = model === 'loading' ? `Meaning ${pct}%` : model === 'error' ? 'Retry' : 'Meaning';
+    segM.setAttribute('aria-label', { idle: `Search by meaning, ${MODEL_MB} MB download`, loading: `Downloading meaning search, ${pct}%`, ready: 'Search by meaning', error: 'Meaning search could not load. Retry' }[model] + (stored ? ', stored query' : ''));
+    segM.disabled = model === 'loading';
+    segM.dataset.model = model;
+    segM.style.setProperty('--p', `${model === 'loading' ? Math.max(pct, 3) : 0}%`);
+    mb.textContent = model === 'idle' ? `${MODEL_MB} MB` : '';
     if (!cycle) input.placeholder = model === 'ready' && meaning ? 'Search by meaning' : 'Search my work';
     input.setAttribute('aria-label', model === 'ready' && meaning ? 'Search by meaning' : 'Search my work');
-    bar.style.transform = `scaleX(${model === 'loading' ? Math.max(pct, 2) / 100 : 0})`;
   }
 
   async function load() {
@@ -138,33 +139,32 @@ export function createSearch(engine, figure, router, { peek }) {
     run();
   };
 
-  // ---- the field: where the free part of the stage is, and the point the query was typed at ----
-  const stageH = () => stage.clientHeight;
-  const region = () => {
-    const H = stageH();
-    const under = box.offsetTop + box.offsetHeight + 14;
-    return { top: Math.min(under, H - 220), bottom: H - (phone() ? 24 : 56) };
-  };
-  const typedAt = () => { const r = input.getBoundingClientRect(), s = stage.getBoundingClientRect(); return [r.left - s.left + 30, r.top - s.top + r.height / 2]; };
+  // ---- the field: where the panel covers it, and the point the query was typed at ----
   const world = (i) => figure.worldPos(i);
-  const unplace = () => { qpos = null; figure?.query(null); };
+  const typedAt = () => { const r = input.getBoundingClientRect(), s = stage.getBoundingClientRect(); return [r.left - s.left + 30, r.top - s.top + r.height / 2]; };
+  const unplace = () => { clearTimeout(idle); qpos = null; figure?.query(null); };
+  const covered = () => {
+    const s = stage.getBoundingClientRect();
+    const a = barEl.getBoundingClientRect();
+    const b = drop.offsetHeight ? drop.getBoundingClientRect() : a;
+    return { left: Math.min(a.left, b.left) - s.left, right: Math.max(a.right, b.right) - s.left, top: Math.min(a.top, b.top) - s.top, bottom: Math.max(a.bottom, b.bottom) - s.top };
+  };
+  const rowFor = (li) => rows[opts().indexOf(li)];
 
-  // the highlighted row: its sentence is ringed in the field, and when the arrows moved it the camera follows
+  // the highlighted row: its sentence is ringed in the field. Arrows pan only when the mark is out of sight
   function select(i, { look = false } = {}) {
     active = i;
-    [...list.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
-    const li = list.children[i];
+    const os = opts();
+    os.forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
+    const li = os[i];
+    const hit = rows[i];
     if (li) {
       input.setAttribute('aria-activedescendant', li.id);
       li.scrollIntoView({ block: 'nearest' });
-      const hit = rows[i];
-      figure?.ring(hit.p.id);
-      const ix = engine.P.indexOf(hit.p);
-      if (look && figure) {
-        if (qpos) figure.frame([qpos, world(ix)], region());
-        else figure.look(ix, phone() ? 0.8 : 0.64);
-      }
-    } else { input.removeAttribute('aria-activedescendant'); figure?.ring(null); }
+    } else input.removeAttribute('aria-activedescendant');
+    if (!hit?.p) { figure?.ring(null); return; }
+    figure?.ring(hit.p.id);
+    if (look && figure && figure.reveal(engine.P.indexOf(hit.p), covered())) panned = true;
   }
 
   // r: { sc, ms, qv? }, mode: 'keyword' or 'meaning'
@@ -172,31 +172,31 @@ export function createSearch(engine, figure, router, { peek }) {
     const order = engine.P.map((p, i) => i).filter((i) => findable(engine.P[i]) && (mode === 'meaning' || r.sc[i] > 0)).sort((a, b) => r.sc[b] - r.sc[a]);
     const best = order.length ? r.sc[order[0]] : 0;
     const weak = mode === 'meaning' && best < WEAK;
-    rows = order.slice(0, weak ? 3 : 5).map((i) => ({ p: engine.P[i], s: r.sc[i], mode }));
+    rows = order.slice(0, weak ? 3 : 5).map((i) => ({ p: engine.P[i], ix: i, s: r.sc[i], mode }));
     list.innerHTML = rows.map(({ p, s }, k) => {
-      let segs, label, tip;
+      let score = '';
+      let tip;
       if (mode === 'meaning') {
-        segs = Math.max(1, Math.ceil(Math.min(1, Math.max(0, (s - 0.2) / 0.4)) * 5)); // bars scale .20 to .60 so neighbouring scores stay distinguishable
-        label = `${score(s)}${weak ? ' weak' : ''}`;
-        tip = `cosine similarity ${score(s)}`;
+        score = `<span class="s-score" title="cosine similarity ${score2(s)}"><b>${score2(s)}</b><i style="--f:${frac(s).toFixed(3)}"></i></span>`;
+        tip = `cosine similarity ${score2(s)}${weak ? ', weak' : ''}`;
       } else {
         const { hit, total } = termHits(p.text, q);
-        segs = Math.max(1, Math.ceil((hit / Math.max(1, total)) * 5));
-        label = `${hit}/${total}`;
         tip = `holds ${hit} of ${total} typed ${total === 1 ? 'word' : 'words'}`;
       }
-      return `<li id="s-${k}" role="option" aria-selected="false" aria-label="${esc(`${placeOf(p)}. ${p.text}. ${tip}`)}" style="--i:${k}">${mark(p.g)}<span><span class="s-work">${esc(placeOf(p))}</span><span class="s-said">${esc(p.text)}</span></span><span class="s-score" title="${tip}"><span class="s-segs" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => `<i${n <= segs ? ' class="on"' : ''}></i>`).join('')}</span><span>${label}</span></span></li>`;
+      return `<li id="s-${k}" role="option" aria-selected="false" aria-label="${esc(`${placeOf(p)}. ${p.text}. ${tip}`)}" style="--i:${k}">${mark(p.g)}<span><span class="s-work">${esc(placeOf(p))}</span><span class="s-said">${esc(p.text)}</span></span>${score}</li>`;
     }).join('');
     list.dataset.mode = mode;
+    chips.innerHTML = '';
 
     const failed = model === 'error' ? 'Meaning search could not load, keywords only. ' : '';
     let text = failed.trim();
-    if (weak) text = `Nothing close. Best match ${score(best)} of 1.00`;
+    if (weak) text = `Nothing close. Best match ${score2(best)} of 1.00`;
     else if (!rows.length) {
       text = `${failed}0 of ${engine.P.filter(findable).length} sentences share a word with “${q}”.`;
       if (model === 'loading') text += ' The meaning model is still downloading.';
-    } else if (mode === 'meaning') text = 'The query sits at the similarity-weighted centre of its five nearest sentences. Line scores are true cosines.';
+    }
     note.textContent = text;
+    method.textContent = rows.length && mode === 'meaning' ? 'The query sits at the similarity-weighted centre of its five nearest sentences. Line scores are true cosines.' : ''; method.title = method.textContent;
     if (!rows.length && model !== 'loading' && mode === 'keyword') {
       const b = document.createElement('button');
       b.type = 'button';
@@ -207,24 +207,49 @@ export function createSearch(engine, figure, router, { peek }) {
     status.textContent = `${rows.length} ${rows.length === 1 ? 'sentence' : 'sentences'} · ${mode === 'keyword' ? (related && rows.length ? 'keywords and related words' : 'keywords') : 'meaning'}${preset && model !== 'ready' && mode === 'meaning' ? ', stored query' : ''} · ${r.ms < 0.1 ? '0.1' : r.ms.toFixed(1)} ms`;
     input.setAttribute('aria-expanded', String(!!rows.length));
 
-    // the field first: marks light, then the point or the camera follows
+    // the field answers locally: matches ring, the rest quiets. The camera does not move while typing
     const sc = new Array(engine.P.length).fill(0);
     order.forEach((i) => { sc[i] = r.sc[i]; });
-    figure?.search(sc.some((v) => v > 0) ? sc : null, { keep: true, halo: mode === 'keyword' });
+    const shown = rows.map((x) => x.ix);
+    figure?.search(sc.some((v) => v > 0) ? sc : null, { keep: true, halo: mode === 'keyword', ring: mode === 'meaning' ? shown : null });
+    figure?.matches(rows.length ? rows.map(({ ix, s }) => ({ i: ix, text: mode === 'meaning' ? score2(s) : '' })) : null, (i) => { const k = rows.findIndex((x) => x.ix === i); if (k >= 0) go(k); }, covered);
+    // the point and its edges wait until the typing settles, then draw once in cosine order
+    clearTimeout(idle);
     qpos = null;
     if (figure && rows.length && mode === 'meaning' && r.qv) {
       const near = order.slice(0, 5);
       const w = near.map((i) => Math.max(0, r.sc[i]));
       const sum = w.reduce((a, b) => a + b, 0) || 1;
       qpos = [0, 1].map((d) => near.reduce((acc, i, k) => acc + (w[k] / sum) * world(i)[d], 0));
-      figure.query({ pos: qpos, edges: near.slice(0, 3).map((i) => ({ i, s: r.sc[i] })), from: typedAt(), text: q.length > 26 ? `${q.slice(0, 25)}…` : q });
-      figure.focusQuery(r.sc);
-      figure.frame([qpos, ...near.map(world)], region());
-    } else {
-      figure?.query(null);
-      if (figure && rows.length) figure.frame(order.slice(0, 8).map(world), region());
-    }
+      const at = qpos;
+      figure.query(null);
+      idle = setTimeout(() => {
+        if (!isOpen()) return;
+        figure.query({ pos: at, edges: near.slice(0, 3).map((i) => ({ i, s: r.sc[i] })), from: typedAt(), text: q.length > 26 ? `${q.slice(0, 25)}…` : q });
+        figure.focusQuery(r.sc);
+      }, 250);
+    } else figure?.query(null);
     select(0);
+  }
+
+  // the empty state: where you were, and where you can go
+  function empty() {
+    const rec = recents();
+    rows = [
+      ...rec.map((q) => ({ act: 'recent', q })),
+      ...JUMP.map(([id, label]) => ({ act: 'jump', id, label })),
+    ];
+    const li = (r, k) => `<li id="s-${k}" role="option" aria-selected="false" class="s-act" style="--i:${k}"><span class="s-said">${esc(r.act === 'recent' ? r.q : r.label)}</span></li>`;
+    list.innerHTML = (rec.length ? `<li role="presentation" class="s-h">Recent</li>${rows.slice(0, rec.length).map((r, k) => li(r, k)).join('')}` : '')
+      + `<li role="presentation" class="s-h">Jump to</li>${rows.slice(rec.length).map((r, k) => li(r, k + rec.length)).join('')}`;
+    list.dataset.mode = 'empty';
+    chips.innerHTML = rec.length ? '' : CHIPS.map((c) => `<button type="button" data-preset="${c.id}">${esc(c.label)}</button>`).join('');
+    note.textContent = model === 'error' ? 'Meaning search could not load. Keyword search still works.' : rec.length ? '' : `Every result is one of ${engine.P.filter(findable).length} sentences from this site. Try one of these.`;
+    method.textContent = '';
+    status.textContent = `${engine.P.filter(findable).length} sentences`;
+    input.setAttribute('aria-expanded', 'true');
+    active = -1;
+    input.removeAttribute('aria-activedescendant');
   }
 
   function run() {
@@ -234,24 +259,18 @@ export function createSearch(engine, figure, router, { peek }) {
     clear.dataset.on = q ? '1' : '0';
     clear.tabIndex = q ? 0 : -1;
     esc2.textContent = q ? 'Esc to clear' : 'Esc to close';
-    chips.innerHTML = q ? '' : CHIPS.map((c) => `<button type="button" data-preset="${c.id}">${esc(c.label)}</button>`).join('');
     if (!q) {
-      rows = [];
-      list.innerHTML = '';
-      note.textContent = model === 'error' ? 'Meaning search could not load. Keyword search still works.' : `Every result is one of ${engine.P.filter(findable).length} sentences from this site. Try one of these.`;
-      status.textContent = `${engine.P.filter(findable).length} sentences`;
-      input.setAttribute('aria-expanded', 'false');
-      input.removeAttribute('aria-activedescendant');
+      empty();
       figure?.ring(null);
       figure?.search(null);
+      figure?.matches(null);
       unplace();
-      if (cam) figure?.camTo(cam);
       return;
     }
     if (preset) return paint({ ...engine.cosine(engine.PV[preset]), qv: engine.PV[preset] }, 'meaning', q);
     if (meaning && model === 'ready') {
       // keyword holds the list until the first meaning ranking arrives, so it never blinks
-      if (!rows.length) paint(keyword(q), 'keyword', q);
+      if (!rows.length || !rows[0].p) paint(keyword(q), 'keyword', q);
       timer = setTimeout(async () => {
         try {
           const r = await engine.embedText(q);
@@ -282,78 +301,120 @@ export function createSearch(engine, figure, router, { peek }) {
   function go(i) {
     const hit = rows[i];
     if (!hit) return;
-    const ys = list.children[i].querySelector('.s-said').getBoundingClientRect().top;
+    if (hit.act === 'recent') { input.value = hit.q; preset = null; paintToggle(); input.focus(); run(); return; }
+    if (hit.act === 'jump') {
+      close({ keep: true });
+      if (router.state?.sect !== hit.id) router.openSection(hit.id);
+      return;
+    }
+    const li = opts()[i];
+    const ys = li.querySelector('.s-said').getBoundingClientRect().top;
     const query = input.value.trim();
+    if (query) remember(query);
     close({ keep: true });
-    router.find(hit.p, ys, hit.mode === 'meaning' ? score(hit.s) : '', query);
+    router.find(hit.p, ys, hit.mode === 'meaning' ? score2(hit.s) : '', query);
   }
 
-  function open(from = null) {
+  // the keyboard opens instantly. A pointer grows the bar out of the control in at most 220 ms
+  function open(from = null, { pointer = false } = {}) {
     if (isOpen()) { input.focus(); input.select(); return; }
     peek.close();
+    clearTimeout(hideT);
     src = from ?? [...document.querySelectorAll('button.find')].find((b) => b.offsetParent) ?? null;
     cam = figure?.cam ?? null;
-    const reopening = emerge.p > 0;
+    panned = false;
     box.hidden = false;
-    box.classList.add('on');
+    delete box.dataset.out;
+    box.dataset.grow = pointer ? '1' : '0';
+    box.classList.remove('go');
+    void box.offsetWidth;
+    box.classList.add('on', 'go');
     stage.dataset.searching = '1';
+    if (pointer) delete stage.dataset.instant; else stage.dataset.instant = '1';
+    viewport();
+    input.value = '';
+    preset = null;
     paintToggle();
     run();
-    if (!reopening) emerge.prime();
-    emerge.open(origin()?.getBoundingClientRect() ?? null);
     input.focus({ preventScroll: true });
     input.select();
     startCycle();
   }
 
-  // Escape clears first and closes second. The close, a click outside and the close button all run the same reverse. keep: a work took over the camera.
+  // Escape clears first and closes second. keep: a work or section took over the view, or the visitor moved on by hand
   function reset() { input.value = ''; preset = null; paintToggle(); run(); }
   function close({ keep = false, focus = false } = {}) {
-    if (!box.classList.contains('on') || emerge.to === 0) return;
+    if (!isOpen()) return;
     turn++;
     clearTimeout(timer);
     stopCycle();
     figure?.search(null);
     figure?.ring(null);
+    figure?.matches(null);
     unplace();
-    if (!keep && cam) figure?.camTo(cam);
-    emerge.close(origin()?.getBoundingClientRect() ?? null);
+    const back = !keep && panned && cam;
+    if (back) figure.camTo(cam);
+    if (!keep && figure) setTimeout(() => figure.confirm(), back ? 220 : 0);
+    box.classList.remove('on', 'go');
+    box.dataset.out = '1';
+    delete stage.dataset.searching;
+    clearTimeout(hideT);
+    hideT = setTimeout(() => { if (!isOpen()) { box.hidden = true; delete box.dataset.out; delete stage.dataset.instant; } }, stage.dataset.instant ? 0 : 140);
     if (focus) origin()?.focus({ preventScroll: true });
     else if (box.contains(document.activeElement)) document.activeElement.blur();
   }
 
+  // the phone: the bar rides above the keyboard and the results grow upward, never past half the visible height
+  const vv = window.visualViewport;
+  function viewport() {
+    if (!phone()) { box.style.removeProperty('--kb'); box.style.removeProperty('--vvh'); return; }
+    const h = vv ? vv.height : innerHeight;
+    box.style.setProperty('--kb', `${vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0}px`);
+    box.style.setProperty('--vvh', `${(h / 100).toFixed(2)}px`);
+  }
+  vv?.addEventListener('resize', () => isOpen() && viewport());
+  vv?.addEventListener('scroll', () => isOpen() && viewport());
+
   box.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-preset]');
     const li = e.target.closest('[role="option"]');
+    const seg = e.target.closest('[data-m]');
     if (chip) {
       preset = chip.dataset.preset; paintToggle();
       input.value = chip.textContent;
       input.focus();
       run();
-    } else if (li) go([...list.children].indexOf(li));
-    else if (e.target.closest('.s-x')) { reset(); input.focus(); }
+    } else if (li) go(opts().indexOf(li));
+    else if (seg) {
+      if (seg.dataset.m === 'words') { meaning = false; preset = null; paintToggle(); run(); } else if (model === 'ready') { meaning = true; paintToggle(); run(); } else load();
+      input.focus();
+    } else if (e.target.closest('.s-x')) { reset(); input.focus(); }
     else if (e.target.closest('.s-esc')) { if (input.value) { reset(); input.focus(); } else close({ focus: true }); }
   });
   list.addEventListener('pointermove', (e) => {
     const li = e.target.closest('[role="option"]');
-    const i = li ? [...list.children].indexOf(li) : -1;
+    const i = li ? opts().indexOf(li) : -1;
     if (i >= 0 && i !== active) select(i);
   });
-  toggle.addEventListener('click', () => {
-    if (model === 'ready') { meaning = !meaning; paintToggle(); run(); }
-    else load();
-    input.focus();
+  // hovering a mark in the field lights its row
+  stage.addEventListener('markhover', (e) => {
+    if (!isOpen()) return;
+    const os = opts();
+    os.forEach((li, k) => li.classList.toggle('hov', rows[k]?.ix === e.detail.i && e.detail.i >= 0));
+    const on = os.find((li) => li.classList.contains('hov'));
+    on?.scrollIntoView({ block: 'nearest' });
   });
   input.addEventListener('input', () => { preset = null; paintToggle(); run(); });
   input.addEventListener('keydown', (e) => {
     const n = rows.length;
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {
       e.preventDefault();
-      select((active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n, { look: true });
+      const next = active < 0 ? (e.key === 'ArrowDown' ? 0 : n - 1) : (active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+      select(next, { look: true });
     } else if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
       if (wantsMeaning()) byMeaning();
-      else go(active);
+      else if (active >= 0) go(active);
     }
   });
   // Escape reverses the query before anything else may step out
@@ -364,10 +425,10 @@ export function createSearch(engine, figure, router, { peek }) {
     if (input.value) { reset(); input.focus(); } else close({ focus: true });
   }, true);
   document.addEventListener('pointerdown', (e) => {
-    if (isOpen() && !box.contains(e.target) && !e.target.closest('button.find')) close();
+    if (isOpen() && !box.contains(e.target) && !e.target.closest('button.find, .stick')) close({ keep: true });
   }, true);
   addEventListener('popstate', () => close({ keep: true }));
-  document.addEventListener('click', (e) => { const b = e.target.closest('button.find'); if (b && !b.disabled) (isOpen() ? close({ focus: true }) : open(b)); });
+  document.addEventListener('click', (e) => { const b = e.target.closest('button.find'); if (b && !b.disabled) (isOpen() ? close({ focus: true }) : open(b, { pointer: e.detail > 0 })); });
   addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); return; }
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;

@@ -1,51 +1,136 @@
-/* search-field: owned by the search workstream. The query as a point in the field, and the bar's own controls. */
+/* search-field: the compact search that grows out of the nav pill, and what it does to the field.
+   The bar and its list are glass (glass.css). The field behind stays at full strength. */
 
-/* ---- the model switch: a plain-words row under the input ---- */
-#cmd .s-modes { display: flex; padding: 0 14px 8px 18px; }
-#cmd .s-modes .s-model { height: 32px; min-width: 0; padding: 0 12px 0 10px; display: inline-flex; align-items: center; gap: 9px; font: 500 14px/1 var(--display); letter-spacing: 0; font-variant-numeric: tabular-nums; }
-#cmd .s-model::before { content: ""; flex: none; width: 22px; height: 12px; border-radius: 6px; border: 1.5px solid currentColor; background: radial-gradient(circle at 3px 50%, currentColor 3px, transparent 3.5px) no-repeat; background-size: 100% 100%; transition: background-position .2s, background-color .2s; opacity: .7; }
-#cmd .s-model[aria-pressed="true"]::before { background: radial-gradient(circle at 15px 50%, var(--paper) 3px, transparent 3.5px) no-repeat, currentColor; opacity: 1; }
-#cmd .s-model[data-model="loading"]::before { opacity: .35; }
-#cmd .s-model[data-model="error"] { border-color: var(--ink); }
-
-/* ---- clear: a labelled control, not a lone cross ---- */
-#cmd .s-x { width: auto; min-width: 44px; height: 32px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 16px; font: 500 14px/1 var(--display); color: var(--ink); }
+/* ---- placement: desktop, right edge pinned to the pill ---- */
+#cmd { position: absolute; z-index: 9; top: 20px; right: 24px; left: auto; translate: none; width: 400px; max-width: calc(100vw - 32px); filter: none; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#cmd[hidden] { display: none; }
+#cmd > * { pointer-events: auto; }
+#cmd .s-bar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 16px; border-bottom: var(--glass-edge); transition: border-color .15s; }
+#cmd .s-bar:focus-within { border-color: rgb(19 26 34 / .28); }
+#cmd .s-ico { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--ink-2); stroke-width: 1.4; stroke-linecap: round; }
+#cmd #s-q { flex: 1; min-width: 0; height: 42px; font: 400 18px/1.3 var(--serif); font-optical-sizing: auto; }
+#cmd #s-q::placeholder { color: var(--ink-3); font-style: italic; }
+#cmd .s-x { width: auto; min-width: 44px; height: 32px; padding: 0 12px; margin-right: 2px; border: 1px solid var(--rule); border-radius: 16px; font: 500 14px/1 var(--display); color: var(--ink); }
 #cmd .s-x[data-on="1"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* ---- rows: the meter says what it measures ---- */
-#cmd #s-list li { grid-template-columns: 14px minmax(0, 1fr) 64px; }
-#cmd .s-score { color: var(--ink-2); }
-#cmd .s-segs i { transition: background .2s; }
-#cmd .s-said { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-#cmd .s-note { padding-block: 10px 4px; font-size: 15px; }
+/* ---- the list hangs from the same right edge ---- */
+#cmd .s-drop { display: flex; flex-direction: column; max-height: min(60vh, 480px); overflow: hidden; }
+#cmd .s-body { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; min-height: 0; }
+#cmd .s-note { padding: 12px 16px 4px; font: italic 400 16px/1.45 var(--serif); color: var(--ink-2); }
+#cmd .s-note:empty { display: none; }
+#cmd .s-chips { padding: 6px 16px 10px; gap: 6px 8px; }
+#cmd .s-chips button { min-height: 32px; padding: 0 12px; background: transparent; }
+#cmd #s-list li:not(.s-h) { display: grid; grid-template-columns: 14px minmax(0, 1fr) 52px; column-gap: 10px; padding: 9px 16px 10px; border-top: 1px solid rgb(19 26 34 / .06); cursor: pointer; }
+#cmd #s-list[data-mode="keyword"] li:not(.s-h) { grid-template-columns: 14px minmax(0, 1fr); }
+#cmd #s-list li:first-child { border-top: 0; }
+#cmd #s-list li[aria-selected="true"] { background: rgb(19 26 34 / .045); box-shadow: inset 2px 0 0 var(--ink); }
+#cmd #s-list li.hov { background: rgb(19 26 34 / .045); }
+#cmd .s-said { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 1.38; }
+#cmd .s-work { font-size: 14px; }
 
-/* ---- the query point's tag and score chips (positioned by field.js) ---- */
+/* meaning rows: the cosine, and a hairline on a fixed .20 to .70 scale */
+#cmd .s-score { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-top: 1px; color: var(--ink-2); }
+#cmd .s-score b { font: 500 14px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+#cmd .s-score i { display: block; width: 100%; height: 2px; border-radius: 1px; background: linear-gradient(var(--ink), var(--ink)) 0 0 / calc(var(--f, 0) * 100%) 100% no-repeat, rgb(19 26 34 / .12); transition: background-size .2s; }
+
+/* the empty state: Recent, Jump to */
+#cmd #s-list .s-h { padding: 12px 16px 4px; font: 500 14px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+#cmd #s-list .s-h:first-child { padding-top: 10px; }
+#cmd #s-list li.s-act { display: block; padding: 7px 16px 8px; border-top: 0; }
+#cmd #s-list li.s-act .s-said { -webkit-line-clamp: 1; }
+
+/* ---- the foot: status, the method, and the Words | Meaning switch ---- */
+#cmd .s-method { margin: 0 0 2px; font: italic 400 14px/1.4 var(--serif); color: var(--ink-3); }
+#cmd .s-method:empty { display: none; }
+#cmd .s-foot { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 10px; border-top: 1px solid rgb(19 26 34 / .08); font: 400 14px/1.3 var(--mono); color: var(--ink-2); }
+#cmd .s-status { font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cmd .s-row { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+#cmd .s-seg { display: inline-flex; padding: 2px; border-radius: 14px; background: rgb(19 26 34 / .06); }
+#cmd .s-seg button { position: relative; height: 24px; min-width: 64px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: 500 14px/1 var(--display); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color .14s, color .14s, box-shadow .14s; }
+#cmd .s-seg button::after { content: ""; position: absolute; inset: -9px -2px; }
+#cmd .s-seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px rgb(19 26 34 / .08), 0 1px 2px rgb(19 26 34 / .08); }
+#cmd .s-seg button[data-m="meaning"]:not([aria-pressed="true"]):hover:not(:disabled) { color: var(--ink); }
+#cmd .s-seg [data-m="meaning"] { min-width: 84px; overflow: hidden; background-image: linear-gradient(var(--ink), var(--ink)); background-size: var(--p, 0%) 2px; background-position: 0 100%; background-repeat: no-repeat; }
+#cmd .s-seg [data-m="meaning"][aria-pressed="true"] { background-color: var(--paper); }
+#cmd .s-seg button:disabled { cursor: progress; }
+#cmd .s-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; border-radius: 12px; }
+#cmd .s-mb { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+#cmd .s-mb:empty { display: none; }
+#cmd .s-esc { margin-left: auto; border: 0; background: none; padding: 0 2px; font: inherit; color: var(--ink-3); cursor: pointer; white-space: nowrap; }
+#cmd .s-esc:hover { color: var(--ink); }
+#cmd .s-note button { margin-left: 10px; }
+
+/* ---- opening and closing. The keyboard is instant. A pointer grows the bar out of the pill, 220 ms ---- */
+#stage[data-instant] .pill { transition: none; }
+#stage[data-searching]:not([data-instant]) .pill { transition: opacity .12s; }
+#cmd[data-out] { opacity: 0; transition: opacity .12s; pointer-events: none; }
+#stage[data-instant] #cmd[data-out] { transition: none; }
+#cmd.go[data-grow="1"] .s-bar { animation: bar-grow .22s cubic-bezier(.2, .8, .2, 1) backwards; }
+#cmd.go[data-grow="1"] .s-bar > * { animation: bar-in .12s .1s ease-out backwards; }
+#cmd.go[data-grow="1"] .s-drop { animation: drop-in .18s .08s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes bar-grow { from { clip-path: inset(0 0 0 calc(100% - 44px) round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
+@keyframes bar-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+#cmd #s-list li { animation: none; }
+
+/* ---- the field while a query is on show: it stays fully visible, only non-matches quiet to .35 ---- */
+#stage[data-search] #field { opacity: 1; }
+#stage[data-search] .statement { filter: none; }
+#stage[data-search] .wl:not(.hit), #stage[data-search] .xl, #stage[data-search] .terr { filter: opacity(.35); }
+#stage[data-search] #labels > .chip:not(.qchip) { opacity: .12 !important; }
+#stage[data-search] .wl.hit { filter: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; -webkit-text-stroke: .35px currentColor; }
+#stage[data-search] .zoom { opacity: 0; pointer-events: none; transition: opacity .15s; }
+
+/* the query point's tag and score chips (positioned by field.js) */
 #labels > .qtag { position: absolute; left: 0; top: 0; z-index: 3; max-width: 220px; padding: 3px 9px 4px; border-radius: 10px; background: var(--ink); color: var(--paper); font: 560 14px/1.3 var(--display); letter-spacing: .005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; will-change: transform; }
 #labels > .qchip { transition: none; box-shadow: 0 0 0 1px var(--c, var(--rule)); background: var(--paper); font-weight: 560; pointer-events: none; }
 
-/* the opening line's own scores step back while a query is on show */
-#stage[data-search] #labels > .chip:not(.qchip) { opacity: .12 !important; }
+/* off-screen matches: a small tick at the viewport edge. A click is a deliberate choice, so the camera flies */
+#labels > .stick { position: absolute; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px 0 7px; border: 1px solid var(--c, var(--rule)); border-radius: 12px; background: var(--paper); color: var(--ink); font: 500 14px/1 var(--mono); font-variant-numeric: tabular-nums; cursor: pointer; will-change: transform; transition: opacity .15s; }
+#labels > .stick[hidden] { display: none; }
+#labels > .stick::after { content: ""; position: absolute; inset: -10px -6px; }
+#labels > .stick i { width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--ink)); }
+#labels > .stick span[hidden] { display: none; }
+#labels > .stick:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* ---- keyword results: matched work names get a quiet underline ---- */
-#stage[data-search] .wl.hit { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-
+/* ---- phone: the bar sits above the keyboard, the list grows upward, never past half the visible height ---- */
 @media (max-width: 599px) {
-  /* the panel keeps to the top half so the field below it stays in view */
-  .cmd-in { max-height: min(62dvh, calc(100dvh - 24px)); }
-  #cmd .s-modes { padding: 0 8px 6px 14px; }
-  #cmd .s-modes { flex-wrap: wrap; }
-  #cmd .s-modes .s-model { min-height: 44px; height: auto; max-width: 100%; padding: 6px 14px 6px 12px; white-space: normal; text-align: left; line-height: 1.2; }
-  #cmd .s-note { padding: 6px 14px 2px; font-size: 14px; line-height: 1.4; }
+  #cmd { top: auto; right: 8px; left: 8px; width: auto; max-width: none; bottom: calc(8px + env(safe-area-inset-bottom) + var(--kb, 0px)); flex-direction: column-reverse; }
+  #cmd .s-bar { height: 48px; border-radius: 24px; padding-left: 18px; }
+  #cmd #s-q { height: 46px; font-size: 17px; }
   #cmd .s-x { min-height: 44px; height: 44px; }
-  #cmd #s-list li { padding-block: 10px 11px; }
-  #cmd .s-foot { padding-block: 6px; }
+  #cmd .s-drop { max-height: calc(var(--vvh, 1dvh) * 50 - 56px); }
+  #cmd .s-note { padding: 10px 14px 2px; font-size: 15px; }
+  #cmd .s-chips button { min-height: 44px; }
+  #cmd #s-list li:not(.s-h) { padding-block: 10px 11px; }
+  #cmd #s-list li.s-act { min-height: 44px; display: flex; align-items: center; padding-block: 8px; }
+  #cmd .s-seg button { height: 32px; }
+  #cmd .s-seg { padding: 3px; }
+  #cmd .s-foot { padding-block: 6px 8px; }
+  #cmd .s-esc { display: none; }
+  #cmd .s-foot .s-seg button { display: inline-block; }
+  #cmd .s-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #cmd .s-method { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #cmd.go[data-grow="1"] .s-bar { animation: bar-rise .2s cubic-bezier(.2, .8, .2, 1) both; clip-path: none; }
+  #cmd.go[data-grow="1"] .s-bar > * { animation: none; }
+  #cmd.go[data-grow="1"] .s-drop { animation: drop-rise .2s .04s cubic-bezier(.2, .8, .2, 1) both; }
   .figcap { display: none; }
 }
+@keyframes bar-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes drop-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  #cmd .s-model::before, #cmd .s-segs i { transition: none; }
+  #cmd .s-seg button, #cmd .s-score i { transition: none; }
+  #cmd.go[data-grow="1"] .s-bar, #cmd.go[data-grow="1"] .s-drop, #cmd.go[data-grow="1"] .s-bar > * { animation: bar-in .15s ease-out both; clip-path: none; }
+  #cmd[data-out] { transition-duration: .15s; }
 }
 
-/* keyword rows carry no meter: a count of matched words says nothing about meaning, and the cosine is only shown when a vector made it */
+/* meaning rows carry the cosine. keyword rows carry nothing: a count of matched words says nothing about meaning */
 #s-list[data-mode="keyword"] .s-score { display: none; }
-#stage[data-search] .zoom { opacity: 0; pointer-events: none; transition: opacity .15s; }
+#cmd #s-list li.s-h { display: block; border-top: 0; cursor: default; }
+
+/* the method note stays one line so the list keeps its rows: the full sentence is the tooltip */
+#cmd .s-method { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a row is never shown half cut: the list scrolls in whole-row steps */
+#cmd .s-body { scroll-snap-type: y proximity; }
+#cmd #s-list li { scroll-snap-align: start; }

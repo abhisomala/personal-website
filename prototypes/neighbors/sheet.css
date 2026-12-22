@@ -75,7 +75,7 @@
   #layer .axis { margin-left: 0; }
   #layer .bar-val { font-size: 28px; }
   /* title, deck, nearest work, body */
-  #layer .sheet-chips { display: flex; flex-wrap: nowrap; gap: 8px; margin: 16px -20px 0; padding: 2px 20px 2px; scroll-padding-inline: 20px; scroll-snap-type: x proximity; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+  #layer .sheet-chips { display: flex; flex-wrap: nowrap; gap: 8px; margin: 16px -20px 0; padding: 2px 20px 2px; scroll-padding-inline: 20px; scroll-snap-type: x proximity; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
   #layer .sheet-chips::-webkit-scrollbar { display: none; }
   #layer .sheet-chips .nb { flex: none; min-height: 44px; padding: 0 14px; gap: 6px; white-space: nowrap; font-size: 15px; scroll-snap-align: start; }
   #layer .sheet-chips .nb-name { border-bottom: 0; }

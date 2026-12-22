@@ -8,7 +8,7 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
   let name = 'hidden';
   let H = innerHeight;
   const height = () => el.offsetHeight || H * 0.92;
-  const shown = (d) => ({ peek: 148, half: H * 0.52, full: H * 0.92 }[d] ?? 0);
+  const shown = (d) => ({ peek: 148, half: H * 0.5, full: H * 0.92 }[d] ?? 0);
   const yOf = (d) => height() - shown(d);
   const y = spring({
     k: 300, c: 30, from: 1e4, eps: 0.2,
@@ -32,7 +32,7 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
   el.addEventListener('touchstart', (e) => {
     if (name === 'hidden' || e.touches.length > 1) return;
     const grip = !!e.target.closest('.layer-grip, #runhead, .sheet-head');
-    g = { y0: e.touches[0].clientY, y: e.touches[0].clientY, base: y.x, mode: grip ? 'sheet' : 'undecided', samples: [[performance.now(), e.touches[0].clientY]] };
+    g = { y0: e.touches[0].clientY, y: e.touches[0].clientY, base: y.x, mode: grip ? 'sheet' : 'undecided', moved: false, samples: [[performance.now(), e.touches[0].clientY]] };
     y.stop();
   }, { passive: true });
   el.addEventListener('touchmove', (e) => {
@@ -46,8 +46,9 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
     }
     if (g.mode !== 'sheet') return;
     e.preventDefault();
+    g.moved = true;
     g.samples.push([performance.now(), ty]);
-    if (g.samples.length > 6) g.samples.shift();
+    if (g.samples.length > 12) g.samples.shift();
     const lo = yOf('full');
     let v = g.base + dy;
     if (v < lo) v = lo - (lo - v) * 0.25; // rubber band above full
@@ -58,18 +59,22 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
     const s = g.samples;
     const was = g;
     g = null;
-    if (was.mode !== 'sheet') return;
-    const vel = s.length > 1 ? (s[s.length - 1][1] - s[0][1]) / Math.max(1, s[s.length - 1][0] - s[0][0]) : 0; // px per ms, down is positive
+    if (was.mode !== 'sheet' || !was.moved) { if (name !== 'hidden') y.set(yOf(name)); return; } // a tap moves nothing, but it may have caught the sheet in flight
+    // velocity over the last 90ms only: a finger that paused before lifting is not a flick
+    const t1 = s.length ? s[s.length - 1][0] : 0;
+    const stale = performance.now() - t1 > 160; // the finger rested before lifting
+    const recent = stale ? [] : s.filter(([t]) => t1 - t <= 90);
+    const vel = recent.length > 1 ? (recent[recent.length - 1][1] - recent[0][1]) / Math.max(1, recent[recent.length - 1][0] - recent[0][0]) : 0; // px per ms, down is positive
     const at = [...DETENTS].map((d) => ({ d, off: yOf(d) }));
     const proj = y.x + vel * 140;
     let best = at.reduce((a, b) => (Math.abs(b.off - proj) < Math.abs(a.off - proj) ? b : a));
     if (Math.abs(vel) > 0.5) {
+      // a flick goes exactly one stop on from where the sheet was, and only a flick down from peek dismisses
       const i = DETENTS.indexOf(name === 'hidden' ? 'peek' : name);
       const nx = vel < 0 ? Math.min(2, i + 1) : Math.max(-1, i - 1);
       if (nx < 0) return dismiss();
       best = at[nx];
-    }
-    if (proj > yOf('peek') + 70) return dismiss();
+    } else if (proj > yOf('peek') + 70) return dismiss();
     to(best.d);
   };
   const dismiss = () => { to('hidden'); onDismiss?.(); };

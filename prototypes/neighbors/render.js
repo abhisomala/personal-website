@@ -226,7 +226,7 @@ export function reading(id, engine, arrival) {
     // A link back to where you came from lives in the note under the line, not in a second marker.
     const out = near.filter((n) => n.a.id === sid && !(landed && n.to === arrival.from));
     const marks = out.map((n) => nb(id, n)).join('');
-    return `<${tag} class="${cls}${landed ? ' landed' : ''}"${sid ? ` data-s="${sid}" tabindex="-1"` : ''}>${body ?? `<span class="said-line">${esc(text)}</span>`}${marks ? `<span class="marks">${marks}</span>` : ''}</${tag}>${landed ? came(tag === 'li' ? 'li' : 'div') : ''}`;
+    return `<${tag} class="${cls}${landed ? ' landed' : ''}"${sid ? ` data-s="${sid}" tabindex="-1"` : ''}>${body ?? `<span class="said-line">${esc(text)}</span>`}${marks ? `<span class="marks"><span class="marks-lab">nearest sentence in</span>${marks}</span>` : ''}</${tag}>${landed ? came(tag === 'li' ? 'li' : 'div') : ''}`;
   };
   const facts = (list) => `<ol class="facts">${list.map((f) => sentence(f, 'li')).join('')}</ol>`;
   const notes = r.notes.filter(Boolean);

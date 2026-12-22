@@ -107,6 +107,24 @@ export function createLayer({ engine, field, hooks = {} }) {
     list.forEach((b, i) => b.animate({ opacity: [0, 1], transform: ['translateY(8px)', 'none'] }, { duration: 320, delay: delay + Math.min(i, 14) * 30, easing: EASE, fill: 'backwards' }));
   }
 
+  // the chip row is cut by its fade: once a session it slides 28px and back, so the clip reads as scrollable
+  function nudgeChips() {
+    const row = article.querySelector('.sheet-chips');
+    if (!row || reduced.matches || row.scrollWidth <= row.clientWidth + 4) return;
+    try { if (sessionStorage.getItem('nn-chips') === '1') return; sessionStorage.setItem('nn-chips', '1'); } catch { /* private mode */ }
+    const t0 = performance.now() + 900;
+    const stop = () => { row._nudge = false; };
+    row._nudge = true;
+    row.addEventListener('touchstart', stop, { once: true, passive: true });
+    const step = (t) => {
+      if (!row._nudge || !row.isConnected) return;
+      const p = Math.min(1, Math.max(0, (t - t0) / 900));
+      if (p < 1) row.scrollLeft = 28 * Math.sin(p * Math.PI);
+      if (p < 1) requestAnimationFrame(step); else row.scrollLeft = 0;
+    };
+    requestAnimationFrame(step);
+  }
+
   // ---- open and close ----
   function open(w, st, { from = null, instant = false, label = null } = {}) {
     if (state === 'closing') {
@@ -125,6 +143,7 @@ export function createLayer({ engine, field, hooks = {} }) {
     scroller.scrollTop = back;
     el.hidden = false;
     el.classList.add('on');
+    scroller.scrollTop = back; // set once the layer is visible: the browser restores a hidden scroller's old offset when it is shown again
     const h1 = article.querySelector('h1');
     if (phone()) {
       state = 'open';
@@ -132,7 +151,7 @@ export function createLayer({ engine, field, hooks = {} }) {
       sheet ||= createSheet(el, scroller, { onDetent: (d) => hooks.detent?.(d), onDismiss: () => hooks.dismiss?.() });
       sheet.to(back ? 'full' : 'half', { snap: instant });
       if (back) scroller.scrollTop = back;
-      if (!instant) { rise(blocks(), 200); h1.animate({ opacity: [0, 1] }, { duration: 260, delay: 120, fill: 'backwards' }); }
+      if (!instant) { rise(blocks(), 200); h1.animate({ opacity: [0, 1] }, { duration: 260, delay: 120, fill: 'backwards' }); nudgeChips(); }
       hooks.opened?.();
       return;
     }

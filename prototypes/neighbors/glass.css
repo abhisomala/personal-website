@@ -1,0 +1,53 @@
+/* glass: the one floating material. Only chrome that floats over the field uses it: the nav pill, search, zoom, the opening-line pill and the phone dock.
+   Case panel, statement, captions, evidence and the sheet body stay on solid paper. */
+:root {
+  --glass-thin: rgb(246 248 249 / .72);
+  --glass-reg: rgb(246 248 249 / .86);
+  --glass-blur: blur(16px) saturate(1.4);
+  --glass-edge: 1px solid rgb(19 26 34 / .09);
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / .75);
+  --glass-shadow: 0 1px 2px rgb(19 26 34 / .05), 0 8px 24px -10px rgb(19 26 34 / .14);
+  --r-pill: 22px; --r-search: 16px; --r-small: 16px; --r-dock: 20px 20px 0 0;
+}
+
+.glass,
+.pill, .zoom button, .home, #cmd .s-bar,
+#cmd .s-drop, .dock {
+  background: var(--glass-thin);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-edge);
+  box-shadow: var(--glass-hi), var(--glass-shadow);
+}
+.glass--reg, #cmd .s-drop, .dock { background: var(--glass-reg); }
+
+/* radii and the small-control targets */
+.pill { border-radius: var(--r-pill); }
+#cmd .s-bar { border-radius: var(--r-pill); }
+#cmd .s-drop { border-radius: var(--r-search); }
+.zoom button { border-radius: var(--r-small); position: relative; color: var(--ink); }
+.zoom button:hover:not(:disabled) { background: var(--glass-reg); border-color: rgb(19 26 34 / .22); }
+.zoom button::after, .home::after { content: ""; position: absolute; inset: -6px; }
+.home { border-radius: var(--r-small); min-height: 32px; }
+.zoom button[data-z="fit"] { color: var(--ink); }
+.zoom button:disabled { opacity: 1; color: var(--ink-3); }
+.dock { border-radius: var(--r-dock); border-width: 1px 0 0; }
+
+/* the phone keeps its own pill and search button as they were */
+@media (max-width: 599px) {
+  .pill { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none; }
+  .zoom button { min-width: 44px; height: 44px; border-radius: 22px; }
+  .zoom button::after { display: none; }
+  .home { min-height: 44px; }
+}
+
+/* no blur available: a near-solid paper reads the same */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .pill, .zoom button, .home, #cmd .s-bar, #cmd .s-drop, .dock { background: rgb(244 246 247 / .97); }
+  @media (max-width: 599px) { .pill { background: none; } }
+}
+/* the visitor asked for less transparency: solid paper, the same hairline */
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .pill, .zoom button, .home, #cmd .s-bar, #cmd .s-drop, .dock { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--rule); }
+  @media (max-width: 599px) { .pill { background: none; } }
+}

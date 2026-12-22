@@ -37,3 +37,15 @@ html.field.ready, html.field.ready body { overflow: hidden; height: 100%; }
 
 /* narrow windows that are not phones (tablet, 200% zoom): the name gives way to the navigation, never under it */
 @media (min-width: 600px) and (max-width: 860px) { #stage .name { font-size: 21px; } #stage .pill { gap: 0; } #stage .pill a { padding-inline: 10px; } }
+
+/* press and hover gaps found in the state audit: every link-like control answers a press in 80ms */
+#labels a.wl:active { background-size: 100% 3px; transition-duration: .08s; }
+.statement .nearest a, #runhead a, .dock .chips a { transition: text-decoration-color .14s, opacity .14s, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+.statement .nearest a:hover, #runhead a:hover { text-decoration-color: currentColor; }
+.statement .nearest a:active, #runhead a:active { opacity: .65; transition-duration: .08s; }
+.dock .chips a:active { transform: scale(.97); transition-duration: .08s; }
+.c-email, .copy-note, button.print { transition: color .14s, background-color .14s, opacity .14s, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+.c-email:hover { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+.c-email:active, .copy-note:active, button.print:active { transform: scale(.98); transition-duration: .08s; }
+#labels a.wl.kin.quiet { animation: none; }
+@media (prefers-reduced-motion: reduce) { .dock .chips a:active, .c-email:active, .copy-note:active, button.print:active { transform: none; } }
