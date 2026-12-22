@@ -1,10 +1,11 @@
 // Appearance: system by default, a manual override persists. The head script has already set data-theme before first paint.
 const KEY = 'nn-theme';
-const root = document.documentElement;
-const mq = matchMedia('(prefers-color-scheme: dark)');
+const DOM = typeof document !== 'undefined'; // prerender.mjs imports engine.js in node
+const root = DOM ? document.documentElement : { dataset: {} };
+const mq = DOM ? matchMedia('(prefers-color-scheme: dark)') : { matches: false, addEventListener() {} };
 const ORDER = ['system', 'light', 'dark'];
 const LABEL = { system: 'System', light: 'Light', dark: 'Dark' };
-const read = () => { try { const v = localStorage.getItem(KEY); return ORDER.includes(v) ? v : 'system'; } catch { return 'system'; } };
+const read = () => { if (!DOM) return 'system'; try { const v = localStorage.getItem(KEY); return ORDER.includes(v) ? v : 'system'; } catch { return 'system'; } };
 const resolve = (pref) => (pref === 'system' ? (mq.matches ? 'dark' : 'light') : pref);
 
 let pref = read();
@@ -47,9 +48,11 @@ export function themeToggle(host) {
   return b;
 }
 
-mq.addEventListener('change', () => { if (pref === 'system') apply('system'); });
-addEventListener('storage', (e) => { if (e.key === KEY) apply(read()); });
-apply(pref);
+if (DOM) {
+  mq.addEventListener('change', () => { if (pref === 'system') apply('system'); });
+  addEventListener('storage', (e) => { if (e.key === KEY) apply(read()); });
+  apply(pref);
+}
 
 // ---- canvas and per-group colours: the dark set is tuned by hand (hue kept, lightness lifted, 4.5:1 for text on the charcoal paper)
 const DARK_MARK = { opensight: '#6E93E6', serenade: '#4FB0BA', wildfire: '#E57A60', algae: '#63B57D', work: '#A38AD8', impact: '#CFAA3E', awards: '#CFAA3E', skills: '#8C97A3', contact: '#8C97A3', about: '#E6E9EC' };
