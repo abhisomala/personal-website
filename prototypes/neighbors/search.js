@@ -90,10 +90,11 @@ export function createSearch(engine, figure, router, { peek }) {
       ready: meaning ? 'Meaning search on' : 'Meaning search off',
       error: 'Meaning search could not load. Retry',
     }[model];
-    toggle.textContent = label;
+    const stored = !!preset && model !== 'ready'; // a chip's query ships with its own vector, so it is a meaning result with no download
+    toggle.textContent = stored ? 'Meaning search on (stored query)' : label;
     toggle.disabled = model === 'loading';
     toggle.dataset.model = model;
-    toggle.setAttribute('aria-pressed', String(model === 'ready' && meaning));
+    toggle.setAttribute('aria-pressed', String(stored || (model === 'ready' && meaning)));
     if (!cycle) input.placeholder = model === 'ready' && meaning ? 'Search by meaning' : 'Search my work';
     input.setAttribute('aria-label', model === 'ready' && meaning ? 'Search by meaning' : 'Search my work');
     bar.style.transform = `scaleX(${model === 'loading' ? Math.max(pct, 2) / 100 : 0})`;
@@ -186,6 +187,7 @@ export function createSearch(engine, figure, router, { peek }) {
       }
       return `<li id="s-${k}" role="option" aria-selected="false" aria-label="${esc(`${placeOf(p)}. ${p.text}. ${tip}`)}" style="--i:${k}">${mark(p.g)}<span><span class="s-work">${esc(placeOf(p))}</span><span class="s-said">${esc(p.text)}</span></span><span class="s-score" title="${tip}"><span class="s-segs" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => `<i${n <= segs ? ' class="on"' : ''}></i>`).join('')}</span><span>${label}</span></span></li>`;
     }).join('');
+    list.dataset.mode = mode;
 
     const failed = model === 'error' ? 'Meaning search could not load, keywords only. ' : '';
     let text = failed.trim();
@@ -305,7 +307,7 @@ export function createSearch(engine, figure, router, { peek }) {
   }
 
   // Escape clears first and closes second. The close, a click outside and the close button all run the same reverse. keep: a work took over the camera.
-  function reset() { input.value = ''; preset = null; run(); }
+  function reset() { input.value = ''; preset = null; paintToggle(); run(); }
   function close({ keep = false, focus = false } = {}) {
     if (!box.classList.contains('on') || emerge.to === 0) return;
     turn++;
@@ -324,7 +326,7 @@ export function createSearch(engine, figure, router, { peek }) {
     const chip = e.target.closest('[data-preset]');
     const li = e.target.closest('[role="option"]');
     if (chip) {
-      preset = chip.dataset.preset;
+      preset = chip.dataset.preset; paintToggle();
       input.value = chip.textContent;
       input.focus();
       run();
@@ -342,7 +344,7 @@ export function createSearch(engine, figure, router, { peek }) {
     else load();
     input.focus();
   });
-  input.addEventListener('input', () => { preset = null; run(); });
+  input.addEventListener('input', () => { preset = null; paintToggle(); run(); });
   input.addEventListener('keydown', (e) => {
     const n = rows.length;
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {

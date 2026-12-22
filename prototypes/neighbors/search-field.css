@@ -45,3 +45,7 @@
 @media (prefers-reduced-motion: reduce) {
   #cmd .s-model::before, #cmd .s-segs i { transition: none; }
 }
+
+/* keyword rows carry no meter: a count of matched words says nothing about meaning, and the cosine is only shown when a vector made it */
+#s-list[data-mode="keyword"] .s-score { display: none; }
+#stage[data-search] .zoom { opacity: 0; pointer-events: none; transition: opacity .15s; }

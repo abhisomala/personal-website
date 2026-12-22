@@ -31,3 +31,9 @@
   .find kbd.pressed, .find.pull svg { animation: none; }
   .pill a:active, .find:active, .zoom button:active { transform: none; }
 }
+
+/* the page itself never scrolls in field mode: focus and scrollIntoView inside layers must not nudge the masthead */
+html.field.ready, html.field.ready body { overflow: hidden; height: 100%; }
+
+/* narrow windows that are not phones (tablet, 200% zoom): the name gives way to the navigation, never under it */
+@media (min-width: 600px) and (max-width: 860px) { #stage .name { font-size: 21px; } #stage .pill { gap: 0; } #stage .pill a { padding-inline: 10px; } }

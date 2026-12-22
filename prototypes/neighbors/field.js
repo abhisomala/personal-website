@@ -849,7 +849,7 @@ export function createField(root, { P, E }) {
     W = w;
     H = h;
     phone = W < 600;
-    stacked = phone || H > W * 1.1;
+    stacked = phone || H > W * 1.1 || H < 520; // a short window (200% zoom) stacks the statement over the field rather than beside it
     const m = phone ? { l: 22, r: 22, t: 84, b: 190 } : stacked ? { l: 40, r: 40, t: 100, b: 130 } : { l: 56, r: 56, t: 104, b: 78 };
     // statement size first: it decides where the opening line can sit, and keeps its neighbours in sight
     const hx = stacked ? W * 0.5 : W * 0.47;
