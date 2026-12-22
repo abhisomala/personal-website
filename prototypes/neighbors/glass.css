@@ -4,9 +4,10 @@
   --glass-thin: rgb(246 248 249 / .72);
   --glass-reg: rgb(246 248 249 / .86);
   --glass-blur: blur(16px) saturate(1.4);
-  --glass-edge: 1px solid rgb(19 26 34 / .09);
+  --glass-edge: 1px solid rgb(var(--ink-rgb) / .09);
   --glass-hi: inset 0 1px 0 rgb(255 255 255 / .75);
-  --glass-shadow: 0 1px 2px rgb(19 26 34 / .05), 0 8px 24px -10px rgb(19 26 34 / .14);
+  --glass-solid: rgb(244 246 247 / .97);
+  --glass-shadow: 0 1px 2px rgb(var(--ink-rgb) / .05), 0 8px 24px -10px rgb(var(--ink-rgb) / .14);
   --r-pill: 22px; --r-search: 16px; --r-small: 16px; --r-dock: 20px 20px 0 0;
 }
 
@@ -26,7 +27,7 @@
 #cmd .s-bar { border-radius: var(--r-pill); }
 #cmd .s-drop { border-radius: var(--r-search); }
 .zoom button { border-radius: var(--r-small); position: relative; color: var(--ink); }
-.zoom button:hover:not(:disabled) { background: var(--glass-reg); border-color: rgb(19 26 34 / .22); }
+.zoom button:hover:not(:disabled) { background: var(--glass-reg); border-color: rgb(var(--ink-rgb) / .22); }
 .zoom button::after, .home::after { content: ""; position: absolute; inset: -6px; }
 .home { border-radius: var(--r-small); min-height: 32px; }
 .zoom button[data-z="fit"] { color: var(--ink); }
@@ -43,7 +44,7 @@
 
 /* no blur available: a near-solid paper reads the same */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .pill, .zoom button, .home, #cmd .s-bar, #cmd .s-drop, .dock { background: rgb(244 246 247 / .97); }
+  .glass, .pill, .zoom button, .home, #cmd .s-bar, #cmd .s-drop, .dock { background: var(--glass-solid); }
   @media (max-width: 599px) { .pill { background: none; } }
 }
 /* the visitor asked for less transparency: solid paper, the same hairline */

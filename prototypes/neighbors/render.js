@@ -21,7 +21,7 @@ const SHAPES = {
   diamond: '<polygon points="0,-4.8 4.8,0 0,4.8 -4.8,0"/>',
 };
 export const mark = (g) =>
-  `<svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" fill="${GROUPS[g].color}">${SHAPES[GROUPS[g].mark]}</svg>`;
+  `<svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-${g})">${SHAPES[GROUPS[g].mark]}</svg>`;
 
 // A footnote-style marker: the neighbor's mark, name and cosine score. Weak links say so.
 // `from` is the work the link starts at (null for the opening line). `n` is a bridge.
@@ -146,9 +146,11 @@ export function stage(P) {
   const near = heroWorks(P, 5);
   const link = (n) => `<a href="#work-${n.to}">${esc(BY_ID[n.to].name)} <span class="score">${fmt(n.score)}</span></a>`;
   return `<header class="bar"><a class="name" href="#top">${esc(C.person.name)}</a><p class="role">${esc(C.copy.person.short.replace(/\.$/, ''))}</p></header>
-<nav class="pill" aria-label="Sections"><span class="ul" aria-hidden="true"></span>${navLinks()}<button type="button" class="find" disabled aria-keyshortcuts="/" aria-label="Search"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><kbd aria-hidden="true">/</kbd></button></nav>
+<nav class="pill" aria-label="Sections"><span class="ul" aria-hidden="true"></span>${navLinks()}<span class="theme-host" role="presentation"></span></nav>
+<button type="button" class="find explore" disabled aria-keyshortcuts="/ Meta+K Control+K" aria-haspopup="dialog">${lens}<span class="explore-label">Explore my work</span><kbd aria-hidden="true">/</kbd></button>
+<span class="theme-host theme-host--phone" role="presentation"></span>
 <div class="statement" id="statement"><p class="eyebrow" aria-hidden="true">Opening line, measured against my work</p><p class="line" aria-hidden="true">${esc(C.person.line)}</p><nav class="nearest" aria-label="Nearest work to my opening line"><span>nearest:</span> ${near.slice(0, 3).map(link).join(' <i aria-hidden="true">·</i> ')}</nav></div>
-<aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips">${near.slice(0, 3).map(link).join('')}</div><nav class="dock-nav" aria-label="Sections">${navLinks()}<button type="button" class="find dock-find" disabled aria-keyshortcuts="/" aria-label="Search">${lens}</button></nav></aside>`;
+<aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips">${near.slice(0, 3).map(link).join('')}</div><nav class="dock-nav" aria-label="Sections">${navLinks()}<button type="button" class="find dock-find explore" disabled aria-keyshortcuts="/" aria-label="Explore my work">${lens}<span class="explore-label">Explore my work</span></button></nav></aside>`;
 }
 
 export const figcap = (P) =>

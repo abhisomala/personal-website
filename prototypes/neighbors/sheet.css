@@ -1,7 +1,7 @@
 /* sheet.css: case studies and section layers. Editorial type, evidence as the centrepiece, phone sheet order and reach.
    Loaded after style.css and polish.css. Secondary text is tinted toward the work's own colour, never plain grey. */
 
-#layer, #sect { --tint: color-mix(in srgb, var(--accent, var(--ink)) 24%, #3A444F); }
+#layer, #sect { --tint: color-mix(in srgb, var(--accent, var(--ink)) 24%, var(--tint-base)); }
 #sect { --accent: var(--ink); }
 
 /* ---------- reading ---------- */

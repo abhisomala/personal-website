@@ -1,7 +1,7 @@
 // The case study layer: it grows out of the work's label over the live field, and the field keeps ringing the sentence being read.
 // Desktop is a panel that opens by clip-path from the label. Phone is a bottom sheet with detents (sheet.js).
 import { BY_ID, bridges } from './graph.js';
-import { groupTextColor } from './engine.js';
+import { groupTextColor, groupTextVar } from './engine.js';
 import { reading, runhead, nb } from './render.js';
 import { spring, reduced } from './spring.js';
 import { createSheet } from './sheet.js';
@@ -96,7 +96,7 @@ export function createLayer({ engine, field, hooks = {} }) {
       const list = bridges(w, engine.P).map((n) => nb(w, n)).join('');
       article.querySelector('.work-head').insertAdjacentHTML('afterend', `<nav class="sheet-chips" aria-label="Nearest work">${list}</nav>`);
     }
-    el.style.setProperty('--accent', groupTextColor(BY_ID[w].g));
+    el.style.setProperty('--accent', groupTextVar(BY_ID[w].g));
     el.setAttribute('aria-label', `${BY_ID[w].name}, case study`);
     work = w;
     held = null;

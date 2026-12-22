@@ -10,6 +10,7 @@ import { createRouter } from './follow.js';
 import { createSearch } from './search.js';
 import { page } from './render.js';
 import { createPolish } from './polish.js';
+import { themeToggle } from './theme.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -53,6 +54,7 @@ createEngine()
     createContact();
     createPolish(engine);
     for (const b of document.querySelectorAll('button.find')) b.disabled = false;
+    for (const h of document.querySelectorAll('.theme-host')) themeToggle(h);
     // first impression: no intro screen. The claim is already there, and the words around it resolve outward by distance from it.
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const s = $('#statement').getBoundingClientRect();

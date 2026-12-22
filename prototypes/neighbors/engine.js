@@ -1,5 +1,6 @@
 // Semantic retrieval engine for Nearest Neighbors 2.0.
 // Reuses ../shared/content.js, ../nearest/corpus.js, and ../nearest/embeddings.json directly.
+import { isDark, darkMark, darkText } from './theme.js';
 import { buildCorpus, GROUPS, PRESETS, deq, mapdemoRelevant } from '../nearest/corpus.js';
 
 const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm';
@@ -12,7 +13,9 @@ const GROUP_TEXT_INK = {
   awards: '#7D600C',
 };
 
-export const groupTextColor = (g) => GROUP_TEXT_INK[g] ?? GROUPS[g]?.ink ?? GROUPS[g]?.color ?? '#131A22';
+export const groupTextColor = (g) => (isDark() ? darkText(g) : null) ?? GROUP_TEXT_INK[g] ?? GROUPS[g]?.ink ?? GROUPS[g]?.color ?? '#131A22';
+export const groupTextVar = (g) => `var(--tx-${g})`;
+export const groupMarkColor = (g) => (isDark() ? darkMark(g) : null) ?? GROUPS[g]?.color;
 
 export const unit = (v) => {
   let n = 0;

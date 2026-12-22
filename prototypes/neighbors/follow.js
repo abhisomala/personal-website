@@ -1,7 +1,7 @@
 // Routing, history and Follow. The field is always there. A history entry is a level: 0 overview, 1 neighbourhood, 2 case study.
 // Following a bridge keeps the sentence you were reading at the same screen height, and keeps the one you came from as a note.
 import { BY_ID, WORKS, bridges, fmt, HERO_ID, heroWorks, members } from './graph.js';
-import { groupTextColor } from './engine.js';
+import { groupTextColor, groupTextVar } from './engine.js';
 import { reduced } from './spring.js';
 
 const $ = (s) => document.querySelector(s);
@@ -127,7 +127,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     for (let dy = 14; dy <= 96; dy += 12) tries.push([r.left, r.bottom + 6 + dy], [r.right - w, r.bottom + 6 + dy], [(r.left + r.right - w) / 2, r.bottom + 6 + dy]);
     const pick = tries.map(([tx, ty]) => [clampX(tx), ty]).find(([tx, ty]) => ty > 60 && ty + h < innerHeight - 12 && !hit(tx, ty)) || [clampX(r.left), r.bottom + 6];
     const [x, y] = pick;
-    oc.style.setProperty('--c', groupTextColor(BY_ID[now.work].g));
+    oc.style.setProperty('--c', groupTextVar(BY_ID[now.work].g));
     oc.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
     oc.inert = false;
     oc.classList.add('on');

@@ -2,7 +2,7 @@
 // Work and Experience are the field's own labels, flown into a ranked list. Desktop grows from the nav item, phone is a bottom sheet.
 import * as C from '../shared/content.js';
 import { BY_ID, heroNeighbors, fmt } from './graph.js';
-import { groupTextColor } from './engine.js';
+import { groupTextColor, groupTextVar } from './engine.js';
 import { esc, mark, span } from './render.js';
 import { resume } from './finish.js';
 import { reduced } from './spring.js';
@@ -47,7 +47,7 @@ export function createSections({ engine, field, hooks = {} }) {
   const list = (k) => {
     const rows = ROWS[k]().sort((a, b) => (best.get(b.id) ?? 0) - (best.get(a.id) ?? 0));
     const key = k === 'work' ? 'Ranked by how near each sits to my opening line, cosine' : 'Roles and public impact, ranked by the same similarity';
-    return `<p class="s-key">${key}</p><ol class="s-rows">${rows.map((r, i) => `<li><a class="srow" href="#work-${r.id}" data-open="${r.id}" data-glow="${r.id}" style="--c:${groupTextColor(BY_ID[r.id].g)}">
+    return `<p class="s-key">${key}</p><ol class="s-rows">${rows.map((r, i) => `<li><a class="srow" href="#work-${r.id}" data-open="${r.id}" data-glow="${r.id}" style="--c:${groupTextVar(BY_ID[r.id].g)}">
 <span class="sr-no" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
 <span class="sr-main"><span class="sr-name">${esc(BY_ID[r.id].name)}</span>${r.role ? `<span class="sr-role">${esc(r.role)}</span>` : ''}<span class="sr-deck">${esc(r.deck)}</span></span>
 <span class="sr-meta">${r.meta.filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')}</span>

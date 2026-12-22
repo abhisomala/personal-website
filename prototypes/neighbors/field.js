@@ -1,14 +1,18 @@
 // The field: all 82 sentences placed by similarity, filling the viewport. Canvas draws contours, edges, points and the ride dot.
 // Every word is DOM (labels.js). One spring camera [zoom, centre x, centre y]. At rest the focus is the opening line.
 import { GROUPS } from '../nearest/corpus.js';
-import { groupTextColor, dot as dotp } from './engine.js';
+import { groupTextColor, groupTextVar, groupMarkColor, dot as dotp } from './engine.js';
+import { inkColor, ink3Color, inkRgb, contourScale, onTheme } from './theme.js';
 import { WORKS, BY_ID, HERO_ID, members, bridges, heroWorks, fmt } from './graph.js';
 import { spring, reduced } from './spring.js';
 import { solve, LEVELS } from './contours.js';
 import { createLabels } from './labels.js';
 
-const INK = '#131A22';
-const INK3 = '#66707B';
+let INK = inkColor();
+let INK3 = ink3Color();
+let IRGB = inkRgb();
+let CS = contourScale();
+const ia = (a) => `rgba(${IRGB},${a * CS})`;
 const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
@@ -188,9 +192,9 @@ export function createField(root, { P, E }) {
     .map((x, rank) => ({ ...x, l0: rank < 36 }));
   const L = createLabels($('#labels'), $('#terr'), {
     excerpts: exc,
-    works: WORKS.map((w) => ({ id: w.id, name: w.name, fan: near5.has(w.id), color: near5.has(w.id) ? groupTextColor(w.g) : '' })),
+    works: WORKS.map((w) => ({ id: w.id, name: w.name, fan: near5.has(w.id), color: near5.has(w.id) ? groupTextVar(w.g) : '' })),
     terrs: TERRS.map(([name]) => ({ name })),
-    fan: fan.map((n) => ({ first: n.rank === 0, text: fmt(n.score), color: groupTextColor(BY_ID[n.to].g) })),
+    fan: fan.map((n) => ({ first: n.rank === 0, text: fmt(n.score), color: groupTextVar(BY_ID[n.to].g) })),
   });
   for (const x of L.X) x.i0 = x.i;
   for (const w of L.W) w.shown = true;
@@ -259,6 +263,13 @@ export function createField(root, { P, E }) {
   let lastMove = 0;
   const moved = () => { lastMove = performance.now(); clearTimeout(settle); settle = setTimeout(arrange, 140); syncZoom(); };
 
+  // appearance switch: the canvas repaints in the new ink and fades up from a quieter frame (160ms, none under reduced motion). Text and chrome switch instantly.
+  onTheme(() => {
+    INK = inkColor(); INK3 = ink3Color(); IRGB = inkRgb(); CS = contourScale();
+    wake();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) canvas.animate({ opacity: [0.35, 1] }, { duration: 160, easing: 'ease-out' });
+  });
+
   function wake() {
     lastInput = performance.now();
     if (!ambient && !reduced.matches && !document.hidden) { ambient = setTimeout(tick, 33); }
@@ -295,13 +306,13 @@ export function createField(root, { P, E }) {
     // the lines fade with distance from the focus, so the rings read as ripples from the opening line
     const [fx, fy] = focusPt ? [Q.x.x, Q.y.x] : base[focus];
     const R = 0.85 * Math.max(W, H);
-    const shade = (peak) => { const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, R); g.addColorStop(0, `rgba(19,26,34,${peak})`); g.addColorStop(1, `rgba(19,26,34,${peak * 0.5})`); return g; };
+    const shade = (peak) => { const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, R); g.addColorStop(0, ia(peak)); g.addColorStop(1, ia(peak * 0.5)); return g; };
     const paint = (set, a) => {
       if (!set || a <= 0.01) return;
       ctx.globalAlpha = a;
       const band = new Path2D();
       for (const { level, path } of set) if (level === 0.4 || level === 0.45) band.addPath(path);
-      ctx.fillStyle = 'rgba(19,26,34,0.035)';
+      ctx.fillStyle = ia(0.035);
       ctx.fill(band, 'evenodd');
       for (const { level, path } of set) {
         const ring = level === LEVELS[LEVELS.length - 1];
@@ -320,7 +331,7 @@ export function createField(root, { P, E }) {
       ctx.globalAlpha = 0.35 * moi.x;
       const [mx, my] = base[moiI];
       const g = ctx.createRadialGradient(mx, my, 0, mx, my, R);
-      g.addColorStop(0, 'rgba(19,26,34,0.5)'); g.addColorStop(1, 'rgba(19,26,34,0.25)');
+      g.addColorStop(0, ia(0.5)); g.addColorStop(1, ia(0.25));
       ctx.strokeStyle = g;
       ctx.lineWidth = 1 / z;
       for (const { path } of moiSet) ctx.stroke(path);
@@ -440,7 +451,7 @@ export function createField(root, { P, E }) {
         t.hidden = !m;
         if (!m) return;
         t.dataset.i = m.i;
-        t.style.setProperty('--c', groupTextColor(P[m.i].g));
+        t.style.setProperty('--c', groupTextVar(P[m.i].g));
         t.lastChild.textContent = m.text;
         t.lastChild.hidden = !m.text;
         t.setAttribute('aria-label', `${P[m.i].text.slice(0, 60)}, off screen`);
@@ -511,7 +522,7 @@ export function createField(root, { P, E }) {
       ctx.strokeStyle = rgba(groupTextColor(P[i].g), k === 0 ? 0.95 : 0.7);
       ctx.stroke();
       const [x, y] = chipAt(bw);
-      chip.style.setProperty('--c', groupTextColor(P[i].g));
+      chip.style.setProperty('--c', groupTextVar(P[i].g));
       chip.style.opacity = String(clamp((p - 0.7) * 3.3) * a);
       chip.style.transform = `translate3d(${(x - chip.offsetWidth / 2).toFixed(1)}px,${(y - chip.offsetHeight / 2).toFixed(1)}px,0)`;
     }
@@ -557,7 +568,7 @@ export function createField(root, { P, E }) {
 
     // work-to-work bridges, barely there
     ctx.lineWidth = 0.75;
-    ctx.strokeStyle = 'rgba(19,26,34,0.055)';
+    ctx.strokeStyle = ia(0.055);
     ctx.beginPath();
     const atAll = P.map((_, i) => [sx[i], sy[i]]);
     for (const [a, b] of links) { const [x1, y1, qx, qy, x2, y2] = curvePoints(atAll, a, b, [W / 2, H / 2]); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(qx, qy, x2, y2); }
@@ -604,7 +615,7 @@ export function createField(root, { P, E }) {
       let keep = rl ? 1 : 1 - 0.68 * dim.x;
       if (searchSc) { const v = clamp(searchSc[i] / searchMax); keep = Math.min(1, 0.35 + 0.9 * v); r *= 1 + 0.9 * v; }
       if (rl) r *= 1 + (rl === 2 ? 0.3 : 0.4) * dim.x;
-      drawMark(ctx, G.mark, sx[i], sy[i], r, work ? rgba(G.color, (isC ? 1 : 0.72) * keep) : rgba(quiet ? INK3 : G.color, 0.45 * keep));
+      drawMark(ctx, G.mark, sx[i], sy[i], r, work ? rgba(groupMarkColor(P[i].g), (isC ? 1 : 0.72) * keep) : rgba(quiet ? INK3 : groupMarkColor(P[i].g), 0.45 * keep));
     });
     // opening line: filled, ringed
     drawMark(ctx, 'circle', sx[hero], sy[hero], 5, INK);
@@ -616,7 +627,7 @@ export function createField(root, { P, E }) {
     ctx.beginPath();
     ctx.arc(sx[hero], sy[hero], 22, 0, 7);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(19,26,34,0.25)';
+    ctx.strokeStyle = ia(0.25);
     ctx.stroke();
     // 24px leader from the statement to the ring
     if (away.x < 0.98) {
@@ -647,7 +658,7 @@ export function createField(root, { P, E }) {
       ctx.beginPath();
       ctx.arc(rx, ry, 17, 0, 7);
       ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(19,26,34,0.3)';
+      ctx.strokeStyle = ia(0.3);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -869,7 +880,7 @@ export function createField(root, { P, E }) {
     const selW = L.W.find((l) => l.id === sel);
     const tg = nbs.map((n) => L.W.find((l) => l.id === n.to));
     const cls = (l) => (l === selW ? 'sel' : tg.includes(l) ? 'tgt' : 'dim');
-    nbs.forEach((n, k) => { L.C[k].el.textContent = fmt(n.score); L.C[k].el.style.setProperty('--c', groupTextColor(BY_ID[n.to].g)); });
+    nbs.forEach((n, k) => { L.C[k].el.textContent = fmt(n.score); L.C[k].el.style.setProperty('--c', groupTextVar(BY_ID[n.to].g)); });
     L.sizeAll(cls);
     for (const it of [...L.X, ...L.C]) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }
     L.W.forEach((l) => sizeClass(l, cls(l)));

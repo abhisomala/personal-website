@@ -2,7 +2,7 @@
 
 /* ---------- resting composition, all widths ---------- */
 /* the caption reads on a solid backing, like the statement, and marks never sit under it (field.js keeps them clear) */
-.figcap { padding: 2px 0; border-radius: 10px; background: rgba(244, 246, 247, 0.94); box-shadow: 0 0 12px 10px rgba(244, 246, 247, 0.94); }
+.figcap { padding: 2px 0; border-radius: 10px; background: rgb(var(--paper-rgb) / 0.94); box-shadow: 0 0 12px 10px rgb(var(--paper-rgb) / 0.94); }
 /* in case mode the zoom stack sits above the caption, whatever its height */
 #stage[data-lvl="2"] .zoom { bottom: calc(var(--cap-h, 96px) + 44px); }
 /* "fit" is a state, not a ghost: it stays readable when there is nothing to fit */
