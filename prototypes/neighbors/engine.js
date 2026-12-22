@@ -73,13 +73,16 @@ export async function createEngine() {
 
   function keyword(q) {
     const t0 = performance.now();
-    const qs = [...new Set(tok(q))];
+    const qs = [...new Set(tok(q))].map((w) => [w, 1]);
+    // a word still being typed matches the words that begin with it, a little weaker than a whole word
+    const last = qs.length && !/\s$/.test(q) ? qs[qs.length - 1][0] : '';
+    if (last.length >= 3 && !DF.has(last)) for (const v of DF.keys()) if (v.startsWith(last)) qs.push([v, 0.7]);
     const sc = DOCS.map((d) =>
-      qs.reduce((s, w) => {
+      qs.reduce((s, [w, wt]) => {
         const f = d.filter((x) => x === w).length;
         if (!f) return s;
         const idf = Math.log(1 + (N - DF.get(w) + 0.5) / (DF.get(w) + 0.5));
-        return s + (idf * (f * 2.2)) / (f + 1.2 * (0.25 + (0.75 * d.length) / AVGDL));
+        return s + wt * (idf * (f * 2.2)) / (f + 1.2 * (0.25 + (0.75 * d.length) / AVGDL));
       }, 0)
     );
     const mx = Math.max(...sc) || 1;

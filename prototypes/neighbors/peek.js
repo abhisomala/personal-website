@@ -32,17 +32,32 @@ export function createPeek({ P }, field) {
   }
 
   // the card sits 8px from the thing it describes, above it, and flips below when there is no room. Keyboard and focus previews appear at once.
-  function show(html, a, who, side = 'auto', instant = false) {
+  function show(html, a, who, side = 'auto', instant = false, avoid = null) {
     box.innerHTML = html;
     box.hidden = false;
     box.classList.toggle('kb', instant);
     const w = box.offsetWidth;
     const h = box.offsetHeight;
     const above = a.top - 8 - h;
-    const below = side === 'below' || (side === 'auto' && above < 8);
-    const left = Math.max(12, Math.min(a.left + a.width / 2 - w / 2, innerWidth - w - 12));
-    box.style.left = `${Math.round(left)}px`;
-    box.style.top = `${Math.round(Math.max(8, Math.min(below ? a.bottom + 8 : above, innerHeight - h - 8)))}px`;
+    let below = side === 'below' || (side === 'auto' && above < 8);
+    // the card never covers the name of the mark's own group: it takes the first side that leaves the name and its underline clear
+    const lay = document.querySelector('#layer.on:not(.sheet)')?.getBoundingClientRect();
+    const room = lay && a.right <= lay.left + 8 ? lay.left - 12 : innerWidth - 12;
+    const clampX = (x) => Math.max(12, Math.min(x, room - w));
+    const clampY = (y) => Math.max(8, Math.min(y, innerHeight - h - 8));
+    const cx = a.left + a.width / 2;
+    const cy = a.top + a.height / 2;
+    const sides = {
+      above: [clampX(cx - w / 2), above], below: [clampX(cx - w / 2), a.bottom + 8],
+      right: [a.right + 10, clampY(cy - h / 2)], left: [a.left - 10 - w, clampY(cy - h / 2)],
+    };
+    const fits = ([x, y]) => y >= 8 && y + h <= innerHeight - 8 && x >= 12 && x + w <= room;
+    const hits = ([x, y]) => avoid && avoid.left < x + w + 4 && x - 4 < avoid.right && avoid.top < y + h + 4 && y - 4 < avoid.bottom;
+    const order = below ? ['below', 'above', 'right', 'left'] : ['above', 'below', 'right', 'left'];
+    const pick = avoid && side === 'auto' ? order.find((k) => fits(sides[k]) && !hits(sides[k])) : null;
+    const at = pick ? sides[pick] : null;
+    box.style.left = `${Math.round(at ? at[0] : clampX(cx - w / 2))}px`;
+    box.style.top = `${Math.round(at ? at[1] : Math.max(8, Math.min(below ? a.bottom + 8 : above, innerHeight - h - 8)))}px`;
     box.dataset.on = '1';
     owner = who;
   }
@@ -67,7 +82,7 @@ export function createPeek({ P }, field) {
     const [x, y] = field.pointAt(i);
     const open = () => show(
       `<p class="pk-tag">${esc(tagOf(p))}</p><p class="pk-said">${esc(p.text)}</p><p class="pk-near"><span class="score">${fmt(near.s)}</span> this sentence's nearest in <b>${esc(near.w.name)}</b>, ${esc(strength(near.s))}</p><p class="pk-said pk-nb">${esc(near.q.text)}</p>`,
-      { left: x - 6, top: y - 6, width: 12, height: 12, bottom: y + 6 }, null);
+      { left: x - 6, top: y - 6, width: 12, height: 12, right: x + 6, bottom: y + 6 }, null, 'auto', false, field.labelRect(workOf(p).id));
     if (how === 'press') open(); else wait = setTimeout(open, 120);
   }
 

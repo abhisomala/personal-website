@@ -176,10 +176,14 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     const clampX = (x) => Math.min(Math.max(x, 12), innerWidth - w - 12);
     const ctl = [...document.querySelectorAll('.zoom, .home, .dock')].map((e) => e.getBoundingClientRect()).filter((q) => q.width);
     const others = [...ctl, ...field.otherRects(now.work), { left: r.left - 2, right: r.right + 2, top: r.top - 2, bottom: r.bottom + 2 }];
+    const rings = field.heldPoints().map(([px, py]) => ({ left: px - 18, right: px + 18, top: py - 18, bottom: py + 18 }));
+    others.push(...rings);
     const hit = (x, y) => others.some((o) => x < o.right + 4 && x + w + 4 > o.left && y < o.bottom + 4 && y + h + 4 > o.top);
     // under the name first, then under its right end, then above it, then beside it, then sliding further down
     const tries = [[r.left, r.bottom + 6], [r.right - w, r.bottom + 6], [r.left, r.top - h - 6], [r.right + 10, r.top + (r.height - h) / 2], [r.right - w, r.top - h - 6]];
     for (let dy = 14; dy <= 96; dy += 12) tries.push([r.left, r.bottom + 6 + dy], [r.right - w, r.bottom + 6 + dy], [(r.left + r.right - w) / 2, r.bottom + 6 + dy]);
+    // a crowded neighbourhood: sweep the whole width at growing distances above and below the name
+    for (let dy = 14; dy <= 200; dy += 14) for (let tx = 12; tx <= innerWidth - w - 12; tx += 24) tries.push([tx, r.bottom + 6 + dy], [tx, r.top - h - 6 - dy]);
     const pick = tries.map(([tx, ty]) => [clampX(tx), ty]).find(([tx, ty]) => ty > 60 && ty + h < innerHeight - 12 && !hit(tx, ty)) || [clampX(r.left), r.bottom + 6];
     const [x, y] = pick;
     oc.style.setProperty('--c', groupTextVar(BY_ID[now.work].g));

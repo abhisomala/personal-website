@@ -87,7 +87,6 @@
 #stage[data-search] #field { opacity: 1; }
 #stage[data-search] .statement { filter: none; }
 #stage[data-search] .wl:not(.hit), #stage[data-search] .xl, #stage[data-search] .terr { filter: opacity(.35); }
-#stage[data-search] #labels > .chip:not(.qchip) { opacity: .12 !important; }
 #stage[data-search] .wl.hit { filter: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; -webkit-text-stroke: .35px currentColor; }
 #stage[data-search] .zoom { opacity: 0; pointer-events: none; transition: opacity .15s; }
 

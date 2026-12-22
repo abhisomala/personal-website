@@ -145,6 +145,37 @@ function anchored(x, y, r, w, h, taken, marks, W, H, { loose = false, reach = 0,
   return b ? { box: b, lead: rectGap(b, x, y) > r + GAP + 18 } : null;
 }
 
+// A project label belongs to its own marks. Every candidate sits beside one mark of the labelled work, within OWN_MAX of it, and nearer to it
+// than to any mark of another group. Returns { box, mark, gap, lead } or null, in which case the label is not drawn.
+const OWN_MAX = 36;
+const LEAD_MAX = 24;
+function attachOwn(own, other, at, w, h, taken, marks, W, H, { loose = false, pref = -1, centre = null, r = 6, only = false, free = false } = {}) {
+  const okBox = (box, strict, skip) => !(box.x < lim.x0 || box.y < lim.y0 || box.x + w > Math.min(W - 6, lim.x1) || box.y + h > Math.min(H - 6, lim.y1)
+    || taken.some((t) => overlap(t, box))
+    || (strict && marks.some(([mx, my]) => (mx !== at[skip][0] || my !== at[skip][1]) && overlap(box, { x: mx - 5, y: my - 5, w: 10, h: 10 }))));
+  const ownGap = (box) => own.reduce((d, i) => Math.min(d, rectGap(box, at[i][0], at[i][1])), 1e9);
+  const otherGap = (box) => other.reduce((d, i) => Math.min(d, rectGap(box, at[i][0], at[i][1])), 1e9);
+  const inView = (i) => at[i][0] > 4 && at[i][0] < W - 4 && at[i][1] > 4 && at[i][1] < H - 4;
+  const order = (pref >= 0 && inView(pref) ? [pref] : []).concat(only && pref >= 0 ? [] : own.filter((i) => i !== pref && inView(i)).sort((a, b) => (centre ? Math.hypot(at[a][0] - centre[0], at[a][1] - centre[1]) - Math.hypot(at[b][0] - centre[0], at[b][1] - centre[1]) : 0)));
+  let best = null;
+  for (const strict of loose ? [true, false] : [true])
+    for (const [gi, g] of [r + GAP, r + 14, r + 22, r + 28].entries())
+      for (const [k, i] of order.entries()) {
+        const [x, y] = at[i];
+        const cand = [{ x: x + g, y: y - h / 2 }, { x: x - g - w, y: y - h / 2 }, { x: x + r * 0.3, y: y - g - h }, { x: x + r * 0.3, y: y + g }];
+        if (gi) cand.push({ x: x + g * 0.7, y: y - g * 0.7 - h }, { x: x - g * 0.7 - w, y: y - g * 0.7 - h }, { x: x + g * 0.7, y: y + g * 0.7 }, { x: x - g * 0.7 - w, y: y + g * 0.7 });
+        for (const c of cand) {
+          const box = { ...c, w, h };
+          if (!okBox(box, strict, i)) continue;
+          const og = ownGap(box);
+          if (og > OWN_MAX || (!free && otherGap(box) < Math.max(og + 4, 6))) continue;
+          const cost = free ? -(otherGap(box) - og) * 4 + gi : gi * 40 + (strict ? 0 : 100) + (i === pref ? 0 : 6 + k);
+          if (!best || cost < best.cost) best = { box, mark: i, gap: og, lead: og > 12 && og < LEAD_MAX, cost };
+        }
+      }
+  return best;
+}
+
 const project = (at, [z, mx, my], W, H) => at.map(([x, y]) => [W / 2 + (x - mx) * z, H / 2 + (y - my) * z]);
 
 // a quadratic bow, always curving away from the centre of the field
@@ -416,6 +447,7 @@ export function createField(root, { P, E }) {
   const mkQ = (cls, text = '') => { const el = document.createElement('span'); el.className = cls; el.textContent = text; el.setAttribute('aria-hidden', 'true'); el.style.opacity = '0'; root.querySelector('#labels').append(el); return el; };
   Q.tag = mkQ('qtag');
   Q.chips = [0, 1, 2].map(() => mkQ('chip qchip'));
+  Q.cf = Q.chips.map((el) => ({ el }));
   let tickSet = [];
   let tickPick = null;
   let tickOcc = null;
@@ -568,7 +600,7 @@ export function createField(root, { P, E }) {
       t.style.transform = `translate3d(${(tx - t.offsetWidth / 2).toFixed(1)}px,${(ty - t.offsetHeight / 2).toFixed(1)}px,0)`;
     }
     const a = Q.a.x;
-    if (a < 0.01) { if (Q.tag.style.opacity !== '0') { Q.tag.style.opacity = '0'; Q.chips.forEach((c) => (c.style.opacity = '0')); } return; }
+    if (a < 0.01) { if (Q.tag.style.opacity !== '0') { Q.tag.style.opacity = '0'; Q.cf.forEach((c) => L.fade(c, 0)); } return; }
     const qx = W / 2 + (Q.x.x - cx) * z;
     const qy = H / 2 + (Q.y.x - cy) * z;
     ctx.globalAlpha = a;
@@ -576,7 +608,7 @@ export function createField(root, { P, E }) {
       const i = Q.to[k];
       const p = Q.e[k].x;
       const chip = Q.chips[k];
-      if (i < 0 || p < 0.01) { chip.style.opacity = '0'; continue; }
+      if (i < 0 || p < 0.01) { L.fade(Q.cf[k], 0); continue; }
       const bw = curvePoints([[qx, qy], [sx[i], sy[i]]], 0, 1, [W / 2, H / 2]);
       ctx.beginPath();
       strokeBow(ctx, bw, clamp(p));
@@ -585,7 +617,7 @@ export function createField(root, { P, E }) {
       ctx.stroke();
       const [x, y] = chipAt(bw);
       chip.style.setProperty('--c', groupTextVar(P[i].g));
-      chip.style.opacity = String(clamp((p - 0.7) * 3.3) * a);
+      L.fade(Q.cf[k], clamp((p - 0.7) * 3.3) * a);
       chip.style.transform = `translate3d(${(x - chip.offsetWidth / 2).toFixed(1)}px,${(y - chip.offsetHeight / 2).toFixed(1)}px,0)`;
     }
     // the point: a dashed halo around a solid dot, unlike any sentence mark
@@ -847,13 +879,17 @@ export function createField(root, { P, E }) {
       const c = L.C[k];
       if (!c.on) return;
       const [x, y] = chipAt(curvePoints(at, n.ai, n.bi, [W / 2, H / 2]), n.t);
-      c.el.style.opacity = String(clamp((edgeP[k].x - 0.7) * 3.3)); // a score exists only while its edge is drawn
+      L.fade(c, clamp((edgeP[k].x - 0.7) * 3.3)); // a score exists only while its edge is drawn
       L.put(c, x - c.w / 2, y - c.h / 2);
     });
     TERRS.forEach((_, k) => { const c = cen(k, z, cx, cy); L.put(L.T[k], c[0] - L.T[k].w / 2, c[1] - L.T[k].h / 2); });
+    const edgeA = (1 - 0.82 * away.x) * (1 - 0.8 * Math.max(halo.a.x, Q.a.x));
     for (const [k, n] of fan.entries()) {
-      const [x, y] = chipAt(bow(n), L.S[k].t);
-      L.put(L.S[k], x - L.S[k].w / 2, y - L.S[k].h / 2);
+      const c = L.S[k];
+      const [x, y] = chipAt(bow(n), c.t);
+      L.put(c, x - c.w / 2, y - c.h / 2);
+      // the score fades with its edge: full at rest, gone when search or a case has stepped the edge back
+      L.fade(c, c.off || lvl > 0 ? 0 : clamp((edgeA - 0.2) / 0.6));
     }
     placeStatement(z, cx, cy);
     if (cursor !== null) { tag.style.transform = `translate3d(${Math.max(8, Math.min(sx[cursor] - tag.offsetWidth / 2, W - tag.offsetWidth - 8))}px,${sy[cursor] > 60 ? sy[cursor] - 38 : sy[cursor] + 16}px,0)`; }
@@ -905,6 +941,9 @@ export function createField(root, { P, E }) {
     return m.reduce((b, i) => (Math.hypot(at[i][0] - mx, at[i][1] - my) < Math.hypot(at[b][0] - mx, at[b][1] - my) ? i : b));
   };
   const fanAt = new Map(fan.map((n) => [n.to, n.i]));
+  const ownOf = new Map(WORKS.map((w) => [w.id, members(w.id, P).map((p) => idx.get(p.id))]));
+  const otherOf = new Map(WORKS.map((w) => [w.id, [...workAt].filter(([, wid]) => BY_ID[wid].g !== w.g).map(([i]) => i)]));
+  const attachW = (l, at, taken, marks, loose, pref = -1, r = 6, only = false, free = false) => attachOwn(ownOf.get(l.id), otherOf.get(l.id), at, l.w, l.h, taken, marks, W, H, { loose, pref, r, only, free, centre: at[centralOf(l.id, at, fanAt)] });
   const edgeSamples = (at) => fan.flatMap((n) => {
     const [x1, y1, qx, qy, x2, y2] = curvePoints(at, hero, n.i, [W / 2, H / 2]);
     return Array.from({ length: 12 }, (_, k) => { const t = (k + 0.5) / 12; const u = 1 - t; return [u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2]; });
@@ -939,7 +978,7 @@ export function createField(root, { P, E }) {
     // a score sits on its own edge at the first collision-free point, else it is not shown
     const placed = [];
     const ui = uiRects();
-    const SLOTS = [0.5, 0.4, 0.6, 0.3, 0.7];
+    const SLOTS = [0.7, 0.65, 0.75, 0.6, 0.8, 0.55, 0.5, 0.4, 0.3, 0.25]; // near the end node the score describes
     for (const [k, n] of fan.entries()) {
       const bowPts = curvePoints(at, hero, n.i, [W / 2, H / 2]);
       const cw = (L.S[k].w || 40) + 8;
@@ -950,7 +989,6 @@ export function createField(root, { P, E }) {
         || ui.some((r) => overlap({ x: p[0] - cw / 2, y: p[1] - ch / 2, w: cw, h: ch }, pad(r, 4)));
       L.S[k].t = null;
       L.S[k].off = true;
-      if (k >= 3 && z < 2) continue;
       for (const t of SLOTS) {
         const c = chipAt(bowPts, t);
         if (bad(c)) continue;
@@ -966,23 +1004,19 @@ export function createField(root, { P, E }) {
     for (const l of L.W) { const ci = centralOf(l.id, at, fanAt); l.c = ci; centrals.add(ci); }
     const put = (it, i, res, pd = 6) => { taken.push(pad(res.box, pd, 4)); it.lead = res.lead; slot(it, i, res.box.x - at[i][0], res.box.y - at[i][1]); };
     const attach = (it, i, reach = 0, loose = false, r = 6) => { const [x, y] = at[i]; return anchored(x, y, r, it.w, it.h, taken, marks, W, H, { loose, reach }); };
-    // the opening line's nearest works first, then the projects: these are named at any zoom and never hide
-    for (const l of L.W.filter((w) => w.fan)) {
-      const b = attach(l, l.c, 90, true) || attach(l, l.c, 260, true);
-      if (b) put(l, l.c, b); else hide(l);
-    }
+    // the opening line's nearest works first, then the projects: named at any zoom while they have a mark of their own in reach.
+    // A name never drifts to another group's marks: with none close enough it is not drawn (the dock, Work list and search still reach it).
+    const place = (l, loose = true) => {
+      const b = attachW(l, at, taken, marks, loose, l.fan ? l.c : -1, 6, l.fan);
+      if (b) { l.c = b.mark; centrals.add(b.mark); put(l, b.mark, b); } else hide(l);
+    };
+    for (const l of L.W.filter((w) => w.fan)) place(l);
     // territory words are back plane, but the remaining labels still keep clear of them
     terrRects(at).forEach((r) => taken.push(r));
     const KEY = ['opensight', 'wildfire', 'algae', 'serenade'];
-    L.W.filter((w) => !w.fan && KEY.includes(w.id)).forEach((l) => {
-      const b = attach(l, l.c, 90, true) || attach(l, l.c, 200, true);
-      if (b) put(l, l.c, b); else hide(l);
-    });
+    L.W.filter((w) => !w.fan && KEY.includes(w.id)).forEach((l) => place(l));
     // the other works come in at 1.2, and yield to anything already placed
-    L.W.filter((w) => !w.fan && !KEY.includes(w.id)).forEach((l) => {
-      const b = showWorks ? attach(l, l.c, 0, false) : null;
-      if (b) put(l, l.c, b); else hide(l);
-    });
+    L.W.filter((w) => !w.fan && !KEY.includes(w.id)).forEach((l) => { if (showWorks) place(l, false); else hide(l); });
     // sentences come in past 2: the field is made of his words
     const cap = z > 2 ? (phone ? 8 : 24) : 0;
     let n = 0;
@@ -991,8 +1025,7 @@ export function createField(root, { P, E }) {
       const b = attach(x, x.i0, 0, false, 3.5);
       if (b) { put(x, x.i0, b, 4); n++; } else hide(x);
     }
-    L.C.forEach((c) => { c.on = false; c.el.style.opacity = '0'; });
-    L.S.forEach((c) => { c.el.style.opacity = c.off ? '0' : ''; });
+    L.C.forEach((c) => { c.on = false; L.fade(c, 0); });
     blend.snap(0);
     blend.set(1);
     request();
@@ -1010,21 +1043,30 @@ export function createField(root, { P, E }) {
     const cls = (l) => (l === selW ? 'sel' : tg.includes(l) ? 'tgt' : 'dim');
     nbs.forEach((n, k) => { L.C[k].el.textContent = fmt(n.score); L.C[k].el.style.setProperty('--c', groupTextVar(BY_ID[n.to].g)); });
     L.sizeAll(cls);
-    for (const it of [...L.X, ...L.C]) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }
+    for (const it of [...L.X, ...L.C]) L.size(it);
     L.W.forEach((l) => sizeClass(l, cls(l)));
     const taken = [...uiRects().map((r) => pad(r, 4)), ...cover, { x: 0, y: 0, w: W, h: 70 }];
     const marks = [...at];
     const bows = nbs.map((n) => curvePoints(at, n.ai, n.bi, [W / 2, H / 2]));
     for (const bw of bows) for (let k = 0; k < 14; k++) marks.push(bowAt(bw, (k + 0.5) / 14));
+    const put = (it, i, res, pd = 5) => { taken.push(pad(res.box, pd, 3)); it.lead = res.lead; slot(it, i, res.box.x - at[i][0], res.box.y - at[i][1]); };
+    const ok = (it, i, reach, loose, r = 9) => { const [x, y] = at[i]; return anchored(x, y, r, it.w, it.h, taken, marks, W, H, { loose, reach }); };
+    // the selected work first, then its targets: these never hide
+    const placeW = (l, i) => { const b = attachW(l, at, taken, marks, true, i, 9) || attachW(l, at, taken, marks, true, i, 9, false, true); if (b) { l.c = b.mark; centrals.add(b.mark); put(l, b.mark, b); } else hide(l); };
+    centrals = new Set();
+    selW.c = nbs.length ? nbs[0].ai : bestHome(sel);
+    centrals.add(selW.c);
+    placeW(selW, selW.c);
     // a score sits on its edge at the first collision-free point, else it is not shown
+    const held = new Set([...members(sel, P).map((p) => idx.get(p.id)), ...nbs.flatMap((m) => [m.ai, m.bi])]); // the marks a score must not cover: the held work's and the bridge ends
     const placed = [];
-    const SLOTS = [0.5, 0.4, 0.6, 0.3, 0.7];
+    const SLOTS = [0.62, 0.7, 0.55, 0.78, 0.48, 0.4, 0.32, 0.85]; // toward the target end the score describes
     nbs.forEach((n, k) => {
       const ch = L.C[k];
       const cw = (ch.w || 44) + 8;
       const ch0 = (ch.h || 22) + 6;
       const bad = (p) => placed.some((q) => Math.abs(q[0] - p[0]) < cw && Math.abs(q[1] - p[1]) < ch0)
-        || at.some(([mx, my]) => Math.abs(mx - p[0]) < cw / 2 + 3 && Math.abs(my - p[1]) < ch0 / 2 + 3)
+        || at.some(([mx, my], mi) => held.has(mi) && Math.abs(mx - p[0]) < cw / 2 + 3 && Math.abs(my - p[1]) < ch0 / 2 + 3)
         || taken.some((r) => overlap({ x: p[0] - cw / 2, y: p[1] - ch0 / 2, w: cw, h: ch0 }, r));
       ch.on = false;
       for (const t of SLOTS) {
@@ -1036,18 +1078,10 @@ export function createField(root, { P, E }) {
         taken.push({ x: c[0] - ch.w / 2 - 3, y: c[1] - ch.h / 2 - 3, w: ch.w + 6, h: ch.h + 6 });
         break;
       }
-      if (!ch.on) ch.el.style.opacity = '0';
+      if (!ch.on) L.fade(ch, 0);
     });
-    for (let k = nbs.length; k < 3; k++) { L.C[k].on = false; L.C[k].el.style.opacity = '0'; }
-    L.S.forEach((c) => { c.el.style.opacity = '0'; });
-    const put = (it, i, res, pd = 5) => { taken.push(pad(res.box, pd, 3)); it.lead = res.lead; slot(it, i, res.box.x - at[i][0], res.box.y - at[i][1]); };
-    const ok = (it, i, reach, loose, r = 9) => { const [x, y] = at[i]; return anchored(x, y, r, it.w, it.h, taken, marks, W, H, { loose, reach }); };
-    // the selected work first, then its targets: these never hide
-    const placeW = (l, i) => { const b = ok(l, i, 90, true) || ok(l, i, 300, true); if (b) put(l, i, b); else hide(l); };
-    centrals = new Set();
-    selW.c = nbs.length ? nbs[0].ai : bestHome(sel);
-    centrals.add(selW.c);
-    placeW(selW, selW.c);
+    for (let k = nbs.length; k < 3; k++) { L.C[k].on = false; L.fade(L.C[k], 0); }
+    L.S.forEach((c) => L.fade(c, 0));
     nbs.forEach((n, k) => { tg[k].c = n.bi; centrals.add(n.bi); placeW(tg[k], n.bi); });
     // excerpts of the sentences the edges join
     const exWant = nbs.flatMap((n) => [n.bi, n.ai]);
@@ -1064,8 +1098,8 @@ export function createField(root, { P, E }) {
       l.c = i;
       const [x, y] = at[i];
       const inside = x > lim.x0 && x < Math.min(W - 6, lim.x1) && y > lim.y0 && y < Math.min(H - 6, lim.y1);
-      const b = inside && !phone && target[0] >= 1.2 ? ok(l, i, 0, false, 6) : null;
-      if (b) put(l, i, b, 4); else hide(l);
+      const b = inside && !phone && target[0] >= 1.2 ? attachW(l, at, taken, marks, false) : null;
+      if (b) { l.c = b.mark; put(l, b.mark, b, 4); } else hide(l);
     });
     blend.snap(0);
     blend.set(1);
@@ -1523,6 +1557,20 @@ export function createField(root, { P, E }) {
       lineFrom ||= target.slice();
       go(z, mx - ((left + right) / 2 - W / 2) / z, my - ((top + bottom) / 2 - H / 2) / z, byKey(), true);
     },
+    // every visible work name with its distance to the nearest own mark and to the nearest mark of another group, for tests
+    labelAudit() {
+      const c = canvas.getBoundingClientRect();
+      const gap = (r, x, y) => Math.hypot(Math.max(r.left - c.left - x, 0, x - (r.right - c.left)), Math.max(r.top - c.top - y, 0, y - (r.bottom - c.top)));
+      return L.W.filter((l) => l.el.isConnected && l.shown && +getComputedStyle(l.el).opacity > 0.05).map((l) => {
+        const r = l.el.getBoundingClientRect();
+        let own = 1e9; let other = 1e9;
+        for (const [i, wid] of workAt) {
+          const d = gap(r, sx[i], sy[i]);
+          if (wid === l.id) own = Math.min(own, d); else if (BY_ID[wid].g !== BY_ID[l.id].g) other = Math.min(other, d);
+        }
+        return { id: l.id, own: +own.toFixed(1), other: +other.toFixed(1), lead: !!l.lead };
+      });
+    },
     // every visible score with the edge it belongs to, for tests: each one must sit on a drawn edge
     scores() {
       const out = [];
@@ -1551,7 +1599,16 @@ export function createField(root, { P, E }) {
     get bridges() { return nbs; },
     labelRect(id) { const l = L.W.find((w) => w.id === id); return l ? l.el.getBoundingClientRect() : null; },
     // on-screen rects of every other visible word, so a control placed near the held name can keep clear of them
-    otherRects(id) { return [...L.W, ...L.X, ...L.C].filter((l) => l.id !== id && l.el.isConnected && +getComputedStyle(l.el).opacity > 0.05).map((l) => l.el.getBoundingClientRect()).filter((r) => r.width); },
+    // labels already on screen, plus the neighbours' labels that are still fading in: those are placed at their final spot so a control never lands where one is about to appear
+    otherRects(id) {
+      const out = [];
+      for (const l of [...L.W, ...L.X, ...L.C]) {
+        if (l.id === id || !l.el.isConnected) continue;
+        if (+getComputedStyle(l.el).opacity > 0.05) { const r = l.el.getBoundingClientRect(); if (r.width) out.push(r); }
+        else if (l.fan && L.W.includes(l)) { const r = this.labelTargetRect(l.id); if (r && r.width) out.push(r); }
+      }
+      return out;
+    },
     labelTargetRect(id) {
       const l = L.W.find((w) => w.id === id);
       if (!l) return null;
@@ -1562,6 +1619,8 @@ export function createField(root, { P, E }) {
     },
     labelEl(id) { return L.W.find((w) => w.id === id)?.el; },
     pointAt(i) { return [sx[i], sy[i]]; },
+    // screen points of the held work's marks and its bridge ends, so a control placed beside the name keeps off their rings
+    heldPoints() { return [...new Set([...members(sel, P).map((p) => idx.get(p.id)), ...nbs.flatMap((m) => [m.ai, m.bi])])].map((i) => [sx[i] + canvas.getBoundingClientRect().left, sy[i] + canvas.getBoundingClientRect().top]); },
     workPoint(id) { const l = L.W.find((w) => w.id === id); return l ? [sx[l.i], sy[l.i]] : null; },
     nearest(x, y, rad = 28) { return nearestTo(x, y, rad); },
     get stats() { return { W, H, box, z: cam[0].x, ambient: !!ambient, lvl, sel, mode, hot: +ringHot.x.toFixed(2), hotLevel: ringHot.level, leads: L.W.filter((l) => l.lead).map((l) => [l.id, l.dx, l.dy, l.i, l.c]) }; },

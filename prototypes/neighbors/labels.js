@@ -27,6 +27,14 @@ export function createLabels(host, terrHost, { works, terrs, fan, excerpts = [],
     W.forEach((l, i) => { probes[i].className = `wl probe${l.fan ? ' fan' : ''}${l.proj ? ' proj' : ''} ${cls(l)}`; probes[i].textContent = l.el.textContent; });
     W.forEach((l, i) => { l.w = probes[i].offsetWidth; l.h = probes[i].offsetHeight; });
   };
-  const measure = () => { for (const it of [...W, ...T, ...S, ...X, ...C]) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; } };
-  return { W, T, S, X, C, put, measure, make, sizeAll };
+  // a chip with no visible score is display:none, so it is shown for an instant to be measured
+  const size = (it) => { if (it.gone) it.el.style.display = ''; it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; if (it.gone) it.el.style.display = 'none'; };
+  const measure = () => { for (const it of [...W, ...T, ...S, ...X, ...C]) size(it); };
+  // opacity follows the edge a score sits on. Below .05 it is out of layout and out of the accessibility tree, and it can never show at 0,0.
+  const fade = (it, o) => {
+    const gone = !(o >= 0.05);
+    if (gone !== !!it.gone) { it.gone = gone; it.el.style.display = gone ? 'none' : ''; }
+    it.el.style.opacity = gone ? '0' : String(+o.toFixed(3));
+  };
+  return { W, T, S, X, C, put, measure, make, sizeAll, size, fade };
 }

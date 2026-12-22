@@ -109,7 +109,7 @@ export function createSearch(engine, figure, router, { peek }) {
     segM.disabled = model === 'loading';
     segM.dataset.model = model;
     segM.style.setProperty('--p', `${model === 'loading' ? Math.max(pct, 3) : 0}%`);
-    mb.textContent = model === 'idle' ? `${MODEL_MB} MB` : '';
+    mb.textContent = model === 'idle' ? `${MODEL_MB} MB download` : '';
     if (!cycle) input.placeholder = model === 'ready' && meaning ? 'Search by meaning' : 'Search my work';
     input.setAttribute('aria-label', model === 'ready' && meaning ? 'Search by meaning' : 'Search my work');
   }
@@ -205,7 +205,7 @@ export function createSearch(engine, figure, router, { peek }) {
     let text = failed.trim();
     if (weak) text = `Nothing close. Best match ${score2(best)} of 1.00`;
     else if (!rows.length) {
-      text = `${failed}0 of ${engine.P.filter(findable).length} sentences share a word with “${q}”.`;
+      text = `${failed}No searchable sentence has a word like “${q}”.`;
       if (model === 'loading') text += ' The meaning model is still downloading.';
     }
     note.textContent = text;

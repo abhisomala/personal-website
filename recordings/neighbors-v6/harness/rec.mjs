@@ -36,7 +36,12 @@ await w(1200); await still('arrival');
 const labels = p.locator('#labels .wl');
 if (!phone) { for (const i of [0, 3, 5]) { const bb = await labels.nth(i).boundingBox(); if (bb) await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 14 }); await w(700); if (i === 3) await still('hover'); } } else await w(1200);
 // 3 open a case
-await tap(labels.nth(3)); await w(2200); await still('case');
+// a named, visible project label (the nth label may be hidden by progressive disclosure)
+const target = labels.filter({ hasText: /^(OpenSight|Algae Bloom|Seren\[ad\]e)$/ }).locator('visible=true').first();
+await tap(await target.count() ? target : labels.nth(3)); await w(2000); await still('neighbourhood');
+// second action: Open case study
+const oc = p.locator('.opencase').first(); if (await oc.count()) { await tap(oc); await w(2400); }
+await still('case');
 // 4 follow a related work
 const follow = p.locator('#layer [data-follow], #layer a.nb').first();
 if (await follow.count()) { await follow.scrollIntoViewIfNeeded().catch(() => {}); await tap(follow); } await w(2200); await still('followed');

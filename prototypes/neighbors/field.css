@@ -30,3 +30,10 @@
 :root[data-theme="dark"] #labels .chip { box-shadow: 0 0 0 1px rgb(255 255 255 / .06); }
 :root[data-theme="dark"] #peek { box-shadow: 0 10px 28px -12px rgb(0 0 0 / .6); }
 #labels .chip:empty { display: none; } /* pooled chips with no score stay out of layout */
+
+/* dark: the statement's backing is a feathered pool of the paper colour, never a rectangle, so no edge shows against the stage gradient.
+   The territory words (Impact, Projects, Roles) are a quiet tint of the ink, below the labels' contrast on purpose. */
+:root[data-theme="dark"] .statement { background: none; box-shadow: none; }
+:root[data-theme="dark"] .statement::before { content: ""; position: absolute; inset: -70px -90px; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(var(--paper-rgb) / .9) 0%, rgb(var(--paper-rgb) / .86) 38%, rgb(var(--paper-rgb) / .5) 68%, rgb(var(--paper-rgb) / 0) 100%); }
+:root[data-theme="dark"] .terr { color: rgb(var(--ink-rgb) / .032); }
