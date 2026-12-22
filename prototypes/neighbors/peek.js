@@ -56,16 +56,26 @@ export function createPeek({ P }, field) {
     const cr = document.getElementById('figcap')?.getBoundingClientRect();
     const cap = cr && cr.width ? { left: cr.left - 8, right: cr.right + 8, top: cr.top - 8, bottom: cr.bottom + 8 } : null;
     const meets = (o, x, y, m) => o && o.left < x + w + m && x - m < o.right && o.top < y + h + m && y - m < o.bottom;
-    const hits = ([x, y]) => meets(avoid, x, y, 4) || meets(cap, x, y, 0);
+    // hard obstacles: the described label and the chips on its edges (8px), Fig. 1's caption (already padded), the mark itself (4px)
+    const hard = [].concat(avoid || []).filter((o) => o && o.width !== 0).map((o) => [o, 8]);
+    if (cap) hard.push([cap, 0]);
+    if (who === null) hard.push([a, 4]);
+    const hits = ([x, y]) => hard.some(([o, m]) => meets(o, x, y, m));
     const order = below ? ['below', 'above', 'right', 'left'] : ['above', 'below', 'right', 'left'];
-    const pick = (avoid || cap) && side === 'auto' ? order.find((k) => fits(sides[k]) && !hits(sides[k])) : null;
-    let at = pick ? sides[pick] : null;
-    if (!pick && cap && side === 'auto') { // no side is clear: take the default and shift it up above the caption
-      const [dx, dy] = [clampX(cx - w / 2), Math.max(8, Math.min(below ? a.bottom + 8 : above, innerHeight - h - 8))];
-      at = meets(cap, dx, dy, 0) ? [dx, Math.max(8, cap.top - h)] : [dx, dy];
+    let at = side === 'auto' && hard.length ? order.map((k) => sides[k]).find((p) => fits(p) && !hits(p)) : null;
+    if (!at && hard.length && side === 'auto') { // no side is clear: shift outward from the mark in 12px steps to the nearest clear spot
+      let best = null;
+      for (let y = 8; y <= innerHeight - h - 8; y += 12) for (let x = 12; x <= room - w; x += 12) {
+        if (hits([x, y])) continue;
+        const d = Math.hypot(x + w / 2 - cx, y + h / 2 - cy);
+        if (!best || d < best.d) best = { d, p: [x, y] };
+      }
+      at = best?.p ?? null;
     }
-    box.style.left = `${Math.round(at ? at[0] : clampX(cx - w / 2))}px`;
-    box.style.top = `${Math.round(at ? at[1] : Math.max(8, Math.min(below ? a.bottom + 8 : above, innerHeight - h - 8)))}px`;
+    const dflt = [clampX(cx - w / 2), Math.max(8, Math.min(below ? a.bottom + 8 : above, innerHeight - h - 8))];
+    at ||= dflt;
+    box.style.left = `${Math.round(at[0])}px`;
+    box.style.top = `${Math.round(at[1])}px`;
     box.dataset.on = '1';
     owner = who;
   }
@@ -90,7 +100,7 @@ export function createPeek({ P }, field) {
     const [x, y] = field.pointAt(i);
     const open = () => show(
       `<p class="pk-tag">${esc(tagOf(p))}</p><p class="pk-said">${esc(p.text)}</p><p class="pk-near"><span class="score">${fmt(near.s)}</span> this sentence's nearest in <b>${esc(near.w.name)}</b>, ${esc(strength(near.s))}</p><p class="pk-said pk-nb">${esc(near.q.text)}</p>`,
-      { left: x - 6, top: y - 6, width: 12, height: 12, right: x + 6, bottom: y + 6 }, null, 'auto', false, field.labelRect(workOf(p).id));
+      { left: x - 6, top: y - 6, width: 12, height: 12, right: x + 6, bottom: y + 6 }, null, 'auto', false, [field.labelRect(workOf(p).id), ...(field.edgeChipRects?.(workOf(p).id) || [])]);
     if (how === 'press') open(); else wait = setTimeout(open, 120);
   }
 

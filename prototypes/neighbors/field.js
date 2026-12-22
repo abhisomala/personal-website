@@ -107,7 +107,7 @@ function place(P, layout, W, H, m, hero, heroAt, clear = null, keep = []) {
 
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-const lim = { x0: 6, y0: 6, x1: 1e9, y1: 1e9 }; // where labels may sit: the whole field, or the strip the layer leaves
+const lim = { x0: 16, y0: 6, x1: 1e9, y1: 1e9 }; // where labels may sit: the whole field, or the strip the layer leaves
 // First free spot around (x, y), nearest rings first. Labels never overlap labels, and avoid marks when they can.
 function spot(x, y, w, h, taken, marks, W, H, from = 8, max = 64, loose = false) {
   for (const strict of loose ? [true, false] : [true])
@@ -116,7 +116,7 @@ function spot(x, y, w, h, taken, marks, W, H, from = 8, max = 64, loose = false)
         const c = Math.cos((deg * Math.PI) / 180);
         const s = Math.sin((deg * Math.PI) / 180);
         const box = { x: x + c * r - (w * (1 - c)) / 2, y: y + s * r - (h * (1 - s)) / 2, w, h };
-        if (box.x < lim.x0 || box.y < lim.y0 || box.x + w > Math.min(W - 6, lim.x1) || box.y + h > Math.min(H - 6, lim.y1)) continue;
+        if (box.x < lim.x0 || box.y < lim.y0 || box.x + w > Math.min(W - 16, lim.x1) || box.y + h > Math.min(H - 6, lim.y1)) continue;
         if (taken.some((t) => overlap(t, box))) continue;
         if (strict && marks.some(([mx, my]) => overlap(box, { x: mx - 6, y: my - 6, w: 12, h: 12 }))) continue;
         return box;
@@ -129,7 +129,7 @@ function spot(x, y, w, h, taken, marks, W, H, from = 8, max = 64, loose = false)
 const GAP = 6;
 const rectGap = (b, x, y) => Math.hypot(Math.max(b.x - x, 0, x - (b.x + b.w)), Math.max(b.y - y, 0, y - (b.y + b.h)));
 function anchored(x, y, r, w, h, taken, marks, W, H, { loose = false, reach = 0, from = 0 } = {}) {
-  const okBox = (box, strict) => !(box.x < lim.x0 || box.y < lim.y0 || box.x + w > Math.min(W - 6, lim.x1) || box.y + h > Math.min(H - 6, lim.y1)
+  const okBox = (box, strict) => !(box.x < lim.x0 || box.y < lim.y0 || box.x + w > Math.min(W - 16, lim.x1) || box.y + h > Math.min(H - 6, lim.y1)
     || taken.some((t) => overlap(t, box))
     || (strict && marks.some(([mx, my]) => (mx !== x || my !== y) && overlap(box, { x: mx - 5, y: my - 5, w: 10, h: 10 }))));
   const g = r + GAP;
@@ -155,7 +155,7 @@ function attachOwn(own, other, at, w, h, taken, marks, W, H, { loose = false, pr
   // plain: the other names' boxes without their reach. With it, this name's own 44px reach must clear them too.
   const gx = Math.max(0, (44 - w) / 2);
   const gy = Math.max(0, (44 - h) / 2);
-  const okBox = (box, strict, skip) => !(box.x < lim.x0 || box.y < lim.y0 || box.x + w > Math.min(W - 6, lim.x1) || box.y + h > Math.min(H - 6, lim.y1)
+  const okBox = (box, strict, skip) => !(box.x < lim.x0 || box.y < lim.y0 || box.x + w > Math.min(W - 16, lim.x1) || box.y + h > Math.min(H - 6, lim.y1)
     || taken.some((t) => overlap(t, box))
     || (plain && plain.some((t) => overlap(t, { x: box.x - gx, y: box.y - gy, w: w + 2 * gx, h: h + 2 * gy })))
     || (strict && marks.some(([mx, my]) => (mx !== at[skip][0] || my !== at[skip][1]) && overlap(box, { x: mx - 5, y: my - 5, w: 10, h: 10 }))));
@@ -356,6 +356,7 @@ export function createField(root, { P, E }) {
   const par = [0, 0];
   let stacked = false;
   let phone = false;
+  let homeB = 0; // the opening-line pill's bottom edge, read at layout
   let barB = 56; // the masthead's bottom edge, read at layout so framing never reads layout
 
   // ---- levels: 0 overview, 1 neighbourhood, 2 case study layer. One selected work, its three bridges, drawn on over the field ----
@@ -1089,7 +1090,7 @@ export function createField(root, { P, E }) {
     const [x1, y1, qx, qy, x2, y2] = curvePoints(at, hero, n.i, [W / 2, H / 2]);
     return Array.from({ length: 12 }, (_, k) => { const t = (k + 0.5) / 12; const u = 1 - t; return [u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2]; });
   });
-  const uiRects = () => [els.bar, els.pill, els.zoom, phone ? els.dock : els.figcap, ...(lvl ? [home] : []), ...(hint?.classList.contains('ph') ? [hint] : [])].map(rectOf).filter((r) => r.w);
+  const uiRects = () => [els.bar, els.pill, els.zoom, ...(document.querySelector('#cmd.on .s-drop') ? [document.querySelector('#cmd.on .s-drop')] : []), phone ? els.dock : els.figcap, ...(lvl ? [home] : []), ...(hint?.classList.contains('ph') ? [hint] : [])].map(rectOf).filter((r) => r.w);
 
   // a label takes a new anchor and offset: it glides there from where it is on screen now. When its tier changed size it also FLIPs a
   // 180ms scale from its anchor side, from the size it had, so type never morphs through odd weights.
@@ -1113,11 +1114,21 @@ export function createField(root, { P, E }) {
   // 44px hit areas. Each name gets slop to a 44x44 target in --hs-t/r/b/l. Where two meet, the slop is split at the midline between their
   // boxes, and a primary name (selected, target, fan, project) keeps its 44px while a lower tier gives way.
   const PRIMARY = (l) => l.fan || l.proj || l.el.classList.contains('sel') || l.el.classList.contains('tgt');
+  // project names outrank the selected and target names, which outrank fan names, which outrank the rest: the lower one gives up slop
+  const RANK = (l) => (l.proj ? 3 : l.el.classList.contains('sel') || l.el.classList.contains('tgt') ? 2 : l.fan ? 1 : 0);
   function slop() {
     const items = L.W.filter((l) => l.shown !== false && l.el.style.opacity !== '0').map((l) => ({
-      l, x: sx[l.i] + (l.tdx ?? l.dx), y: sy[l.i] + (l.tdy ?? l.dy), w: l.w, h: l.h, p: PRIMARY(l),
+      l, x: sx[l.i] + (l.tdx ?? l.dx), y: sy[l.i] + (l.tdy ?? l.dy), w: l.w, h: l.h, p: RANK(l),
       e: { t: Math.max(0, (44 - l.h) / 2), b: Math.max(0, (44 - l.h) / 2), l: Math.max(6, (44 - l.w) / 2), r: Math.max(6, (44 - l.w) / 2) },
     }));
+    // the Open case study button sits a few px under the selected name and keeps the slop below it: the name takes the rest above
+    for (const it of items) if (it.l.el.classList.contains('sel')) it.e.t = Math.max(it.e.t, 44 - it.h - 6);
+    // an open search list covers what is under it: a name above it keeps its 44px by taking the lost slop at the top
+    const dr = document.querySelector('#cmd.on .s-drop')?.getBoundingClientRect();
+    if (dr?.width) for (const it of items) if (it.x < dr.right && dr.left < it.x + it.w && it.y + it.h <= dr.top + 2) {
+      const lost = Math.max(0, it.e.b - Math.max(0, dr.top - (it.y + it.h)));
+      if (lost) { it.e.b -= lost; if (it.p >= 2) it.e.t += lost; }
+    }
     for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
       let [p, q] = [items[a], items[b]];
       const xo = p.x - Math.max(p.e.l, 0) < q.x + q.w + q.e.r && q.x - q.e.l < p.x + p.w + p.e.r; // slop ranges meet along x
@@ -1126,8 +1137,8 @@ export function createField(root, { P, E }) {
       const split = (gap, lo, hi, kLo, kHi) => { // lo is above or left of hi; gap between their boxes
         const sum = lo.e[kLo] + hi.e[kHi];
         if (sum <= Math.max(gap, 0)) return;
-        if (lo.p && !hi.p) { hi.e[kHi] = Math.max(0, Math.min(hi.e[kHi], gap - lo.e[kLo])); if (lo.e[kLo] > gap) lo.e[kLo] = Math.max(0, gap); }
-        else if (hi.p && !lo.p) { lo.e[kLo] = Math.max(0, Math.min(lo.e[kLo], gap - hi.e[kHi])); if (hi.e[kHi] > gap) hi.e[kHi] = Math.max(0, gap); }
+        if (lo.p > hi.p) { hi.e[kHi] = Math.max(0, Math.min(hi.e[kHi], gap - lo.e[kLo])); if (lo.e[kLo] > gap) lo.e[kLo] = Math.max(0, gap + (lo.p === 3 ? 6 : 0)); }
+        else if (hi.p > lo.p) { lo.e[kLo] = Math.max(0, Math.min(lo.e[kLo], gap - hi.e[kHi])); if (hi.e[kHi] > gap) hi.e[kHi] = Math.max(0, gap + (hi.p === 3 ? 6 : 0)); }
         else { const m = Math.max(0, gap) / 2; lo.e[kLo] = Math.min(lo.e[kLo], m); hi.e[kHi] = Math.min(hi.e[kHi], m); }
       };
       const gx = Math.max(q.x - (p.x + p.w), p.x - (q.x + q.w));
@@ -1147,12 +1158,16 @@ export function createField(root, { P, E }) {
   const ringHit = (x, y, r) => ({ x: x - r, y: y - r, w: 2 * r, h: 2 * r });
   const anchorOf = (l) => l.anc || null;
 
+  // the search list opens over the field: names above it re-split their slop once it has settled
+  const onCmd = () => setTimeout(() => { if (L.W.some((l) => l.shown)) slop(); }, 420);
+  const watchCmd = () => { const c = document.getElementById('cmd'); if (!c) return false; new MutationObserver(onCmd).observe(c, { attributes: true, attributeFilter: ['class'] }); return true; };
+  if (!watchCmd()) { const mo = new MutationObserver(() => { if (watchCmd()) mo.disconnect(); }); mo.observe(document.body, { childList: true, subtree: true }); }
   function arrange() {
     if (!base.length || !L.W[0].w) return;
     const at = project(base, target, W, H);
     L.W.forEach((l) => { l.pw = l.w; });
     if (lvl > 0) return arrangeLevel(at);
-    lim.x0 = lim.y0 = 6; lim.x1 = lim.y1 = 1e9;
+    lim.x0 = 16; lim.y0 = 6; lim.x1 = lim.y1 = 1e9;
     L.sizeAll(() => '');
     L.W.forEach((l) => sizeClass(l, ''));
     const hs = [at[hero][0], at[hero][1]];
@@ -1160,6 +1175,7 @@ export function createField(root, { P, E }) {
     const ui = uiRects();
     // hard obstacles first: glass controls (+10), the statement (+18), Fig. 1's caption, the opening line's ring (r+6)
     const taken = [pad(stm, 18), ringHit(hs[0], hs[1], 30), ...ui.map((r) => pad(r, 10))];
+    for (const ri of [...(ring.i >= 0 && ring.a.to > 0.5 ? [ring.i] : []), ...(halo.a.to > 0.5 && halo.set.length <= 6 ? halo.set : [])]) taken.push(ringHit(at[ri][0], at[ri][1], 19)); // the sentence ring a search or section places
     const marks = [...at, ...edgeSamples(at)];
     const z = target[0];
     // progressive disclosure: below 1.2 the projects and the opening line, then every work, then sentences. Scores follow their edges: all five, always
@@ -1226,7 +1242,7 @@ export function createField(root, { P, E }) {
   // levels 1 and 2: the selected work grows, its three bridges are named with their scores, everything else steps back
   function arrangeLevel(at) {
     // the layer covers the right of the field on desktop and the bottom of it on phone
-    lim.x0 = 6; lim.y0 = 6; lim.x1 = 1e9; lim.y1 = 1e9;
+    lim.x0 = 16; lim.y0 = 6; lim.x1 = 1e9; lim.y1 = 1e9;
     const cover = [];
     if (mode === 'strip') { lim.x1 = stripX() - 14; cover.push({ x: stripX() - 14, y: 0, w: W, h: H }); }
     if (mode === 'half' || mode === 'peek') { lim.y1 = mode === 'half' ? H * 0.48 - 8 : H - 170; cover.push({ x: 0, y: lim.y1, w: W, h: H }); }
@@ -1258,6 +1274,7 @@ export function createField(root, { P, E }) {
     centrals.add(selW.c);
     // the ring around the selected mark is an obstacle at r+6, so no name sits across it
     taken.push(ringHit(at[selW.c][0], at[selW.c][1], 12.8 * 1.08 + 6));
+    for (const ri of [...(ring.i >= 0 && ring.a.to > 0.5 ? [ring.i] : []), ...(halo.a.to > 0.5 && halo.set.length <= 6 ? halo.set : [])]) taken.push(ringHit(at[ri][0], at[ri][1], 19));
     // scores outrank targets: each is placed on its edge before any name beside the targets
     const held = new Set([...members(sel, P).map((p) => idx.get(p.id)), ...nbs.flatMap((m) => [m.ai, m.bi])]); // the marks a score must not cover: the held work's and the bridge ends
     placeW(selW, selW.c, true);
@@ -1312,6 +1329,7 @@ export function createField(root, { P, E }) {
     H = h;
     phone = W < 600;
     barB = els.bar ? Math.max(56, els.bar.getBoundingClientRect().bottom) : 56;
+    homeB = home?.isConnected ? home.getBoundingClientRect().bottom : 0;
     stacked = phone || H > W * 1.1 || H < 520; // a short window (200% zoom) stacks the statement over the field rather than beside it
     const m = phone ? { l: 22, r: 22, t: 84, b: 190 } : stacked ? { l: 40, r: 40, t: 100, b: 130 } : { l: 56, r: 56, t: 104, b: 78 };
     // statement size first: it decides where the opening line can sit, and keeps its neighbours in sight
@@ -1622,10 +1640,10 @@ export function createField(root, { P, E }) {
   // ---- levels: select a work, frame its neighbourhood, light its bridges ----
   const stripX = () => Math.max(W * 0.44, W - 820); // where the desktop layer begins: the field keeps this much
   function rectFor() {
-    if (mode === 'strip') return { x: 24, y: H * 0.16, w: stripX() - 14 - 48, h: H * 0.7 };
+    if (mode === 'strip') { const y0 = Math.max(H * 0.16, homeB + 36); return { x: 24, y: y0, w: stripX() - 14 - 48, h: Math.max(100, H - 36 - y0) }; }
     if (phone) {
       // the selected work and its three targets fit y from the header + 24 to the detent - 24, x from 24 to W - 24
-      const y0 = barB + 24;
+      const y0 = Math.max(barB, homeB + 12) + 24; // below the pill, so chips never touch it
       const y1 = (mode === 'half' ? H * 0.48 : mode === 'peek' ? H - 170 : H - 170) - 24;
       return { x: 24, y: y0, w: W - 48, h: Math.max(80, y1 - y0) };
     }
@@ -1760,6 +1778,7 @@ export function createField(root, { P, E }) {
       if (sc) for (const [i, w] of workAt) if (sc[i] >= 0.5 * searchMax) hit.add(w);
       for (const l of L.W) l.el.classList.toggle('hit', hit.has(l.id));
       if (sc) root.dataset.search = '1'; else delete root.dataset.search;
+      if (halo.set.length && halo.set.length <= 6) arrange(); // names keep clear of the sentence rings
       request();
     },
     // a section panel opens over the left: the field slides right and comes back
@@ -1820,6 +1839,14 @@ export function createField(root, { P, E }) {
     get level() { return lvl; },
     get selected() { return sel; },
     get bridges() { return nbs; },
+    // every visible score chip: the hover card treats them as obstacles so it never hides a number
+    edgeChipRects(id) {
+      const out = [];
+      const add = (c) => { if (c.el.isConnected && !c.gone && +getComputedStyle(c.el).opacity > 0.05) { const r = c.el.getBoundingClientRect(); if (r.width) out.push(r); } };
+      L.S.forEach(add);
+      L.C.forEach(add);
+      return out;
+    },
     labelRect(id) { const l = L.W.find((w) => w.id === id); return l ? l.el.getBoundingClientRect() : null; },
     // on-screen rects of every other visible word, so a control placed near the held name can keep clear of them
     // labels already on screen, plus the neighbours' labels that are still fading in: those are placed at their final spot so a control never lands where one is about to appear

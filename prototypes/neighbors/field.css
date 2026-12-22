@@ -25,6 +25,7 @@
 :root[data-theme="dark"] #labels .wl.sel, :root[data-theme="dark"] #labels .wl.tgt { text-shadow: 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 8px rgb(var(--paper-rgb) / .9), 0 0 12px rgb(var(--paper-rgb) / .7); }
 /* Only colour, opacity and the underline change on a label. Size, weight and width never transition. */
 #labels a.wl { transition: color .15s, opacity .2s, filter .2s, background-size .16s cubic-bezier(.23, 1, .32, 1); }
+#labels a.wl.proj { z-index: 1; } /* a project name wins the shared slop over fan and work names */
 #labels .xl { transition: opacity .2s; }
 /* territory words sit further back: .035 light, .024 dark, and not at all on a phone at rest */
 .terr { color: rgb(var(--ink-rgb) / .035); }
