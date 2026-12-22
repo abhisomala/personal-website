@@ -30,8 +30,19 @@ const ICON = {
   light: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>',
   dark: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z"/></svg>',
 };
+let pointer = false; // a pointer press crossfades the icon in 120ms. The keyboard changes it with no motion.
 function paint(b) {
+  const old = pointer && !matchMedia('(prefers-reduced-motion: reduce)').matches ? b.querySelector('svg') : null;
   b.innerHTML = ICON[pref];
+  if (old) {
+    const nu = b.querySelector('svg');
+    nu.classList.add('swap-in');
+    old.classList.remove('swap-in', 'swap-out');
+    old.classList.add('swap-out');
+    b.append(old);
+    old.addEventListener('animationend', () => old.remove(), { once: true });
+    setTimeout(() => old.remove(), 200);
+  }
   b.setAttribute('aria-label', `Appearance: ${LABEL[pref]}. Change`);
   b.title = `Appearance: ${LABEL[pref]}`;
 }
@@ -43,7 +54,7 @@ export function themeToggle(host) {
   b.className = 'theme-toggle';
   b.dataset.themeToggle = '';
   paint(b);
-  b.addEventListener('click', () => apply(ORDER[(ORDER.indexOf(pref) + 1) % 3]));
+  b.addEventListener('click', (e) => { pointer = e.detail > 0; apply(ORDER[(ORDER.indexOf(pref) + 1) % 3]); pointer = false; });
   host.append(b);
   return b;
 }

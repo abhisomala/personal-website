@@ -1,19 +1,35 @@
 /* The semantic field: label hierarchy, score chips and the peek card. Loaded by field.js after style.css, so these win on order.
    Hierarchy is cartographic. Project names 15/600, works 14/520, sentences italic 14. Everything on it is DOM and rides its mark by transform only. */
-#labels .wl { font: 540 16px/1.15 var(--display); font-stretch: 95%; font-variation-settings: "opsz" 16; letter-spacing: 0; }
-#labels .wl.proj { font-size: 19px; font-weight: 620; font-variation-settings: "opsz" 19; letter-spacing: -.005em; }
-#labels .wl.fan { font-size: 16px; font-weight: 540; font-stretch: 95%; font-variation-settings: "opsz" 16; }
-#labels .wl.fan.proj { font-size: 19px; font-weight: 620; }
-#labels .wl.sel { font-size: 32px; font-weight: 700; font-stretch: 94%; font-variation-settings: "opsz" 32; letter-spacing: -.012em; }
-#labels .wl.tgt { font-size: 20px; font-weight: 640; font-variation-settings: "opsz" 20; }
-#labels .wl.dim, #labels .wl.fan.dim { font-size: 15px; font-weight: 520; font-variation-settings: "opsz" 15; }
-.xl { font: italic 400 14px/1.2 var(--serif); font-variation-settings: "opsz" 12; }
+/* V7 type tiers. Bricolage at 95% width, optical size equal to pixel size. Tiers change at once, the field FLIPs a 180ms scale from the anchor side
+   (field.js slot), so no font property is ever transitioned. Contrast is measured over the halo, against --paper. */
+#labels .wl { font: 560 15px/1.15 var(--display); font-stretch: 95%; font-variation-settings: "opsz" 15; letter-spacing: .004em; transform-origin: 0 50%; }
+#labels .wl.proj { font-size: 18px; font-weight: 620; font-variation-settings: "opsz" 18; letter-spacing: -.004em; }
+#labels .wl.fan { font-size: 16px; font-weight: 600; font-variation-settings: "opsz" 16; letter-spacing: 0; }
+#labels .wl.fan.proj { font-size: 18px; font-weight: 620; font-variation-settings: "opsz" 18; letter-spacing: -.004em; }
+#labels .wl.tgt { font-size: 19px; font-weight: 640; font-variation-settings: "opsz" 19; letter-spacing: -.004em; }
+#labels .wl.sel { font-size: 28px; font-weight: 700; font-stretch: 94%; font-variation-settings: "opsz" 28; letter-spacing: -.012em; }
+#labels .wl.dim, #labels .wl.fan.dim { font-size: 14px; font-weight: 540; font-variation-settings: "opsz" 14; letter-spacing: .01em; color: var(--ink-3); }
+#labels .xl { font: italic 400 14px/1.2 var(--serif); font-variation-settings: "opsz" 14; letter-spacing: 0; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 599px) {
-  #labels .wl, #labels .wl.fan { font-size: 15px; }
-  #labels .wl.proj, #labels .wl.fan.proj { font-size: 17px; }
-  #labels .wl.sel { font-size: 26px; }
-  #labels .wl.tgt { font-size: 17px; }
+  #labels .wl { font-size: 14px; font-weight: 580; font-variation-settings: "opsz" 14; letter-spacing: .01em; }
+  #labels .wl.proj, #labels .wl.fan.proj { font-size: 16px; font-weight: 620; font-variation-settings: "opsz" 16; letter-spacing: -.004em; }
+  #labels .wl.fan { font-size: 15px; font-weight: 600; font-variation-settings: "opsz" 15; letter-spacing: 0; }
+  #labels .wl.tgt { font-size: 16px; font-variation-settings: "opsz" 16; }
+  #labels .wl.sel { font-size: 22px; font-variation-settings: "opsz" 22; }
+  #labels .wl.dim, #labels .wl.fan.dim { font-size: 14px; font-weight: 540; font-variation-settings: "opsz" 14; letter-spacing: .01em; }
 }
+/* Halos: a solid paper core with a feathered edge, so ink is always measured against --paper and a line behind a word cannot cut it. */
+#labels .wl, #labels .xl { text-shadow: 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 6px rgb(var(--paper-rgb) / .85); }
+:root[data-theme="dark"] #labels .wl, :root[data-theme="dark"] #labels .xl { text-shadow: 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 8px rgb(var(--paper-rgb) / .9); }
+#labels .wl.sel, #labels .wl.tgt { text-shadow: 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 6px rgb(var(--paper-rgb) / .85), 0 0 12px rgb(var(--paper-rgb) / .7); }
+:root[data-theme="dark"] #labels .wl.sel, :root[data-theme="dark"] #labels .wl.tgt { text-shadow: 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 8px rgb(var(--paper-rgb) / .9), 0 0 12px rgb(var(--paper-rgb) / .7); }
+/* Only colour, opacity and the underline change on a label. Size, weight and width never transition. */
+#labels a.wl { transition: color .15s, opacity .2s, filter .2s, background-size .16s cubic-bezier(.23, 1, .32, 1); }
+#labels .xl { transition: opacity .2s; }
+/* territory words sit further back: .035 light, .024 dark, and not at all on a phone at rest */
+.terr { color: rgb(var(--ink-rgb) / .035); }
+:root[data-theme="dark"] .terr { color: rgb(var(--ink-rgb) / .024); }
+@media (max-width: 599px) { .terr, :root[data-theme="dark"] .terr { color: rgb(var(--ink-rgb) / .035); } #stage:not([data-lvl="1"]):not([data-lvl="2"]) .terr { opacity: 0; } }
 
 /* score chips: a paper chip on its own edge, tabular, no leading zero (the text is already ".47"). They carry no transition of their own, the field sets their opacity from the edge's draw progress every frame. */
 #labels .chip { padding: 1px 4px; border-radius: 3px; background: var(--paper); font-variant-numeric: tabular-nums lining-nums; transition: none; }
@@ -36,4 +52,22 @@
 :root[data-theme="dark"] .statement { background: none; box-shadow: none; }
 :root[data-theme="dark"] .statement::before { content: ""; position: absolute; inset: -70px -90px; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgb(var(--paper-rgb) / .9) 0%, rgb(var(--paper-rgb) / .86) 38%, rgb(var(--paper-rgb) / .5) 68%, rgb(var(--paper-rgb) / 0) 100%); }
-:root[data-theme="dark"] .terr { color: rgb(var(--ink-rgb) / .032); }
+
+/* 44px touch targets: the slop around each name is computed per label (--hs-t/r/b/l), split at the midline where two names meet */
+@media (pointer: coarse) {
+  #labels a.wl::after { content: ""; position: absolute; inset: calc(var(--hs-t, 12px) * -1) calc(var(--hs-r, 8px) * -1) calc(var(--hs-b, 12px) * -1) calc(var(--hs-l, 8px) * -1); }
+}
+/* the dock's rule that hides all but the first .chip (style.css, phone) is for the dock: field scores always show, each on its own edge */
+@media (max-width: 599px) { #labels .chip { display: block; } }
+
+/* illumination: the pointed-at name's three nearest stay, every other name steps to .55 (160ms in, 120ms out, no stagger) */
+#labels a.wl { transition: color .15s, opacity .2s, filter .12s cubic-bezier(.23, 1, .32, 1), background-size .16s cubic-bezier(.23, 1, .32, 1); }
+#stage.illum #labels a.wl:not(.ill) { filter: opacity(.55); transition-duration: .15s, .2s, .16s, .16s; }
+#labels .chip.ringed { box-shadow: 0 0 0 1px var(--ink) !important; }
+@media (prefers-reduced-motion: reduce) { #labels a.wl, #stage.illum #labels a.wl:not(.ill) { transition-duration: .12s; } }
+
+/* arrival (first visit) is capped at 480ms in all: the names and the statement rise 6px over 360ms, with at most 120ms of delay */
+html.arrive #labels .arr { animation-duration: .36s; animation-delay: min(var(--d, 0ms), 120ms); animation-timing-function: cubic-bezier(.23, 1, .32, 1); }
+html.arrive #statement .eyebrow, html.arrive #statement .line, html.arrive #statement .nearest { animation-duration: .36s; animation-timing-function: cubic-bezier(.23, 1, .32, 1); }
+html.arrive #statement .line { animation-delay: 40ms; }
+html.arrive #statement .nearest { animation-delay: 120ms; }

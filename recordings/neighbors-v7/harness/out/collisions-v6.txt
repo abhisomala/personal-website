@@ -1,0 +1,16 @@
+FAIL light 320 search label/control 1692.8px2: a.wl.proj"OpenSight"  x  div.s-drop"Stealth EdTechCut "
+FAIL light 320 search label/control 1758.8px2: a.wl.proj"Seren[ad]e"  x  div.s-drop"Stealth EdTechCut "
+FAIL light 390 search label/control 1758.8px2: a.wl.proj"Seren[ad]e"  x  div.s-drop"Stealth EdTechCut "
+FAIL light 1440 search label/control 1947.8px2: a.wl.fan"STEM+C Grant"  x  div.s-drop"Stealth EdTechCut "
+FAIL light land844x390 search label/control 2046.1px2: a.wl.fan"Stealth EdTech"  x  div.s-drop"Stealth EdTechCut "
+FAIL light land844x390 hover setup: no visible project label to hover
+FAIL light land844x390 selected setup: no visible project label to select
+FAIL dark 320 search label/control 1692.8px2: a.wl.proj"OpenSight"  x  div.s-drop"Stealth EdTechCut "
+FAIL dark 320 search label/control 1758.8px2: a.wl.proj"Seren[ad]e"  x  div.s-drop"Stealth EdTechCut "
+FAIL dark 390 search label/control 1758.8px2: a.wl.proj"Seren[ad]e"  x  div.s-drop"Stealth EdTechCut "
+FAIL dark 1440 search label/control 1947.8px2: a.wl.fan"STEM+C Grant"  x  div.s-drop"Stealth EdTechCut "
+FAIL dark land844x390 search label/control 2046.1px2: a.wl.fan"Stealth EdTech"  x  div.s-drop"Stealth EdTechCut "
+FAIL dark land844x390 hover setup: no visible project label to hover
+FAIL dark land844x390 selected setup: no visible project label to select
+FAIL http://localhost:8743 collisions: 14 over 2px2 or failed setups across 66 states (358 label observations, light+dark, 5 viewports)
+exit 1

@@ -165,7 +165,7 @@ export function createSearch(engine, figure, router, { peek }) {
   const rowFor = (li) => rows[opts().indexOf(li)];
 
   // the highlighted row: its sentence is ringed in the field. Arrows pan only when the mark is out of sight
-  function select(i, { look = false } = {}) {
+  function select(i, { look = false, kb = false } = {}) {
     active = i;
     const os = opts();
     os.forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
@@ -176,7 +176,7 @@ export function createSearch(engine, figure, router, { peek }) {
       li.scrollIntoView({ block: 'nearest' });
     } else input.removeAttribute('aria-activedescendant');
     if (!hit?.p) { figure?.ring(null); return; }
-    figure?.ring(hit.p.id);
+    figure?.ring(hit.p.id, { snap: kb }); // arrow keys land at once, a pointer hover springs in about 100ms
     if (look && figure && figure.reveal(engine.P.indexOf(hit.p), covered())) panned = true;
   }
 
@@ -314,11 +314,14 @@ export function createSearch(engine, figure, router, { peek }) {
     }, 4000);
   }
 
+  // choosing a result: the panel is gone in that frame and the camera does the moving
+  const handOff = () => { stage.dataset.instant = '1'; };
   function go(i) {
     const hit = rows[i];
     if (!hit) return;
     if (hit.act === 'recent') { input.value = hit.q; preset = null; paintToggle(); input.focus(); run(); return; }
     if (hit.act === 'jump') {
+      handOff();
       close({ keep: true });
       if (router.state?.sect !== hit.id) router.openSection(hit.id);
       return;
@@ -327,6 +330,7 @@ export function createSearch(engine, figure, router, { peek }) {
     const ys = li.querySelector('.s-said').getBoundingClientRect().top;
     const query = input.value.trim();
     if (query) remember(query);
+    handOff();
     close({ keep: true });
     router.find(hit.p, ys, hit.mode === 'meaning' ? score2(hit.s) : '', query);
   }
@@ -449,7 +453,7 @@ export function createSearch(engine, figure, router, { peek }) {
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {
       e.preventDefault();
       const next = active < 0 ? (e.key === 'ArrowDown' ? 0 : n - 1) : (active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
-      select(next, { look: true });
+      select(next, { look: true, kb: true });
     } else if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
       if (wantsMeaning()) byMeaning();

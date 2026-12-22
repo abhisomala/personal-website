@@ -140,3 +140,6 @@
 @media (max-width: 599px) {
   #layer[data-detent="peek"]:not([data-drag]) #work-view { clip-path: inset(0 0 100% 0); }
 }
+
+/* phone: the dot plot is inset so its edge tick labels (0.40, 0.80), centred on their values, stay inside the reading margin */
+@media (max-width: 599px) { #layer .auc .rail, #layer .axis { margin-left: 18px; margin-right: 18px; } }

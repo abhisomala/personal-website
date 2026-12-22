@@ -187,9 +187,13 @@
 }
 
 /* the "came from" note keeps its phrases whole: one flowing line, the dismiss button on the right */
-.came-head a { display: block; flex: 0 1 auto; min-width: 0; min-height: 0; padding: 13px 0; line-height: 18px; }
+.came-head a { display: block; flex: 0 1 auto; min-width: 0; min-height: 0; padding: 13px 0; margin: -7px 0; line-height: 18px; }
+.came-x { width: 44px; height: 44px; margin: -12px -14px -12px auto; }
 .came-head .score { flex: none; }
 
 /* a narrow section panel (200% zoom, small landscape): the Close control wraps under the title instead of pushing past the edge */
 .sect-head { flex-wrap: wrap; row-gap: 8px; }
 .sect-head h2 { min-width: 0; overflow-wrap: anywhere; }
+
+/* the "came from" note sits 12px 16px off its rule at every width, over the sheet's list padding */
+#layer .came, #layer .facts li.came { padding: 12px 16px; max-width: none; }

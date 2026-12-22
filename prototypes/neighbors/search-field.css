@@ -58,7 +58,7 @@
 #cmd .s-mb:empty { display: none; }
 #cmd .s-esc { margin-left: auto; border: 0; background: none; padding: 0 2px; font: inherit; color: var(--ink-3); cursor: pointer; white-space: nowrap; }
 #cmd .s-esc:hover { color: var(--ink); }
-#cmd .s-note button { display: flex; align-items: center; min-height: 32px; margin: 8px 0 4px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 16px; background: transparent; color: var(--ink); font: 500 14px/1 var(--display); cursor: pointer; transition: background-color .12s, border-color .12s, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+#cmd .s-note button { display: flex; align-items: center; min-height: 32px; margin: 8px 0 4px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 16px; background: transparent; color: var(--ink); font: 500 14px/1 var(--display); cursor: pointer; transition: background-color .12s, border-color .12s, transform .16s cubic-bezier(.23, 1, .32, 1); }
 #cmd .s-note button:hover:not(:disabled) { background: rgb(var(--ink-rgb) / .05); border-color: rgb(var(--ink-rgb) / .3); }
 #cmd .s-note button:active:not(:disabled) { transform: scale(.97); transition-duration: .08s; }
 #cmd .s-note button:focus-visible, #cmd .s-chips button:focus-visible, #cmd .s-x:focus-visible, #cmd .s-esc:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -156,7 +156,7 @@
     display: inline-flex; align-items: center; gap: 8px; width: auto; height: 40px; margin: 0; padding: 0 14px 0 12px; justify-content: flex-start;
     border-radius: 20px; color: var(--ink-2); font: 500 15px/1 var(--display); letter-spacing: .005em; white-space: nowrap;
     background: var(--glass-thin); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: var(--glass-edge); box-shadow: var(--glass-hi), var(--glass-shadow);
-    transition: background-color .12s, color .12s, border-color .12s, opacity .12s, transform .18s cubic-bezier(.2, .9, .3, 1.2);
+    transition: background-color .12s, color .12s, border-color .12s, opacity .12s, transform .16s cubic-bezier(.23, 1, .32, 1);
   }
   #stage:not([data-pw]) > .find.explore { opacity: 0; }
   #stage > .find.explore svg { flex: none; width: 16px; height: 16px; stroke-width: 1.5; color: var(--ink); }
@@ -178,19 +178,21 @@
 /* appearance toggle: a 32px glass icon inside the pill, a 1px hair divider before it, a 44px hit area */
 .pill .theme-host { position: relative; display: flex; align-items: center; margin-left: 6px; padding-left: 7px; }
 .pill .theme-host::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: rgb(var(--ink-rgb) / .12); }
-.theme-toggle { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background-color .12s, color .12s, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+.theme-toggle { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background-color .12s, color .12s, transform .16s cubic-bezier(.23, 1, .32, 1); }
 .theme-toggle::after { content: ""; position: absolute; inset: -6px; }
 .theme-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) { .theme-toggle:hover { background: rgb(var(--ink-rgb) / .07); color: var(--ink); } }
-.theme-toggle:active { transform: scale(.94); background: rgb(var(--ink-rgb) / .1); transition-duration: .08s; }
+.theme-toggle:active { transform: scale(.97); background: rgb(var(--ink-rgb) / .1); transition-duration: .08s; }
 .theme-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-@keyframes theme-swap { from { opacity: 0; transform: rotate(-70deg) scale(.82); } to { opacity: 1; transform: none; } }
-.theme-toggle[data-swap] svg { animation: theme-swap .16s cubic-bezier(.2, .8, .2, 1); }
+/* theme icon: a 120ms crossfade, no rotation (theme.js adds .swap-in to the new icon) */
+@keyframes theme-fade { from { opacity: 0; } to { opacity: 1; } }
+.theme-toggle svg.swap-in { animation: theme-fade .12s ease-out; }
+.theme-toggle svg.swap-out { position: absolute; inset: 0; margin: auto; animation: theme-fade .12s ease-out reverse forwards; pointer-events: none; }
 /* phone: a 44px glass circle. The mobile owner places .theme-host--phone */
 .theme-host--phone .theme-toggle { width: 44px; height: 44px; border-radius: 22px; color: var(--ink); background: var(--glass-thin); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: var(--glass-edge); box-shadow: var(--glass-hi), var(--glass-shadow); }
 .theme-host--phone .theme-toggle::after { display: none; }
 .theme-host--phone .theme-toggle svg { width: 18px; height: 18px; }
-@media (prefers-reduced-motion: reduce) { .theme-toggle[data-swap] svg { animation: none; } .theme-toggle:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .theme-toggle svg.swap-in { animation-duration: .12s; } .theme-toggle:active { transform: none; } }
 @media (prefers-reduced-transparency: reduce) { .theme-host--phone .theme-toggle { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--rule); } }
 
 /* tablet and 200% zoom: the label would run into the name, so the control keeps its lens and the label stays for screen readers */
@@ -205,11 +207,17 @@
 
 /* press: rows deepen their tint on pointer-down, the small buttons sink like every other control */
 #cmd #s-list li:not(.s-h):active { background: rgb(var(--ink-rgb) / .08); transition-duration: .06s; }
-#cmd .s-esc, #cmd .s-seg button { transition: border-color .14s, color .14s, background-color .14s, box-shadow .14s, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
-#cmd .s-esc:active, #cmd .s-seg button:active:not(:disabled) { transform: scale(.96); transition-duration: .08s; }
+#cmd .s-esc, #cmd .s-seg button { transition: border-color .14s, color .14s, background-color .14s, box-shadow .14s, transform .16s cubic-bezier(.23, 1, .32, 1); }
+#cmd .s-esc:active, #cmd .s-seg button:active:not(:disabled) { transform: scale(.97); transition-duration: .08s; }
 @media (prefers-reduced-motion: reduce) { #cmd .s-esc:active, #cmd .s-seg button:active:not(:disabled) { transform: none; } }
 
 /* controls the search has faded out also leave the tab order, so focus never lands on something invisible */
 @media (min-width: 600px) {
   #stage[data-searching] .pill, #stage[data-searching] > .find.explore, #stage[data-search] .zoom { visibility: hidden; transition: opacity .12s, visibility 0s .15s; }
+}
+
+/* V7: primary targets stay 44px on coarse pointers at every width and orientation */
+@media (pointer: coarse) {
+  #cmd .s-x { min-height: 44px; height: 44px; }
+  #cmd .s-esc { min-height: 44px; }
 }

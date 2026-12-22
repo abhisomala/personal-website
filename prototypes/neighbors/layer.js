@@ -268,6 +268,14 @@ export function createLayer({ engine, field, hooks = {} }) {
     const room = scroller.scrollHeight - scroller.clientHeight;
     if (want > room) article.style.paddingBottom = `${parseFloat(getComputedStyle(article).paddingBottom) + want - room}px`;
     scroller.scrollTop = Math.max(0, want);
+    // the title never rests under the sticky header: the reader may scroll the title off, but a follow never lands it there
+    const h1 = article.querySelector('h1');
+    if (h1) {
+      const hdr = head.getBoundingClientRect().height;
+      const h1y = h1.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      const cap = Math.max(0, h1y - hdr - 16);
+      if (scroller.scrollTop > cap) scroller.scrollTop = cap;
+    }
     const y = target.getBoundingClientRect().top + shift;
     held = scroller.scrollTop;
     return { y, clamped: want < 0, off: ys - y, top: r0.top };

@@ -29,12 +29,6 @@ export function createNav(pill) {
   const size = () => { if (!stage || !pill.offsetWidth) return; stage.style.setProperty('--pill-w', `${pill.offsetWidth}px`); stage.dataset.pw = ''; };
   if (stage && typeof ResizeObserver !== 'undefined') new ResizeObserver(size).observe(pill);
   size();
-  // the appearance icon turns for a pointer press. The keyboard changes it with no motion
-  document.addEventListener('click', (e) => {
-    const t = e.target.closest?.('[data-theme-toggle]');
-    if (!t) return;
-    if (e.detail > 0) t.setAttribute('data-swap', ''); else t.removeAttribute('data-swap');
-  });
   pill.addEventListener('pointerleave', rest);
   pill.addEventListener('focusout', (e) => { if (!pill.contains(e.relatedTarget)) rest(); });
   const find = (name) => items.find((a) => a.getAttribute('href') === `#${name}`) ?? null;

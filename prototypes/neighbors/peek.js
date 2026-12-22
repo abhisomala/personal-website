@@ -52,10 +52,18 @@ export function createPeek({ P }, field) {
       right: [a.right + 10, clampY(cy - h / 2)], left: [a.left - 10 - w, clampY(cy - h / 2)],
     };
     const fits = ([x, y]) => y >= 8 && y + h <= innerHeight - 8 && x >= 12 && x + w <= room;
-    const hits = ([x, y]) => avoid && avoid.left < x + w + 4 && x - 4 < avoid.right && avoid.top < y + h + 4 && y - 4 < avoid.bottom;
+    // Fig. 1's caption (+8px) is an obstacle like the name: the card flips, then shifts up, and never covers it
+    const cr = document.getElementById('figcap')?.getBoundingClientRect();
+    const cap = cr && cr.width ? { left: cr.left - 8, right: cr.right + 8, top: cr.top - 8, bottom: cr.bottom + 8 } : null;
+    const meets = (o, x, y, m) => o && o.left < x + w + m && x - m < o.right && o.top < y + h + m && y - m < o.bottom;
+    const hits = ([x, y]) => meets(avoid, x, y, 4) || meets(cap, x, y, 0);
     const order = below ? ['below', 'above', 'right', 'left'] : ['above', 'below', 'right', 'left'];
-    const pick = avoid && side === 'auto' ? order.find((k) => fits(sides[k]) && !hits(sides[k])) : null;
-    const at = pick ? sides[pick] : null;
+    const pick = (avoid || cap) && side === 'auto' ? order.find((k) => fits(sides[k]) && !hits(sides[k])) : null;
+    let at = pick ? sides[pick] : null;
+    if (!pick && cap && side === 'auto') { // no side is clear: take the default and shift it up above the caption
+      const [dx, dy] = [clampX(cx - w / 2), Math.max(8, Math.min(below ? a.bottom + 8 : above, innerHeight - h - 8))];
+      at = meets(cap, dx, dy, 0) ? [dx, Math.max(8, cap.top - h)] : [dx, dy];
+    }
     box.style.left = `${Math.round(at ? at[0] : clampX(cx - w / 2))}px`;
     box.style.top = `${Math.round(at ? at[1] : Math.max(8, Math.min(below ? a.bottom + 8 : above, innerHeight - h - 8)))}px`;
     box.dataset.on = '1';

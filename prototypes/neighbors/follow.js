@@ -201,8 +201,11 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     announce('Overview. My opening line, with my work around it.');
   }
 
+  // the ride lasts as long as the edge is long: clamp(len/1.6, 200, 320) ms. Without a measured length the middle of the range.
+  const rideMs = (a, b) => { const len = field.edgeLen?.(a, b); return Math.round(Math.min(320, Math.max(200, Number.isFinite(len) ? len / 1.6 : 260))); };
+
   // Follow: the dot rides the real edge, the new case study lands with its sentence at the height the old one was
-  function followVisual(st, { a, b, ys, reverse = false, fromWork }) {
+  function followVisual(st, { a, b, ys, reverse = false, fromWork, kb = false }) {
     settleAll();
     peek.close();
     const ph = phone();
@@ -210,25 +213,27 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     const w = st.work;
     const swap = () => layer.swap(w, st, { anchor, ys, shift: ph ? innerHeight * 0.08 - layer.el.getBoundingClientRect().top : 0 });
     const ring = () => field.ring(anchor);
-    if (reduced.matches) { field.select(w, ph ? 'half' : 'strip', { snap: true }); swap(); ring(); return; }
+    // keyboard and reduced motion: the new case lands at once, the edge is shown, no dot rides
+    if (reduced.matches || kb) { field.select(w, ph ? 'half' : 'strip', { snap: true }); swap(); ring(); return; }
+    const ms = rideMs(a, b);
     if (!ph) {
-      field.ride(a, b, 700);
-      later(110, () => field.select(w, 'strip'));
-      later(300, () => { swap(); ring(); });
+      field.ride(a, b, ms);
+      later(Math.round(ms * 0.15), () => field.select(w, 'strip'));
+      later(Math.round(ms * 0.45), () => { swap(); ring(); });
     } else {
       // the case lands at the detent the reader was at. From full the sheet steps down to half for the ride, so the field is visible, then returns.
       const keep = layer.sheet?.name || 'half';
       const frame = keep === 'peek' ? 'peek' : 'half';
       if (keep === 'full') layer.detent('half');
-      later(200, () => field.ride(a, b, 560));
-      later(420, () => field.select(w, frame));
-      later(640, () => { swap(); ring(); });
-      if (keep === 'full') later(700, () => layer.detent('full'));
+      later(120, () => field.ride(a, b, ms));
+      later(120 + Math.round(ms * 0.3), () => field.select(w, frame));
+      later(120 + Math.round(ms * 0.85), () => { swap(); ring(); });
+      if (keep === 'full') later(160 + ms, () => layer.detent('full'));
     }
   }
 
   // a bridge d: { to, a, b, score } followed from the work being read, or from the field
-  function followEdge(d, { srcEl = null, ys = null, label = null } = {}) {
+  function followEdge(d, { srcEl = null, ys = null, label = null, kb = false } = {}) {
     const to = d.to;
     const from = now.work;
     if (!from || to === from) return;
@@ -241,7 +246,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
       now.focus = { a: d.a, to };
       const st = fresh(to, 2, { trail: [...now.trail, { work: to, score: d.score, a: d.a, b: d.b }], arrival: { from, anchor: d.b, score: d.score, a: d.a }, anchor: d.b });
       commit(st);
-      followVisual(st, { a: d.a, b: d.b, ys: yy, fromWork: from });
+      followVisual(st, { a: d.a, b: d.b, ys: yy, fromWork: from, kb });
       focusAfter(st);
       announce(`${BY_ID[to].name}. Nearest to ${BY_ID[from].name}, score ${d.score}. The sentence you were reading, and this one, are joined by that edge.`);
       return;
@@ -250,10 +255,11 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     settleAll();
     const st = fresh(to, 1);
     commit(st);
-    field.ride(d.a, d.b, 700);
+    const ms = rideMs(d.a, d.b);
+    field.ride(d.a, d.b, ms);
     field.cursorTo(d.b);
-    later(110, () => field.select(to, phone() ? 'half' : 'full'));
-    later(reduced.matches ? 0 : 820, placeOpen);
+    later(Math.round(ms * 0.15), () => field.select(to, phone() ? 'half' : 'full'));
+    later(reduced.matches ? 0 : ms + 120, placeOpen);
     announce(`${BY_ID[to].name}. Nearest to ${BY_ID[from].name}, score ${d.score}. Press Enter to read.`);
   }
   const focusAfter = (st) => later(reduced.matches ? 0 : 340, () => { const e = layer.article.querySelector(`[data-s="${st.anchor}"]`); (e ?? layer.article.querySelector('h1'))?.focus({ preventScroll: true }); });
@@ -318,7 +324,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     if ('follow' in d && layer.el.contains(link)) {
       e.preventDefault();
       const srcEl = link.closest('[data-s]') ?? link.closest('li')?.querySelector('[data-here]') ?? link.closest('.sheet-chips') ?? link;
-      followEdge({ to: d.to, a: d.a, b: d.b, score: d.score }, { srcEl });
+      followEdge({ to: d.to, a: d.a, b: d.b, score: d.score }, { srcEl, kb: e.detail === 0 });
       return;
     }
     if ('return' in d) { e.preventDefault(); history.back(); return; }

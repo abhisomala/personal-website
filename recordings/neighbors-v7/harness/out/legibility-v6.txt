@@ -1,0 +1,26 @@
+http://localhost:8743 legibility: 204 label measurements, 0 dimmed (<50% opacity) skipped
+worst 10 by contrast vs ring background (ratio | local p10 under glyphs | geometry fraction in box):
+   3.84 | 14.62 | geo  98%  dark   768 neighbourhood wl 32px w700 "Algae Bloom"
+   3.90 | 14.62 | geo 100%  dark  1440 neighbourhood wl 32px w700 "Algae Bloom"
+   4.02 |  4.48 | geo   0%  light  320 neighbourhood chip 14px w500 ".41"
+   4.28 |  4.48 | geo   0%  light  768 neighbourhood chip 14px w500 ".41"
+   4.29 |  4.47 | geo   0%  light 1440 neighbourhood chip 14px w500 ".41"
+   4.38 |  4.48 | geo   0%  light  390 neighbourhood chip 14px w500 ".41"
+   4.47 |  4.60 | geo   0%  light 1440 neighbourhood wl 15px w520 "Armada"
+   4.59 |  4.63 | geo   0%  light 1440 neighbourhood wl 15px w520 "Stealth EdTech"
+   4.64 | 14.64 | geo  79%  dark   390 neighbourhood wl 26px w700 "Algae Bloom"
+   4.66 |  4.62 | geo   0%  light 1440 neighbourhood wl 15px w520 "Rebase Labs"
+most geometry under text:
+  geo 100% ratio 6.07 light 1440 neighbourhood wl "Algae Bloom"
+  geo 100% ratio 3.90 dark 1440 neighbourhood wl "Algae Bloom"
+  geo  98% ratio 3.84 dark 768 neighbourhood wl "Algae Bloom"
+  geo  98% ratio 6.01 light 768 neighbourhood wl "Algae Bloom"
+  geo  92% ratio 6.66 light 390 neighbourhood wl "Algae Bloom"
+weak local (p10 under glyphs < 3:1): 1; rows with >5% A/B ring noise (animation/halo reach): 65
+FAIL 4.02 < 4.5 light 320 neighbourhood chip 14px ".41"
+FAIL 4.38 < 4.5 light 390 neighbourhood chip 14px ".41"
+FAIL 4.28 < 4.5 light 768 neighbourhood chip 14px ".41"
+FAIL 4.47 < 4.5 light 1440 neighbourhood wl 15px "Armada"
+FAIL 4.29 < 4.5 light 1440 neighbourhood chip 14px ".41"
+FAIL http://localhost:8743 legibility: 5 of 204 labels under threshold; worst 3.84:1 ("Algae Bloom" dark 768 neighbourhood)
+exit 1

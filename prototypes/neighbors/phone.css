@@ -91,3 +91,18 @@
   .statement .line { font-size: clamp(24px, 6.4vh, 30px); }
   html.field .hint { display: none; }
 }
+
+/* touch at any width (landscape phones are wider than 600px): the search circle is 44px and the nearest line has a 44px hit area without changing its look */
+@media (pointer: coarse) {
+  html .find { min-width: 44px; min-height: 44px; }
+  html .find:not(.dock-find) { height: 44px; }
+  .statement .nearest a { position: relative; }
+  .statement .nearest a::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
+}
+/* 320: the sheet header gives the work's name the room. The score stays in the "came from" note and the chips */
+@media (max-width: 359px) {
+  #layer #runhead { gap: 8px; }
+  #layer #runhead .trail .edge { display: none; }
+}
+/* the opening-line eyebrow wraps by phrase, never leaving two words alone on a second line */
+@media (max-width: 599px) { .eyebrow { text-wrap: balance; } }

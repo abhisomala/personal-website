@@ -9,12 +9,14 @@ export function createPolish(engine, field) {
   const byId = new Map();
   for (const el of $$('#labels a.wl')) byId.set(el.getAttribute('href').replace('#work-', ''), el);
 
-  // 1. Kin ripple. Rest on a name and its three nearest works answer in order of similarity, each by the weight of its real score.
+  // 1. Kin ripple. Rest on a name and its three nearest works answer in order of similarity, each by the weight of its real score, together, no stagger.
   //    Only at the overview: inside a neighbourhood the field already says it.
   let lit = [];
-  const clear = () => { for (const el of lit) { el.classList.remove('kin', 'quiet'); el.style.removeProperty('--r'); el.style.removeProperty('--s'); } lit = []; stage.classList.remove('kinning'); };
+  const clear = () => { field?.illuminate?.(null); for (const el of lit) { el.classList.remove('kin', 'quiet'); el.style.removeProperty('--r'); el.style.removeProperty('--s'); } lit = []; stage.classList.remove('kinning'); };
   const ripple = (id, quiet = false) => {
     clear();
+    // the field draws the real top-3 rings itself when it can. The label fallback below is the same set, same weights.
+    if (field?.illuminate) { if ((stage.dataset.lvl || '0') === '0' && !reduced.matches) field.illuminate(id, { instant: quiet }); return; }
     if (reduced.matches || (stage.dataset.lvl || '0') !== '0' || !byId.has(id)) return;
     bridges(id, engine.P, 3).forEach((b, rank) => {
       const el = byId.get(b.to);
@@ -29,7 +31,7 @@ export function createPolish(engine, field) {
   };
   const idOf = (e) => e.target.closest?.('#labels a.wl')?.getAttribute('href')?.replace('#work-', '');
   let hoverT = 0;
-  document.addEventListener('pointerover', (e) => { const id = idOf(e); if (id && e.pointerType !== 'touch') { clearTimeout(hoverT); hoverT = setTimeout(() => ripple(id), 140); } });
+  document.addEventListener('pointerover', (e) => { const id = idOf(e); if (id && e.pointerType !== 'touch') { clearTimeout(hoverT); hoverT = setTimeout(() => ripple(id), 60); } });
   document.addEventListener('pointerout', (e) => { if (idOf(e)) { clearTimeout(hoverT); clear(); } });
   document.addEventListener('focusin', (e) => { const id = idOf(e); if (id) ripple(id, true); });
   document.addEventListener('focusout', clear);
@@ -37,12 +39,22 @@ export function createPolish(engine, field) {
 
   // 2. (Scores used to count up from zero. Removed: a transient number is a false score, and a measurement is shown only as measured.)
 
-  // 3. The search key. Pressing / or Cmd+K presses the key drawn in the nav, so the shortcut teaches itself.
-  addEventListener('keydown', (e) => {
-    if (e.key !== '/' && !((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) return;
-    for (const k of $$('.find kbd')) { k.classList.remove('pressed'); void k.offsetWidth; k.classList.add('pressed'); }
-    for (const f of $$('.find')) { f.classList.remove('pull'); void f.offsetWidth; f.classList.add('pull'); }
-  });
+  // 3. Evidence: hovering or focusing a case sentence or an evidence row rings that sentence's own mark in the field, no pan.
+  //    A row names its sentence (data-ev). Off-screen marks and unknown ids show nothing. The field draws the edge it ends, if one is drawn.
+  const evOf = (t) => t.closest?.('#layer [data-ev], #layer [data-s]');
+  const idEv = (el) => el?.dataset.ev ?? el?.dataset.s ?? null;
+  let evOn = null;
+  const evRing = (id) => {
+    if (id === evOn) return;
+    evOn = id;
+    if (field?.ringSentence) { field.ringSentence(id); return; }
+    // fallback on the existing ring: restore the reader's own anchor when the pointer leaves
+    field?.ring?.(id ?? window.__router?.state?.anchor ?? null);
+  };
+  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { const el = evOf(e.target); if (el && el !== evOf(e.relatedTarget ?? document.body)) evRing(idEv(el)); } });
+  document.addEventListener('pointerout', (e) => { if (e.pointerType === 'mouse' && evOf(e.target) && !evOf(e.relatedTarget ?? document.body)) evRing(null); });
+  document.addEventListener('focusin', (e) => { const el = evOf(e.target); if (el) evRing(idEv(el)); });
+  document.addEventListener('focusout', (e) => { if (evOf(e.target)) evRing(null); });
 
   // 4. Edge preview. Hovering or focusing a link to a neighbouring work lights the real bridge to it in the field, with its true cosine.
   //    Only where the field is framed on a work and a real pair exists. Nothing is drawn for any other link.
