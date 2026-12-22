@@ -2,6 +2,8 @@
 import * as C from '../shared/content.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// A caption says what was measured, then, on its own line, the limit of that measurement.
+const lim = (t) => `<span class="lim"><i>Limit.</i> ${t}</span>`;
 const fig = (body, cap, cls = '') => `<figure class="proof${cls}">${body}<figcaption><b>Fig. 2</b> ${cap}</figcaption></figure>`;
 const bar = (label, value, pct, extra = '') =>
   `<div class="bar${extra}"><span class="bar-label">${label}</span><span class="bar-val">${value}</span><span class="bar-track" aria-hidden="true"><i style="width:${pct}%"></i></span></div>`;
@@ -14,7 +16,7 @@ function opensight() {
 ${bar('With a screen reader', '<small>about</small> 10 <small>min</small>', 100)}
 ${bar('With OpenSight', '<small>under</small> 60 <small>s</small>', 10, ' os" tabindex="0')}
 </div>`,
-    'The four stages of a request, and one omega-3 supplement search on Amazon. The screen reader time is our own first try with NVDA, with no prior training.'
+    `The four stages of a request, and one omega-3 supplement search on Amazon. ${lim('The screen reader time is our own first try with NVDA, with no prior training.')}`
   );
 }
 
@@ -32,9 +34,9 @@ function algae() {
 ${row('inflated', '0.761', 'In-sample cross-validation', 'inflated, folds shared states', `<i class="pt hollow" style="left:${x(0.761)}%"></i>`, [x(0.761), '0'])}
 ${row('', '0.512', 'States the model never saw', 'chance level', `<i class="ci" style="left:${x(0.445)}%;width:${(x(0.587) - x(0.445)).toFixed(2)}%"></i><i class="pt" style="left:${x(0.512)}%"></i>`, [x(0.512), '0'])}
 ${row('', '0.58<span class="dash">–</span>0.64', 'Cross-state', 'the signal that transfers', `<i class="band" style="left:${x(0.58)}%;width:${(x(0.64) - x(0.58)).toFixed(2)}%"></i>`, [x(0.58), `${(x(0.64) - x(0.58)).toFixed(2)}%`])}
-<div class="axis" aria-hidden="true">${[0.4, 0.5, 0.6, 0.7, 0.8].map((v) => `<span style="left:${x(v)}%">${v === 0.5 ? '0.50<em>chance</em>' : v.toFixed(2)}</span>`).join('')}</div>
+<div class="axis" aria-hidden="true"><b class="axis-t">ROC-AUC</b>${[0.4, 0.5, 0.6, 0.7, 0.8].map((v) => `<span style="left:${x(v)}%">${v === 0.5 ? '0.50<em>chance</em>' : v.toFixed(2)}</span>`).join('')}</div>
 </div>`,
-    `ROC-AUC, three ways, from the same research pipeline. The unseen holdout is MI and MO, scored once, 95% CI [0.445, 0.587]. ${esc(p.method.gap).replace(/(\w)'/g, '$1’')}.`
+    `ROC-AUC, three ways, from the same research pipeline. The unseen holdout is MI and MO, scored once, 95% CI [0.445, 0.587]. ${lim(`${esc(p.method.gap).replace(/(\w)'/g, '$1’')}.`)}`
   );
 }
 
@@ -69,7 +71,7 @@ ${bar('Before', '900 <small>ms</small>', 100)}
 ${bar('After', '500 <small>ms</small>', 55.56)}
 </div>
 <div class="local"><p class="local-lab">Measured in your browser, for scale</p><p class="local-row"><span>This page ranking ${engine.N} sentences</span><b class="bar-val">${local}</b></p></div>`,
-    'Backend pipeline latency. The measurement under the rule was taken in your browser just now, for scale only. It is not the startup’s pipeline.',
+    `Backend pipeline latency. The measurement under the rule was taken in your browser just now, for scale only. ${lim('It is not the startup’s pipeline.')}`,
     ' anim'
   );
 }
@@ -82,7 +84,7 @@ ${bar('Seam error before', '74<small>x</small>', 100)}
 ${bar('Seam error after', '1.07<small>x</small>', (107 / 74).toFixed(2))}
 ${bar('Real data', '1<small>x</small>', (100 / 74).toFixed(2))}
 </div>`,
-    'Seam error between generated 64³ chunks relative to real data, across 64 test volumes. A different training method removes seams but costs about 15% accuracy at large scale.'
+    `Seam error between generated 64³ chunks relative to real data, across 64 test volumes. ${lim('A different training method removes seams but costs about 15% accuracy at large scale.')}`
   );
 }
 

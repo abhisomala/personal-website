@@ -8,6 +8,29 @@ const $ = (s) => document.querySelector(s);
 const phone = () => matchMedia('(max-width: 599px)').matches;
 // a hash is user input: match ids by pattern and look elements up by id, never as a selector (#/x or #1 would throw)
 export const idOf = (hash) => { const m = /^#work-([a-z0-9-]+)$/.exec(hash || ''); return m && BY_ID[m[1]] ? m[1] : null; };
+// The address is the view. #work-<id> a case study, #near-<id> a neighbourhood, #experience / #work / #resume / #contact a section,
+// #search the overview with search open. Optional ?s=<sentence id> (the line landed on) and ?q=<query>&m=meaning (search open).
+// Old links are the same strings, so nothing that was shared breaks. Anything else (#reading, #top) is a plain in-page anchor.
+const SECT_RE = /^(work|experience|resume|contact)$/;
+export function parseHash(hash) {
+  const m = /^#([^?&]*)(?:[?&](.*))?$/.exec(hash || '');
+  if (!m) return null;
+  const [, path, qs] = m;
+  const out = { work: null, level: 0, sect: null, anchor: null, q: '', m: '' };
+  let r;
+  if ((r = /^work-([a-z0-9-]+)$/.exec(path)) && BY_ID[r[1]]) { out.work = r[1]; out.level = 2; }
+  else if ((r = /^near-([a-z0-9-]+)$/.exec(path)) && BY_ID[r[1]]) { out.work = r[1]; out.level = 1; }
+  else if (SECT_RE.test(path)) out.sect = path;
+  else if (path !== 'search' && !(path === '' && qs)) return null;
+  const p = new URLSearchParams(qs || '');
+  const s = p.get('s');
+  if (s && out.work && s.startsWith(`${out.work}.`) && /^[a-z0-9.-]+$/i.test(s)) out.anchor = s;
+  out.q = (p.get('q') || '').trim().slice(0, 120);
+  out.m = out.q && p.get('m') === 'meaning' ? 'meaning' : '';
+  return out;
+}
+const NAMES = { work: 'Work', experience: 'Experience', resume: 'Résumé', contact: 'Contact' };
+export const titleOf = (st) => (st.sect ? `${NAMES[st.sect]} | Abhijit Somala` : st.work ? `${BY_ID[st.work].name} | Abhijit Somala` : 'Abhijit Somala');
 export const byHash = (h) => { try { return document.getElementById(decodeURIComponent((h || '').slice(1))); } catch { return null; } };
 
 export function createRouter({ engine, field, layer, peek, sections, nav }) {
@@ -19,6 +42,16 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
   const key = () => Math.random().toString(36).slice(2);
   history.scrollRestoration = 'manual';
   const base = () => location.pathname + location.search;
+  // the address of a state. withQ: include the open search, which a shared link to a project leaves out
+  const hashOf = (st, withQ = true) => {
+    const path = st.sect ? st.sect : st.level === 2 ? `work-${st.work}` : st.level === 1 ? `near-${st.work}` : st.q && withQ ? 'search' : '';
+    const p = new URLSearchParams();
+    if (st.level === 2 && st.anchor) p.set('s', st.anchor);
+    if (withQ && st.q) { p.set('q', st.q); if (st.m) p.set('m', st.m); }
+    const qs = p.toString();
+    return path || qs ? `#${path}${qs ? `?${qs}` : ''}` : '';
+  };
+  const urlOf = (st) => base() + hashOf(st);
   const announce = (t) => { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 30); };
   const workOfIndex = (i) => WORKS.find((w) => P[i].id.startsWith(`${w.id}.`))?.id ?? null;
 
@@ -46,7 +79,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     if (link) link.href = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='${encodeURIComponent(c)}'/%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='${encodeURIComponent(c)}'/%3E%3C/svg%3E`;
   };
   function chrome(st) {
-    document.title = st.work ? `${BY_ID[st.work].name} · Abhijit Somala` : 'Abhijit Somala';
+    document.title = titleOf(st);
     favicon(st.work);
     const cap = $('#figcap');
     if (cap) cap.innerHTML = st.work
@@ -60,8 +93,8 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
   // ---- states ----
   const fresh = (work, level, extra = {}) => ({ key: key(), n: now ? now.n + 1 : 0, work, level, trail: work ? [{ work }] : [], arrival: null, ...extra });
   function commit(st, replace = false) {
-    if (now) { now.scroll = layer.scroller.scrollTop; history.replaceState({ ...now }, ''); }
-    const url = st.sect ? `#${st.sect}` : st.level === 2 ? `#work-${st.work}` : base();
+    if (now) { if (now.level === 2 && layer.isOpen) now.scroll = layer.scroller.scrollTop; history.replaceState({ ...now }, ''); }
+    const url = urlOf(st);
     // anything that is not a section puts the open section away: its history entry stays below, so Back returns to it
     if (!st.sect && sections.isOpen) { sections.hide(); nav.setActive(null); }
     if (replace) { st.n = now.n; history.replaceState(st, '', url); } else history.pushState(st, '', url);
@@ -72,6 +105,27 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     return st;
   }
   const focusLabel = (w) => { const e = field.labelEl(w); if (e && field.level) e.focus({ preventScroll: true }); else $('#field')?.focus({ preventScroll: true }); };
+
+  // a case study that comes back (reload, Back, a pasted link) returns to where it was read: the saved offset, else the linked line
+  function restoreReading(st) {
+    if (!layer.isOpen || st.arrival?.a) return;
+    if (st.scroll > 24) {
+      if (phone() && layer.sheet?.name !== 'full') layer.detent('full', { snap: true });
+      layer.scroller.scrollTop = st.scroll;
+    } else if (st.anchor && !st.arrival) later(0, () => layer.flash(st.anchor));
+  }
+  // reading position is kept in the entry itself, quietly: replaceState, after the reader stops
+  let scrollT = 0;
+  layer.scroller.addEventListener('scroll', () => {
+    clearTimeout(scrollT);
+    scrollT = setTimeout(() => {
+      if (!now || now.level !== 2 || !layer.isOpen || layer.state !== 'open') return;
+      const y = Math.round(layer.scroller.scrollTop);
+      if (y === now.scroll) return;
+      now.scroll = y;
+      history.replaceState({ ...now }, '');
+    }, 250);
+  }, { passive: true });
 
   // ---- the transitions ----
   // L0 -> L1 -> L2: the camera flies to the neighbourhood, its bridges draw on, then the case study grows out of the label
@@ -86,6 +140,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
       const from = instant ? null : field.labelRect(w);
       if (!ph) field.reframe('strip', instant);
       layer.open(w, st, { from, instant, label: field.labelEl(w) });
+      restoreReading(st);
       announce(`${BY_ID[w].name}, case study open. Nearest: ${bridges(w, P).map((n) => `${BY_ID[n.to].name} ${fmt(n.score)}`).join(', ')}.`);
       if (st.anchor) field.ring(st.anchor); else later(60, () => layer.spy());
     };
@@ -303,6 +358,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
   $('#field').addEventListener('pointerdown', () => { if (fx.some((o) => o.cancelable && !o.done)) settleAll({ cancel: true }); });
   layer.hooks.closed = () => { if (phone() && sections.isOpen) { for (const el of document.querySelectorAll('#stage > :not(#sect, #live, #sparse)')) el.inert = true; } else for (const el of document.querySelectorAll('#stage > *')) el.inert = false; if (now.work && now.level === 1) focusLabel(now.work); };
   layer.hooks.opened = () => { if (now.level === 2 && !now.anchor) layer.article.querySelector('h1')?.focus({ preventScroll: true }); };
+  layer.hooks.shareUrl = () => location.origin + base() + hashOf(now, false);
   layer.hooks.dismiss = () => { if (now.level === 2) closeToL1(); };
   layer.hooks.detent = (d) => {
     if (!phone() || now.level !== 2) return;
@@ -331,9 +387,88 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     dismiss: () => closeSection(),
   });
 
+  // ---- search is part of the view. It is kept in the address with replaceState, so typing never adds an entry ----
+  // The search owner can take this over by setting router.searchHook = { open(q, mode), close(), state() }
+  const dom = {
+    box: () => document.getElementById('cmd'),
+    input: () => document.getElementById('s-q'),
+    state() {
+      const b = this.box();
+      if (!b || !b.classList.contains('on')) return null;
+      const meaning = b.querySelector('[data-m="meaning"]');
+      return { q: this.input().value.trim().slice(0, 120), m: meaning?.getAttribute('aria-pressed') === 'true' && meaning.dataset.model === 'ready' ? 'meaning' : '' };
+    },
+    open(q) {
+      const btn = [...document.querySelectorAll('button.find')].find((x) => x.offsetParent && !x.disabled);
+      if (!btn) return false;
+      btn.click();
+      const i = this.input();
+      if (q && i) { i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); }
+      return true;
+    },
+    close() {
+      for (let k = 0; k < 2 && this.state(); k++) this.input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    },
+  };
+  const hook = { searchHook: null };
+  const sh = () => hook.searchHook ?? dom;
+  let restoring = false;
+  let syncT = 0;
+  function syncSearch() {
+    if (!now || restoring) return;
+    const s = sh().state();
+    const q = s?.q ?? '';
+    const m = s?.m ?? '';
+    if ((now.q ?? '') === q && (now.m ?? '') === m) return;
+    now.q = q;
+    now.m = m;
+    history.replaceState({ ...now }, '', urlOf(now));
+  }
+  const syncSoon = () => { clearTimeout(syncT); syncT = setTimeout(syncSearch, 350); };
+  // open or close search to match a state that came back from history or from a link
+  function syncSearchTo(st) {
+    const open = sh().state();
+    if (!!st.q === !!open && (!open || open.q === st.q)) return;
+    restoring = true;
+    if (st.q) {
+      sh().open(st.q, st.m === 'meaning' ? 'words' : st.m);
+      if (st.m === 'meaning') announce('Meaning search needs its model, so these are keyword results. Choose Meaning to download it.');
+    } else sh().close();
+    setTimeout(() => { restoring = false; }, 60);
+  }
+  // app.js calls this once search exists: watch it, and bring back the query from the first address
+  function attachSearch() {
+    const b = dom.box();
+    if (b) new MutationObserver(syncSoon).observe(b, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('input', (e) => { if (e.target.id === 's-q') syncSoon(); }, true);
+    document.addEventListener('click', (e) => { if (e.target.closest?.('#cmd [data-m]')) syncSoon(); }, true);
+    if (now.q) syncSearchTo({ ...now });
+  }
+
+  // a resize or rotation across the phone breakpoint swaps panel and sheet: rebuild in place, no opening animation, same reading position
+  let wasPhone = phone();
+  addEventListener('resize', () => {
+    const p = phone();
+    if (p === wasPhone) return;
+    wasPhone = p;
+    if (!now) return;
+    if (layer.isOpen && now.level === 2) {
+      const y = layer.scroller.scrollTop;
+      now.scroll = y;
+      layer.close({ instant: true });
+      showWork({ ...now, arrival: now.arrival, anchor: null }, { instant: true });
+      later(30, () => { layer.scroller.scrollTop = y; });
+    } else if (now.level === 1) showNeighborhood(now, { instant: true });
+  });
+
   // ---- history ----
+  // a state read from an address: a pasted link, an edited hash, a cold load
+  const fromHash = (hash, n = 0) => {
+    const h = parseHash(hash) ?? { work: null, level: 0, sect: null, anchor: null, q: '', m: '' };
+    return { key: key(), n, work: h.work, level: h.level, trail: h.work ? [{ work: h.work }] : [], arrival: null, sect: h.sect, anchor: h.anchor, q: h.q, m: h.m };
+  };
   addEventListener('popstate', (e) => {
-    const st = e.state?.key ? e.state : (() => { const w = idOf(location.hash); return { key: key(), n: 0, work: w, level: w ? 2 : 0, trail: w ? [{ work: w }] : [], arrival: null, sect: sectState(location.hash) }; })();
+    const st = e.state?.key ? e.state : fromHash(location.hash, now ? now.n + 1 : 0);
     if (!now || st.key === now.key) return;
     const prev = now;
     const back = st.n < prev.n;
@@ -341,6 +476,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     states[st.n] = st;
     chrome(st);
     const same = prev.work === st.work && prev.level === st.level;
+    syncSearchTo(st);
     if (st.sect) {
       if (!same) { if (!st.work) showHome(); else if (st.level === 1) showNeighborhood(st); else showWork(st); }
       if (sections.kind === st.sect && sections.isOpen) return;
@@ -366,7 +502,7 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
         return;
       }
     }
-    showWork(st, { instant: !layer.isOpen && prev.level === 2 ? false : false });
+    showWork(st, {});
   });
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -382,13 +518,13 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
   window.__state = () => now;
 
   // ---- first paint: a deep link or a reload ----
-  const w0 = idOf(location.hash);
   const hs = history.state?.key ? history.state : null;
-  const sect0 = sectState(location.hash);
-  const st0 = hs ?? { key: key(), n: 0, work: w0, level: w0 ? 2 : 0, trail: w0 ? [{ work: w0 }] : [], arrival: null, sect: sect0 };
+  const st0 = hs ?? fromHash(location.hash);
   states[st0.n] = st0;
   now = st0;
-  history.replaceState(st0, '', location.hash && !w0 && !st0.sect && !byHash(location.hash) ? base() : undefined);
+  // an address that names no view and no element on the page is dropped, one that does is left alone
+  const known = parseHash(location.hash) || byHash(location.hash) || !location.hash;
+  history.replaceState(st0, '', known ? (parseHash(location.hash) ? base() + hashOf(st0) : undefined) : base());
   chrome(st0);
   if (st0.work) {
     if (st0.level === 2) showWork(st0, { instant: true });
@@ -402,10 +538,11 @@ export function createRouter({ engine, field, layer, peek, sections, nav }) {
     if (!to) { announce(`${p.text}`); return; }
     if (now.work === to && now.level === 2) { layer.flash(p.id); field.ring(p.id); return; }
     const st = fresh(to, 2, { arrival: { from: null, anchor: p.id, score, a: null, query }, anchor: p.id });
-    if (!(now.work === to && now.level === 1) && now.level !== 2) commit(fresh(to, 1));
+    // from an open search, Back returns to that search, so the neighbourhood is not a step of its own
+    if (!(now.work === to && now.level === 1) && now.level !== 2 && !now.q) commit(fresh(to, 1));
     commit(st);
     showWork(st, {});
     later(reduced.matches ? 0 : 900, () => { layer.flash(p.id); field.ring(p.id); });
   }
-  return { openWork, selectWork, closeToL1, toHome, followEdge, find, openSection, closeSection, get state() { return now; }, settleAll };
+  return { attachSearch, get searchHook() { return hook.searchHook; }, set searchHook(v) { hook.searchHook = v; }, urlOf, hashOf, shareUrl: () => location.origin + base() + hashOf(now, false), openQuery: (q, m = '') => { restoring = true; sh().open(q, m); setTimeout(() => { restoring = false; syncSearch(); }, 60); }, openWork, selectWork, closeToL1, toHome, followEdge, find, openSection, closeSection, get state() { return now; }, settleAll };
 }

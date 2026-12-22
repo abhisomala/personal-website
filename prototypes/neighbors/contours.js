@@ -7,6 +7,10 @@ export function solve(pts, scores, box, levels = LEVELS, cell = 22) {
   const cols = Math.ceil((box.x1 - box.x0) / cell) + 1;
   const rows = Math.ceil((box.y1 - box.y0) / cell) + 1;
   const n = pts.length;
+  const px = new Float64Array(n);
+  const py = new Float64Array(n);
+  const sc = new Float64Array(n);
+  for (let k = 0; k < n; k++) { px[k] = pts[k][0]; py[k] = pts[k][1]; sc[k] = scores[k]; }
   const v = new Float32Array(cols * rows);
   for (let j = 0; j < rows; j++) {
     const y = box.y0 + j * cell;
@@ -15,10 +19,10 @@ export function solve(pts, scores, box, levels = LEVELS, cell = 22) {
       let num = 0;
       let den = 0;
       for (let k = 0; k < n; k++) {
-        const dx = pts[k][0] - x;
-        const dy = pts[k][1] - y;
+        const dx = px[k] - x;
+        const dy = py[k] - y;
         const w = 1 / (dx * dx + dy * dy + 4);
-        num += w * scores[k];
+        num += w * sc[k];
         den += w;
       }
       v[j * cols + i] = num / den;

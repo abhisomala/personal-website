@@ -13,28 +13,48 @@
 
 /* ---------- phone ---------- */
 @media (max-width: 599px) {
-  /* one search button: the dock's. The top-right copy and its pill are gone, so the corner is free. */
-  .pill { display: none; }
-  .eyebrow { letter-spacing: 0.02em; gap: 8px; }
+  /* one search entrance on the phone: the dock's Explore control. The top-right pill is gone, so the corner holds the appearance toggle. */
+  .pill, html .find.explore:not(.dock-find) { display: none; }
+  .eyebrow { letter-spacing: 0.02em; gap: 6px; }
   .eyebrow::before { width: 12px; flex: none; }
-  .eyebrow { gap: 6px; }
 
-  /* the dock is the thumb zone at every level: Work, Experience, Résumé, Contact, Search, all 44px or more */
-  .dock { padding-bottom: env(safe-area-inset-bottom); height: calc(148px + env(safe-area-inset-bottom)); }
-  .dock-nav a { min-width: 44px; justify-content: center; }
-  #stage[data-lvl="1"] .dock, #stage[data-lvl="2"] .dock { opacity: 1; pointer-events: auto; visibility: visible; height: calc(62px + env(safe-area-inset-bottom)); padding-top: 4px; transition: opacity .2s; }
+  /* ---- the dock is the thumb zone at every level ----
+     rest: nearest chips, then Explore as the largest target (48px, full width), then Work / Experience / Résumé / Contact (44px)
+     neighbourhood and case: one 44px row, the four sections and Explore as a glass circle on the thumb side */
+  .dock { --dock-pad-l: max(16px, env(safe-area-inset-left)); --dock-pad-r: max(16px, env(safe-area-inset-right)); box-sizing: border-box; height: calc(200px + env(safe-area-inset-bottom)); padding: 8px var(--dock-pad-r) env(safe-area-inset-bottom) var(--dock-pad-l); overflow: hidden; transition: opacity .2s, visibility 0s; }
+  .dock-nav { flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 0; }
+  .dock-nav a { flex: 1 1 auto; min-width: 44px; justify-content: center; padding: 0 4px; }
+  .dock .dock-find.explore { order: -1; flex: 1 0 100%; height: 48px; margin: 8px 0 4px; padding: 0 16px; gap: 10px; justify-content: center; border: 1px solid rgb(var(--ink-rgb) / .16); border-radius: 24px; background: rgb(var(--ink-rgb) / .06); box-shadow: inset 0 1px 0 rgb(var(--paper-rgb) / .5); color: var(--ink); font: 560 16px/1 var(--display); letter-spacing: -0.005em; }
+  .dock .dock-find.explore svg { width: 16px; height: 16px; stroke-width: 1.6; flex: none; }
+  .dock .dock-find.explore .explore-label { display: inline; color: var(--ink); }
+  .dock .dock-find.explore:disabled { opacity: 0.55; }
+  .dock .dock-find.explore:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  #stage[data-lvl="1"] .dock, #stage[data-lvl="2"] .dock { opacity: 1; pointer-events: auto; visibility: visible; height: calc(62px + env(safe-area-inset-bottom)); padding-top: 4px; }
+  #stage[data-lvl="1"] .dock .grip, #stage[data-lvl="1"] .dock .dock-h, #stage[data-lvl="1"] .dock .chips,
   #stage[data-lvl="2"] .dock .grip, #stage[data-lvl="2"] .dock .dock-h, #stage[data-lvl="2"] .dock .chips { display: none; }
-  #stage[data-lvl="2"] .dock .dock-nav { margin-top: 0; }
+  #stage[data-lvl="1"] .dock .dock-nav, #stage[data-lvl="2"] .dock .dock-nav { flex-wrap: nowrap; }
+  #stage[data-lvl="1"] .dock .dock-find.explore, #stage[data-lvl="2"] .dock .dock-find.explore { order: 0; flex: none; width: 44px; height: 44px; margin: 0 0 0 4px; padding: 0; border-radius: 22px; background: rgb(var(--ink-rgb) / .06); }
+  #stage[data-lvl="1"] .dock .explore-label, #stage[data-lvl="2"] .dock .explore-label { display: none; }
   /* over a case study the dock is a solid bar on the sheet, never glass over reading */
   #stage[data-lvl="2"] .dock { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 7; }
-  #stage[data-searching] .dock, #stage[data-search] .dock { opacity: 0; pointer-events: none; }
+  /* searching: the dock leaves, the bar owns the bottom edge. It returns on the same 200ms */
+  #stage[data-searching] .dock, #stage[data-search] .dock { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
 
-  /* zoom: above the 62px dock in a neighbourhood, absent under a case study (pinch still works) */
+  /* zoom: above the dock at every state, absent under a case study (pinch still works) */
+  .zoom { right: max(14px, env(safe-area-inset-right)); bottom: calc(200px + 14px + env(safe-area-inset-bottom)); }
   #stage[data-lvl="1"] .zoom { bottom: calc(62px + 14px + env(safe-area-inset-bottom)); }
   #stage[data-lvl="2"] .zoom { display: none; }
 
   /* the hint gives way to search and to every first touch */
   #stage[data-searching] .hint, #stage[data-search] .hint { opacity: 0; transition: opacity .15s; }
+
+  /* appearance: a 44px glass circle, top right, clear of the name (left) and the opening line (below). It steps aside for reading and search. */
+  .theme-host--phone { position: absolute; z-index: 6; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); width: 44px; height: 44px; transition: opacity .16s; }
+  .theme-host--phone .theme-toggle { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 22px; color: var(--ink); cursor: pointer; }
+  .theme-host--phone .theme-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #stage[data-searching] .theme-host--phone, #stage[data-search] .theme-host--phone,
+  #stage:has(#layer[data-detent="full"]) .theme-host--phone, #stage[data-sect] .theme-host--phone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
 
   /* sheet: Close sits on the thumb side, the handle has a 44px hit area that stays clear of both ends of the header */
   #layer #runhead { justify-content: flex-start; }
@@ -44,19 +64,30 @@
   .layer-paper { background: var(--paper); }
   #layer { bottom: 0; }
 }
+/* short phones: the dock heading gives way so the field keeps its band */
+@media (max-width: 599px) and (max-height: 700px) {
+  .dock { height: calc(174px + env(safe-area-inset-bottom)); }
+  .dock .dock-h { display: none; }
+  .dock .chips { margin-top: 4px; }
+  .zoom { bottom: calc(174px + 14px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 399px) { .dock .chips a:nth-child(n+3) { display: none; } }
 @media (max-width: 359px) {
   .eyebrow { letter-spacing: 0; }
+  .dock { --dock-pad-l: max(10px, env(safe-area-inset-left)); --dock-pad-r: max(10px, env(safe-area-inset-right)); }
+  .dock-nav a { padding: 0 2px; }
+  .dock .dock-find.explore { padding: 0 12px; }
 }
 @media (min-width: 375px) and (max-width: 599px) {
   .eyebrow { white-space: nowrap; }
 }
-@media (max-width: 359px) {
-  .dock { padding-left: 10px; padding-right: 10px; }
-  .dock-nav .find { width: 44px; flex: none; }
-  .dock-nav a { padding: 0 3px; }
-}
-
 /* the nav is glass only over the field. Once a case sheet is up it is a solid bar flush to the bottom, so reading text never shows through or around it */
 @media (max-width: 599px) {
   #stage:has(#layer.sheet:not([hidden])) .dock { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; bottom: 0; border-radius: 0; z-index: 7; box-shadow: 0 -1px 0 var(--rule); }
+}
+
+/* landscape phone (844x390 and the like): the opening line steps down so the field keeps the right half, and the hint no longer lands on the headline */
+@media (max-height: 500px) and (orientation: landscape) {
+  .statement .line { font-size: clamp(24px, 6.4vh, 30px); }
+  html.field .hint { display: none; }
 }

@@ -52,9 +52,12 @@
 .sr-meta span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sr-deck { font-size: 17px; color: var(--tint); }
 @media (min-width: 1101px) {
-  #sect[data-kind="experience"] .srow { grid-template-columns: 26px minmax(0, 1fr) max-content 44px 14px; align-items: start; }
-  #sect[data-kind="experience"] .sr-meta { padding-top: 7px; }
-  #sect[data-kind="experience"] .sr-score { padding-top: 8px; }
+  /* dates sit under the deck on their own row, so the deck gets the full measure instead of a 3-line sliver */
+  #sect[data-kind="experience"] .srow { grid-template-columns: 26px minmax(0, 1fr) 44px; row-gap: 10px; align-items: start; }
+  #sect[data-kind="experience"] .sr-main { grid-column: 2; grid-row: 1; }
+  #sect[data-kind="experience"] .sr-score { grid-column: 3; grid-row: 1; padding-top: 8px; }
+  #sect[data-kind="experience"] .sr-meta { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 14px; text-align: left; justify-items: start; padding-top: 0; }
+  #sect[data-kind="experience"] .sr-go { position: absolute; right: 24px; bottom: 18px; }
 }
 @media (max-width: 1100px) { .sr-meta { padding-top: 0; } }
 #sect .btn, #sect .c-links a { min-height: 44px; }
@@ -131,3 +134,9 @@
 #layer .proof small, #layer .change small, #layer .bar-val small { font-size: max(14px, 0.42em); color: var(--tint); }
 #layer .auc.inflated .auc-num, #layer .change .muted, #layer .change .arrow, #layer .auc-num .dash { color: var(--tint); }
 #layer .results dd small { font-size: max(14px, 0.34em); }
+
+/* defect 7: at the peek detent the sheet shows only its handle and header. The body is clipped away (still in the accessibility tree),
+   so no sliver of the kicker can show above the dock. A drag in progress (data-drag, set by sheet.js) lifts the clip. */
+@media (max-width: 599px) {
+  #layer[data-detent="peek"]:not([data-drag]) #work-view { clip-path: inset(0 0 100% 0); }
+}

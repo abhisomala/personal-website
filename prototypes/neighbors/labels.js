@@ -11,7 +11,7 @@ export function createLabels(host, terrHost, { works, terrs, fan, excerpts = [],
     return el;
   };
   const W = works.map((w) => {
-    const el = make(host, 'a', `wl${w.fan ? ' fan' : ''}`, w.name, { href: `#work-${w.id}` });
+    const el = make(host, 'a', `wl${w.fan ? ' fan' : ''}${w.proj ? ' proj' : ''}`, w.name, { href: `#work-${w.id}` });
     el.style.setProperty('--c', w.color);
     return { ...w, el, w: 0, h: 0, dx: 0, dy: 0 };
   });
@@ -24,7 +24,7 @@ export function createLabels(host, terrHost, { works, terrs, fan, excerpts = [],
   // All the probes are written first and read after, so the page lays out once.
   const probes = W.map((l) => { const p = make(host, 'span', 'wl probe', '', { 'aria-hidden': 'true' }); Object.assign(p.style, { visibility: 'hidden', transition: 'none', pointerEvents: 'none', left: '-9999px' }); return p; });
   const sizeAll = (cls) => {
-    W.forEach((l, i) => { probes[i].className = `wl probe${l.fan ? ' fan' : ''} ${cls(l)}`; probes[i].textContent = l.el.textContent; });
+    W.forEach((l, i) => { probes[i].className = `wl probe${l.fan ? ' fan' : ''}${l.proj ? ' proj' : ''} ${cls(l)}`; probes[i].textContent = l.el.textContent; });
     W.forEach((l, i) => { l.w = probes[i].offsetWidth; l.h = probes[i].offsetHeight; });
   };
   const measure = () => { for (const it of [...W, ...T, ...S, ...X, ...C]) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; } };

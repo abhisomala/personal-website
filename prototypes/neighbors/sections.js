@@ -69,6 +69,12 @@ export function createSections({ engine, field, hooks = {} }) {
   };
   const PAGE = { work: () => list('work'), experience: () => list('experience'), resume: pageResume, contact: pageContact };
 
+  // Experience frames the opening line and its five nearest edges in the part of the stage the panel leaves free
+  const frame = (k, on) => {
+    if (k !== 'experience' || phone()) return;
+    if (!on) return field.frameLine?.(false);
+    field.frameLine?.(true, { left: el.offsetLeft + el.offsetWidth + 24, top: 76, right: innerWidth, bottom: innerHeight - 24 });
+  };
   function fill(k) {
     kind = k;
     el.dataset.kind = k;
@@ -125,9 +131,11 @@ export function createSections({ engine, field, hooks = {} }) {
       if (kind === k) return;
       // another section: the paper stays, the content changes
       flight.clear();
+      frame('experience', false);
       fill(k);
       rise();
       hooks.swapped?.(k);
+      frame(k, true);
       if (phone()) sheet?.to(DETENT[k]);
       return;
     }
@@ -143,6 +151,7 @@ export function createSections({ engine, field, hooks = {} }) {
     }
     announce(`${TITLES[k]} open.`);
     hooks.opening?.(k);
+    frame(k, true);
     if (phone()) {
       sheet ||= createSheet(el, scroller, { onDismiss: () => hooks.dismiss?.(), onDetent: (d) => hooks.detent?.(d) });
       sheet.to(DETENT[k], { snap: instant });
@@ -174,6 +183,7 @@ export function createSections({ engine, field, hooks = {} }) {
   function hide({ instant = false, restoreFocus = false } = {}) {
     if (state === 'closed') return;
     if (restoreFocus) restore = true;
+    frame('experience', false);
     if (phone()) {
       state = 'closing';
       hooks.closing?.();

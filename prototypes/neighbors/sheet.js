@@ -8,22 +8,30 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
   let name = 'hidden';
   let H = innerHeight;
   const height = () => el.offsetHeight || H * 0.92;
-  const shown = (d) => ({ peek: 148, half: H * 0.5, full: H * 0.92 }[d] ?? 0);
-  const yOf = (d) => height() - shown(d);
+  // peek shows the handle and the header and nothing else: its height is measured from the header's bottom edge plus the dock that sits over the sheet, in whole pixels
+  const dockH = () => document.querySelector('.dock')?.offsetHeight || 62;
+  const headBottom = () => { const h = el.querySelector('#runhead'); return h ? Math.ceil(h.getBoundingClientRect().bottom - el.getBoundingClientRect().top) : 70; };
+  let peekHead = 70;
+  const measure = () => { const hb = headBottom(); if (hb > 20 && hb < 140) peekHead = hb; el.style.setProperty('--peek', `${peekHead}px`); };
+  const shown = (d) => Math.round({ peek: peekHead + dockH() - 1, half: H * 0.5, full: H * 0.92 }[d] ?? 0);
+  const yOf = (d) => Math.round(height() - shown(d));
   const y = spring({
     k: 300, c: 30, from: 1e4, eps: 0.2,
-    onUpdate: (v) => { el.style.transform = `translate3d(0,${v.toFixed(1)}px,0)`; onDrag?.(v, height()); },
+    onUpdate: (v) => { el.style.transform = `translate3d(0,${Math.round(v)}px,0)`; onDrag?.(v, height()); },
   });
   const sync = () => { el.dataset.detent = name; scroller.style.overflowY = name === 'full' ? 'auto' : 'hidden'; };
 
   function to(d, { snap = false } = {}) {
     H = innerHeight;
+    if (d !== 'hidden') measure();
     if (y.x > 5000) y.snap(height() + 12);
     const was = name;
     name = d;
     sync();
     if (d === 'hidden') { y.set(height() + 12); if (snap || reduced.matches) y.snap(height() + 12); }
     else if (snap) y.snap(yOf(d)); else y.set(yOf(d));
+    // reduced motion: no travel, a short fade so the change still reads
+    if (reduced.matches && !snap && d !== 'hidden' && was !== d) el.animate({ opacity: [0.6, 1] }, { duration: 120, easing: 'ease-out' });
     if (was !== d) onDetent?.(d, was);
   }
 
@@ -32,7 +40,7 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
   el.addEventListener('touchstart', (e) => {
     if (name === 'hidden' || e.touches.length > 1) return;
     const grip = !!e.target.closest('.layer-grip, #runhead, .sheet-head');
-    g = { y0: e.touches[0].clientY, y: e.touches[0].clientY, base: y.x, mode: grip ? 'sheet' : 'undecided', moved: false, samples: [[performance.now(), e.touches[0].clientY]] };
+    g = { y0: e.touches[0].clientY, y: e.touches[0].clientY, base: y.x, mode: grip ? 'sheet' : 'undecided', grip, target: e.target, moved: false, samples: [[performance.now(), e.touches[0].clientY]] };
     y.stop();
   }, { passive: true });
   el.addEventListener('touchmove', (e) => {
@@ -47,6 +55,7 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
     if (g.mode !== 'sheet') return;
     e.preventDefault();
     g.moved = true;
+    el.dataset.drag = '';
     g.samples.push([performance.now(), ty]);
     if (g.samples.length > 12) g.samples.shift();
     const lo = yOf('full');
@@ -59,7 +68,14 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
     const s = g.samples;
     const was = g;
     g = null;
-    if (was.mode !== 'sheet' || !was.moved) { if (name !== 'hidden') y.set(yOf(name)); return; } // a tap moves nothing, but it may have caught the sheet in flight
+    delete el.dataset.drag;
+    if (was.mode !== 'sheet' || !was.moved) {
+      if (name === 'hidden') return;
+      // a tap on the handle or header while peeking opens the sheet to half. Controls keep their own taps.
+      if (name === 'peek' && was.grip && !was.target?.closest?.('a, button')) return to('half');
+      y.set(yOf(name));
+      return;
+    } // a tap moves nothing, but it may have caught the sheet in flight
     // velocity over the last 90ms only: a finger that paused before lifting is not a flick
     const t1 = s.length ? s[s.length - 1][0] : 0;
     const stale = performance.now() - t1 > 160; // the finger rested before lifting
@@ -80,7 +96,9 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
   const dismiss = () => { to('hidden'); onDismiss?.(); };
   el.addEventListener('touchend', end);
   el.addEventListener('touchcancel', end);
-  addEventListener('resize', () => { H = innerHeight; if (name !== 'hidden') y.snap(name === 'hidden' ? height() + 12 : yOf(name)); });
+  let W0 = innerWidth;
+  // the on-screen keyboard shrinks the viewport without changing its width: the sheet keeps its detents rather than jumping
+  addEventListener('resize', () => { if (innerWidth === W0 && innerHeight < H - 150) return; W0 = innerWidth; H = innerHeight; if (name !== 'hidden') { measure(); y.snap(yOf(name)); } });
 
   return { to, get name() { return name; }, get y() { return y; }, dismiss, shownPx: shown };
 }

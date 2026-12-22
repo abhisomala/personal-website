@@ -52,7 +52,7 @@ const frac = (s) => Math.min(1, Math.max(0, (s - 0.2) / 0.5));
 
 // keyword rows show the words that matched: the excerpt is windowed around the first hit and the hit is marked
 function snippet(text, q, mode) {
-  const terms = mode === 'keyword' ? q.toLowerCase().split(/[^\p{L}\p{N}+$.-]+/u).filter((t) => t.length > 1) : [];
+  const terms = mode === 'keyword' ? q.toLowerCase().split(/[^\p{L}\p{N}+$.-]+/u).filter((t) => t.length > 1 && !STOP.has(t)) : [];
   const low = text.toLowerCase();
   const at = terms.map((t) => low.indexOf(t)).filter((i) => i >= 0).sort((a, b) => a - b)[0];
   let from = 0;
@@ -210,10 +210,13 @@ export function createSearch(engine, figure, router, { peek }) {
     }
     note.textContent = text;
     method.textContent = rows.length && mode === 'meaning' ? 'The query sits at the similarity-weighted centre of its five nearest sentences. Line scores are true cosines.' : ''; method.title = method.textContent;
-    if (!rows.length && model !== 'loading' && mode === 'keyword') {
+    if (!rows.length && (model === 'loading' || mode === 'keyword')) {
+      if (model !== 'error' && model !== 'loading') note.append(' Meaning search finds related sentences that share no word.');
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = model === 'error' ? 'Retry meaning search' : model === 'ready' ? 'Search by meaning' : `Search by meaning (${MODEL_MB} MB)`;
+      // while the model downloads the button stays, disabled, so the drop does not change height under the pointer
+      b.textContent = model === 'loading' ? 'Downloading meaning search' : model === 'error' ? 'Retry meaning search' : model === 'ready' ? 'Search by meaning' : `Search by meaning (${MODEL_MB} MB)`;
+      b.disabled = model === 'loading';
       b.onclick = () => { input.focus(); byMeaning(); };
       note.append(b);
     }
@@ -328,6 +331,22 @@ export function createSearch(engine, figure, router, { peek }) {
     router.find(hit.p, ys, hit.mode === 'meaning' ? score2(hit.s) : '', query);
   }
 
+  // the bar shares the control's left edge and top. gl and gw are the control's place inside the bar, for the clip it grows from
+  function place() {
+    if (phone()) { for (const k of ['--cx', '--gl', '--gw', '--gt', '--gh']) box.style.removeProperty(k); return; }
+    const c = origin();
+    const s = stage.getBoundingClientRect();
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    const W = Math.min(400, innerWidth - 32);
+    const cx = Math.max(16, Math.min(r.left - s.left, s.width - 16 - W));
+    box.style.setProperty('--cx', `${cx}px`);
+    box.style.setProperty('--gl', `${r.left - s.left - cx}px`);
+    box.style.setProperty('--gw', `${r.width}px`);
+    box.style.setProperty('--gt', `${Math.max(0, r.top - s.top - 20)}px`);
+    box.style.setProperty('--gh', `${r.height}px`);
+  }
+
   // the keyboard opens instantly. A pointer grows the bar out of the control in at most 220 ms
   function open(from = null, { pointer = false } = {}) {
     if (isOpen()) { input.focus(); input.select(); return; }
@@ -336,12 +355,17 @@ export function createSearch(engine, figure, router, { peek }) {
     src = from ?? [...document.querySelectorAll('button.find')].find((b) => b.offsetParent) ?? null;
     cam = figure?.cam ?? null;
     panned = false;
-    box.hidden = false;
     delete box.dataset.out;
     box.dataset.grow = pointer ? '1' : '0';
+    place();
+    // a pointer open starts the bar at the control's rect and lets it grow. It runs on transitions, so a quick close reverses from where it is
+    if (pointer && !phone() && !reduced.matches) box.dataset.from = '1';
+    else delete box.dataset.from;
     box.classList.remove('go');
+    box.hidden = false; // after the start state is set, so the first style already holds it
     void box.offsetWidth;
     box.classList.add('on', 'go');
+    delete box.dataset.from;
     stage.dataset.searching = '1';
     if (pointer) delete stage.dataset.instant; else stage.dataset.instant = '1';
     viewport();
@@ -370,9 +394,11 @@ export function createSearch(engine, figure, router, { peek }) {
     if (!keep && figure) setTimeout(() => figure.confirm(), back ? 220 : 0);
     box.classList.remove('on', 'go');
     box.dataset.out = '1';
+    const shrink = !stage.dataset.instant && !phone() && !reduced.matches && box.dataset.grow === '1' && !!origin();
+    if (shrink) { place(); box.dataset.from = '1'; }
     delete stage.dataset.searching;
     clearTimeout(hideT);
-    hideT = setTimeout(() => { if (!isOpen()) { box.hidden = true; delete box.dataset.out; delete stage.dataset.instant; } }, stage.dataset.instant ? 0 : 140);
+    hideT = setTimeout(() => { if (!isOpen()) { box.hidden = true; delete box.dataset.out; delete box.dataset.from; delete stage.dataset.instant; } }, stage.dataset.instant ? 0 : shrink ? 200 : 140);
     if (focus) origin()?.focus({ preventScroll: true });
     else if (box.contains(document.activeElement)) document.activeElement.blur();
   }

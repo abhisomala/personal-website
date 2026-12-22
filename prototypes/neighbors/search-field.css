@@ -2,7 +2,7 @@
    The bar and its list are glass (glass.css). The field behind stays at full strength. */
 
 /* ---- placement: desktop, right edge pinned to the pill ---- */
-#cmd { position: absolute; z-index: 9; top: 20px; right: 24px; left: auto; translate: none; width: 400px; max-width: calc(100vw - 32px); filter: none; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#cmd { position: absolute; z-index: 9; top: 20px; right: 24px; left: var(--cx, auto); translate: none; width: 400px; max-width: calc(100vw - 32px); filter: none; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 #cmd[hidden] { display: none; }
 #cmd > * { pointer-events: auto; }
 #cmd .s-bar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 16px; border-bottom: var(--glass-edge); transition: border-color .15s; }
@@ -50,7 +50,7 @@
 #cmd .s-seg button::after { content: ""; position: absolute; inset: -9px -2px; }
 #cmd .s-seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px rgb(var(--ink-rgb) / .08), 0 1px 2px rgb(var(--ink-rgb) / .08); }
 #cmd .s-seg button[data-m="meaning"]:not([aria-pressed="true"]):hover:not(:disabled) { color: var(--ink); }
-#cmd .s-seg [data-m="meaning"] { min-width: 84px; overflow: hidden; background-image: linear-gradient(var(--ink), var(--ink)); background-size: var(--p, 0%) 2px; background-position: 0 100%; background-repeat: no-repeat; }
+#cmd .s-seg [data-m="meaning"] { min-width: 118px; background-image: linear-gradient(var(--ink), var(--ink)); background-size: var(--p, 0%) 2px; background-position: 0 100%; background-repeat: no-repeat; }
 #cmd .s-seg [data-m="meaning"][aria-pressed="true"] { background-color: var(--paper); }
 #cmd .s-seg button:disabled { cursor: progress; }
 #cmd .s-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; border-radius: 12px; }
@@ -58,20 +58,30 @@
 #cmd .s-mb:empty { display: none; }
 #cmd .s-esc { margin-left: auto; border: 0; background: none; padding: 0 2px; font: inherit; color: var(--ink-3); cursor: pointer; white-space: nowrap; }
 #cmd .s-esc:hover { color: var(--ink); }
-#cmd .s-note button { margin-left: 10px; }
+#cmd .s-note button { display: flex; align-items: center; min-height: 32px; margin: 8px 0 4px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 16px; background: transparent; color: var(--ink); font: 500 14px/1 var(--display); cursor: pointer; transition: background-color .12s, border-color .12s, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+#cmd .s-note button:hover:not(:disabled) { background: rgb(var(--ink-rgb) / .05); border-color: rgb(var(--ink-rgb) / .3); }
+#cmd .s-note button:active:not(:disabled) { transform: scale(.97); transition-duration: .08s; }
+#cmd .s-note button:focus-visible, #cmd .s-chips button:focus-visible, #cmd .s-x:focus-visible, #cmd .s-esc:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 599px) { #cmd .s-note button { min-height: 44px; } }
 
 /* ---- opening and closing. The keyboard is instant. A pointer grows the bar out of the pill, 220 ms ---- */
 #stage[data-instant] .pill { transition: none; }
 #stage[data-searching]:not([data-instant]) .pill { transition: opacity .12s; }
 #cmd[data-out] { opacity: 0; transition: opacity .12s; pointer-events: none; }
 #stage[data-instant] #cmd[data-out] { transition: none; }
-#cmd.go[data-grow="1"] .s-bar { animation: bar-grow .22s cubic-bezier(.2, .8, .2, 1) backwards; }
-#cmd.go[data-grow="1"] .s-bar > * { animation: bar-in .12s .1s ease-out backwards; }
-#cmd.go[data-grow="1"] .s-drop { animation: drop-in .18s .08s cubic-bezier(.2, .8, .2, 1) backwards; }
-@keyframes bar-grow { from { clip-path: inset(0 0 0 calc(100% - 44px) round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
-@keyframes bar-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes drop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 #cmd #s-list li { animation: none; }
+@media (min-width: 600px) {
+  #cmd { right: auto; }
+  /* the grow: the bar's clip starts as the control's rect (data-from) and opens to the full bar. Transitions, so a reversal starts from where it is */
+  #cmd .s-bar { clip-path: inset(0 0 0 0 round 22px); transition: clip-path .22s cubic-bezier(.2, .8, .2, 1), border-color .15s; }
+  #cmd[data-from] .s-bar { clip-path: inset(var(--gt, 2px) calc(100% - var(--gl, 0px) - var(--gw, 190px)) calc(44px - var(--gt, 2px) - var(--gh, 40px)) var(--gl, 0px) round 20px); transition-duration: .16s; }
+  #cmd .s-bar > * { transition: opacity .12s .09s ease-out; }
+  #cmd[data-from] .s-bar > * { opacity: 0; transition-duration: .06s; transition-delay: 0s; }
+  #cmd .s-drop { transition: opacity .16s .07s ease-out, transform .16s .07s cubic-bezier(.2, .8, .2, 1); }
+  #cmd[data-from] .s-drop { opacity: 0; transform: translateY(-4px); transition-duration: .08s; transition-delay: 0s; }
+  #cmd[data-out][data-grow="1"] { opacity: 1; transition: none; }
+  #stage[data-instant] #cmd .s-bar, #stage[data-instant] #cmd .s-bar > *, #stage[data-instant] #cmd .s-drop { transition: none; }
+}
 
 /* ---- the field while a query is on show: it stays fully visible, only non-matches quiet to .35 ---- */
 #stage[data-search] #field { opacity: 1; }
@@ -116,6 +126,7 @@
   #cmd.go[data-grow="1"] .s-drop { animation: drop-rise .2s .04s cubic-bezier(.2, .8, .2, 1) both; }
   .figcap { display: none; }
 }
+@keyframes bar-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes bar-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes drop-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -123,6 +134,7 @@
   #cmd .s-seg button, #cmd .s-score i { transition: none; }
   #cmd.go[data-grow="1"] .s-bar, #cmd.go[data-grow="1"] .s-drop, #cmd.go[data-grow="1"] .s-bar > * { animation: bar-in .15s ease-out both; clip-path: none; }
   #cmd[data-out] { transition-duration: .15s; }
+  #cmd .s-bar, #cmd .s-bar > *, #cmd .s-drop { transition: none; }
 }
 
 /* meaning rows carry the cosine. keyword rows carry nothing: a count of matched words says nothing about meaning */
@@ -136,3 +148,69 @@
 #cmd #s-list li { scroll-snap-align: start; }
 
 #cmd mark { background: var(--mark-bg); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+/* ======== V6: the Explore control, the appearance toggle ======== */
+/* desktop: a glass control left of the nav pill, 12px apart, on the pill's centre line. The old in-pill .find rules in style.css are overridden here by specificity */
+@media (min-width: 600px) {
+  #stage > .find.explore {
+    position: absolute; z-index: 5; top: 22px; right: calc(24px + var(--pill-w, 380px) + 12px);
+    display: inline-flex; align-items: center; gap: 8px; width: auto; height: 40px; margin: 0; padding: 0 14px 0 12px; justify-content: flex-start;
+    border-radius: 20px; color: var(--ink-2); font: 500 15px/1 var(--display); letter-spacing: .005em; white-space: nowrap;
+    background: var(--glass-thin); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: var(--glass-edge); box-shadow: var(--glass-hi), var(--glass-shadow);
+    transition: background-color .12s, color .12s, border-color .12s, opacity .12s, transform .18s cubic-bezier(.2, .9, .3, 1.2);
+  }
+  #stage:not([data-pw]) > .find.explore { opacity: 0; }
+  #stage > .find.explore svg { flex: none; width: 16px; height: 16px; stroke-width: 1.5; color: var(--ink); }
+  #stage > .find.explore .explore-label { display: inline; }
+  #stage > .find.explore kbd { display: inline-grid; place-items: center; box-sizing: border-box; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: rgb(var(--ink-rgb) / .07); color: var(--ink-2); font: 500 14px/1 var(--mono); }
+  @media (hover: hover) { #stage > .find.explore:hover:not(:disabled) { background: var(--glass-reg); border: var(--glass-edge); color: var(--ink); } }
+  #stage > .find.explore:active:not(:disabled) { transform: scale(.97); transition-duration: .08s; }
+  #stage > .find.explore:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 20px; }
+  #stage > .find.explore:disabled { opacity: .55; cursor: default; }
+  #stage[data-searching] > .find.explore { opacity: 0; pointer-events: none; transition-duration: .08s; }
+  #stage[data-instant] > .find.explore { transition: none; }
+  .theme-host--phone { display: none; }
+}
+@media (min-width: 600px) and (prefers-reduced-motion: reduce) { #stage > .find.explore:active:not(:disabled) { transform: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #stage > .find.explore { background: var(--glass-solid); } }
+@media (prefers-reduced-transparency: reduce) { #stage > .find.explore { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--rule); } }
+:root[data-theme="dark"] #stage > .find.explore kbd { background: rgb(255 255 255 / .09); }
+
+/* appearance toggle: a 32px glass icon inside the pill, a 1px hair divider before it, a 44px hit area */
+.pill .theme-host { position: relative; display: flex; align-items: center; margin-left: 6px; padding-left: 7px; }
+.pill .theme-host::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: rgb(var(--ink-rgb) / .12); }
+.theme-toggle { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background-color .12s, color .12s, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+.theme-toggle::after { content: ""; position: absolute; inset: -6px; }
+.theme-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .theme-toggle:hover { background: rgb(var(--ink-rgb) / .07); color: var(--ink); } }
+.theme-toggle:active { transform: scale(.94); background: rgb(var(--ink-rgb) / .1); transition-duration: .08s; }
+.theme-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+@keyframes theme-swap { from { opacity: 0; transform: rotate(-70deg) scale(.82); } to { opacity: 1; transform: none; } }
+.theme-toggle[data-swap] svg { animation: theme-swap .16s cubic-bezier(.2, .8, .2, 1); }
+/* phone: a 44px glass circle. The mobile owner places .theme-host--phone */
+.theme-host--phone .theme-toggle { width: 44px; height: 44px; border-radius: 22px; color: var(--ink); background: var(--glass-thin); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: var(--glass-edge); box-shadow: var(--glass-hi), var(--glass-shadow); }
+.theme-host--phone .theme-toggle::after { display: none; }
+.theme-host--phone .theme-toggle svg { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .theme-toggle[data-swap] svg { animation: none; } .theme-toggle:active { transform: none; } }
+@media (prefers-reduced-transparency: reduce) { .theme-host--phone .theme-toggle { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--rule); } }
+
+/* tablet and 200% zoom: the label would run into the name, so the control keeps its lens and the label stays for screen readers */
+@media (min-width: 600px) and (max-width: 860px) {
+  #stage > .find.explore { width: 40px; padding: 0; justify-content: center; gap: 0; }
+  #stage > .find.explore .explore-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #stage > .find.explore kbd { display: none; }
+}
+@media (min-width: 600px) and (max-width: 700px) { #stage .name { font-size: 19px; } #stage .pill a { padding-inline: 8px; } }
+
+#cmd .s-note button:disabled { opacity: .55; cursor: progress; }
+
+/* press: rows deepen their tint on pointer-down, the small buttons sink like every other control */
+#cmd #s-list li:not(.s-h):active { background: rgb(var(--ink-rgb) / .08); transition-duration: .06s; }
+#cmd .s-esc, #cmd .s-seg button { transition: border-color .14s, color .14s, background-color .14s, box-shadow .14s, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+#cmd .s-esc:active, #cmd .s-seg button:active:not(:disabled) { transform: scale(.96); transition-duration: .08s; }
+@media (prefers-reduced-motion: reduce) { #cmd .s-esc:active, #cmd .s-seg button:active:not(:disabled) { transform: none; } }
+
+/* controls the search has faded out also leave the tab order, so focus never lands on something invisible */
+@media (min-width: 600px) {
+  #stage[data-searching] .pill, #stage[data-searching] > .find.explore, #stage[data-search] .zoom { visibility: hidden; transition: opacity .12s, visibility 0s .15s; }
+}

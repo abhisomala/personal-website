@@ -4,7 +4,7 @@ import { bridges, BY_ID } from './graph.js';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-export function createPolish(engine) {
+export function createPolish(engine, field) {
   const stage = document.querySelector('#stage');
   const byId = new Map();
   for (const el of $$('#labels a.wl')) byId.set(el.getAttribute('href').replace('#work-', ''), el);
@@ -35,34 +35,7 @@ export function createPolish(engine) {
   document.addEventListener('focusout', clear);
   new MutationObserver(clear).observe(stage, { attributes: true, attributeFilter: ['data-lvl'] });
 
-  // 2. Score roll. A score counts up to its true value when it first appears, so the eye reads it as a measurement being taken.
-  const fmtScore = (v) => v.toFixed(2).replace(/^0/, '');
-  const rolling = new WeakMap();
-  const roll = (el) => {
-    const text = el.textContent.trim();
-    if (el.dataset.final === text || !/^\.\d\d$/.test(text)) return;
-    el.dataset.final = text;
-    if (reduced.matches) return;
-    el.dataset.busy = '1';
-    const to = parseFloat(`0${text}`);
-    const t0 = performance.now();
-    cancelAnimationFrame(rolling.get(el));
-    const step = (t) => {
-      const u = Math.min(1, (t - t0) / 420);
-      const e = 1 - (1 - u) ** 4;
-      el.textContent = u < 1 ? fmtScore(to * e) : text;
-      if (u < 1) rolling.set(el, requestAnimationFrame(step));
-      else queueMicrotask(() => setTimeout(() => delete el.dataset.busy, 0));
-    };
-    rolling.set(el, requestAnimationFrame(step));
-  };
-  const chipObserver = new MutationObserver((list) => {
-    for (const m of list) {
-      const el = m.target.nodeType === 3 ? m.target.parentElement : m.target;
-      if (el?.classList?.contains('lc') && !el.dataset.busy) roll(el);
-    }
-  });
-  chipObserver.observe(document.querySelector('#labels'), { childList: true, characterData: true, subtree: true });
+  // 2. (Scores used to count up from zero. Removed: a transient number is a false score, and a measurement is shown only as measured.)
 
   // 3. The search key. Pressing / or Cmd+K presses the key drawn in the nav, so the shortcut teaches itself.
   addEventListener('keydown', (e) => {
@@ -70,5 +43,22 @@ export function createPolish(engine) {
     for (const k of $$('.find kbd')) { k.classList.remove('pressed'); void k.offsetWidth; k.classList.add('pressed'); }
     for (const f of $$('.find')) { f.classList.remove('pull'); void f.offsetWidth; f.classList.add('pull'); }
   });
+
+  // 4. Edge preview. Hovering or focusing a link to a neighbouring work lights the real bridge to it in the field, with its true cosine.
+  //    Only where the field is framed on a work and a real pair exists. Nothing is drawn for any other link.
+  const edgeLink = (t) => t.closest?.('#layer .follow, #layer .sheet-chips a, #layer .nearest a[href^="#work-"]');
+  let litK = -1;
+  const preview = (el) => {
+    const from = window.__router?.state?.work;
+    const to = el?.getAttribute('href')?.replace('#work-', '');
+    const k = from && to ? bridges(from, engine.P, 3).findIndex((b) => b.to === to) : -1;
+    if (k === litK) return;
+    litK = k;
+    field?.lit?.(k);
+  };
+  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { const a = edgeLink(e.target); if (a) preview(a); } });
+  document.addEventListener('pointerout', (e) => { if (e.pointerType === 'mouse' && edgeLink(e.target) && !edgeLink(e.relatedTarget)) preview(null); });
+  document.addEventListener('focusin', (e) => { const a = edgeLink(e.target); if (a) preview(a); });
+  document.addEventListener('focusout', (e) => { if (edgeLink(e.target)) preview(null); });
   void BY_ID;
 }

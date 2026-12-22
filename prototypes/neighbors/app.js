@@ -52,8 +52,9 @@ createEngine()
     window.__router = router;
     createSearch(engine, field, router, { peek });
     createContact();
-    createPolish(engine);
+    createPolish(engine, field);
     for (const b of document.querySelectorAll('button.find')) b.disabled = false;
+    router.attachSearch();
     for (const h of document.querySelectorAll('.theme-host')) themeToggle(h);
     // first impression: no intro screen. The claim is already there, and the words around it resolve outward by distance from it.
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

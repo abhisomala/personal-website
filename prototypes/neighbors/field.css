@@ -1,0 +1,32 @@
+/* The semantic field: label hierarchy, score chips and the peek card. Loaded by field.js after style.css, so these win on order.
+   Hierarchy is cartographic. Project names 15/600, works 14/520, sentences italic 14. Everything on it is DOM and rides its mark by transform only. */
+#labels .wl { font: 540 16px/1.15 var(--display); font-stretch: 95%; font-variation-settings: "opsz" 16; letter-spacing: 0; }
+#labels .wl.proj { font-size: 19px; font-weight: 620; font-variation-settings: "opsz" 19; letter-spacing: -.005em; }
+#labels .wl.fan { font-size: 16px; font-weight: 540; font-stretch: 95%; font-variation-settings: "opsz" 16; }
+#labels .wl.fan.proj { font-size: 19px; font-weight: 620; }
+#labels .wl.sel { font-size: 32px; font-weight: 700; font-stretch: 94%; font-variation-settings: "opsz" 32; letter-spacing: -.012em; }
+#labels .wl.tgt { font-size: 20px; font-weight: 640; font-variation-settings: "opsz" 20; }
+#labels .wl.dim, #labels .wl.fan.dim { font-size: 15px; font-weight: 520; font-variation-settings: "opsz" 15; }
+.xl { font: italic 400 14px/1.2 var(--serif); font-variation-settings: "opsz" 12; }
+@media (max-width: 599px) {
+  #labels .wl, #labels .wl.fan { font-size: 15px; }
+  #labels .wl.proj, #labels .wl.fan.proj { font-size: 17px; }
+  #labels .wl.sel { font-size: 26px; }
+  #labels .wl.tgt { font-size: 17px; }
+}
+
+/* score chips: a paper chip on its own edge, tabular, no leading zero (the text is already ".47"). They carry no transition of their own, the field sets their opacity from the edge's draw progress every frame. */
+#labels .chip { padding: 1px 4px; border-radius: 3px; background: var(--paper); font-variant-numeric: tabular-nums lining-nums; transition: none; }
+#labels .chip.lc { box-shadow: none; border: 0; }
+.hl { border-radius: 3px; background: var(--paper); font-variant-numeric: tabular-nums lining-nums; }
+
+/* the peek card: paper, 1px rule, radius 10, at most 320px. Opacity only, 120ms. Keyboard previews arrive at once. */
+#peek { width: 320px; max-width: min(320px, calc(100vw - 24px)); border-radius: 10px; box-shadow: 0 10px 28px -14px rgb(var(--shadow-rgb) / .35); animation: pk-in .12s ease-out; }
+#peek.kb { animation: none; }
+@keyframes pk-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #peek { animation-duration: .01ms; } }
+
+/* dark: the chip and card sit on charcoal paper, quiet edges */
+:root[data-theme="dark"] #labels .chip { box-shadow: 0 0 0 1px rgb(255 255 255 / .06); }
+:root[data-theme="dark"] #peek { box-shadow: 0 10px 28px -12px rgb(0 0 0 / .6); }
+#labels .chip:empty { display: none; } /* pooled chips with no score stay out of layout */

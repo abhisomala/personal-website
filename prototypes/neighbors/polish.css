@@ -8,6 +8,8 @@
 /* names are links: a thin underline in their own colour draws in from the left on hover and focus, and the weight does not move */
 #labels a.wl { background-image: linear-gradient(var(--c, var(--ink)), var(--c, var(--ink))); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 2px; transition-property: font-size, font-weight, font-stretch, font-variation-settings, color, opacity, filter, translate, background-size; }
 @media (hover: hover) { #labels a.wl:hover, #labels a.wl:focus-visible { background-size: 100% 2px; } }
+/* a label the field has faded to nothing leaves the tab order after its fade, so focus never lands on something invisible */
+#labels a.wl[style*="opacity: 0;"] { visibility: hidden; pointer-events: none; transition: opacity .25s, visibility 0s .25s; }
 
 /* 1. kin ripple: the three nearest works answer in order of score, then settle */
 @keyframes kin { 0% { background-size: 0 2px; } 45% { background-size: 100% 2px; } 100% { background-size: 100% 2px; } }
@@ -50,3 +52,30 @@ html.field.ready, html.field.ready body { overflow: hidden; height: 100%; }
 #labels a.wl.kin.quiet { animation: none; }
 @media (prefers-reduced-motion: reduce) { .dock .chips a:active, .c-email:active, .copy-note:active, button.print:active { transform: none; } }
 
+
+/* state audit pass 2 (probed in both themes: rest, hover, press, focus) */
+/* Clear sank to .9, the rest of the family sinks to .97 */
+#cmd .s-x:active { transform: scale(.96); transition: transform .08s; }
+/* result rows, case links, bridge links and chips answer a press on pointer-down. Colour and opacity only, so no row ever changes size. */
+#cmd .s-drop li:active { background-color: rgb(var(--ink-rgb) / .08); transition-duration: .06s; }
+#layer a.follow, #layer .nb, #layer p a, #sect a, .name { transition: opacity .14s, text-decoration-color .14s; }
+#layer a.follow:active, #layer .nb:active, #layer p a:active, #sect .sect-body a:active, .name:active { opacity: .6; transition-duration: .06s; }
+#layer .auc:active { background: color-mix(in srgb, var(--accent) 12%, transparent); transition-duration: .06s; }
+/* scrollbars: thin and token-coloured in both themes, only where content scrolls */
+#cmd .s-body, .sect-scroll, .layer-scroll { scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+/* focus moved to a heading after navigation is a programmatic landing, not a control: no ring for pointer users, ring stays for keyboard */
+#layer h1:focus:not(:focus-visible), #sect h2:focus:not(:focus-visible), #layer [tabindex="-1"]:focus:not(:focus-visible), #sect [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+/* sections and the case clear the sticky header when a link scrolls to them */
+#sect .sect-scroll { scroll-padding-top: 72px; }
+#sect [id], #layer [id] { scroll-margin-top: 76px; }
+@media (prefers-reduced-motion: reduce) { #layer a.follow:active, #layer .nb:active, #cmd .s-x:active { transform: none; } }
+
+/* a tap on plain text inside a panel keeps focus in the panel (and lets the arrow keys scroll it) without drawing a ring */
+#layer:focus, #sect:focus, .layer-scroll:focus, .sect-scroll:focus { outline: none; }
+
+/* while the search is open the field belongs to it, so the case-study shortcut steps back and returns on close */
+:root:has(#cmd.on) .opencase.on { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+/* the opening-line pill is invisible until the field is away from the statement, and then it is also out of the tab order */
+.home[style*="opacity: 0;"] { visibility: hidden; }
+/* the chip rows scroll sideways and so clip anything drawn outside them: the ring sits just inside the border instead */
+@media (max-width: 599px) { .chips a:focus-visible, .sheet-chips .nb:focus-visible { outline-offset: -4px; border-radius: 22px; } }

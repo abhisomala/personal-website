@@ -20,6 +20,8 @@
 <link rel="stylesheet" href="phone.css">
 <link rel="stylesheet" href="case.css">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="field.css">
+<link rel="stylesheet" href="share.css">
 <script>document.documentElement.classList.add('field');setTimeout(function(){var d=document.documentElement;if(!d.classList.contains('ready')){d.classList.remove('field');d.classList.add('lite')}},8000)</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='%23131A22'/%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='%23131A22'/%3E%3C/svg%3E">
 <script type="module" src="app.js"></script>
@@ -37,10 +39,10 @@
 <aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips"><a href="#work-vt-nlp">VT NLP Lab <span class="score">.47</span></a><a href="#work-nomic">Nomic AI <span class="score">.33</span></a><a href="#work-rebase">Rebase Labs <span class="score">.32</span></a></div><nav class="dock-nav" aria-label="Sections"><a href="#work" data-t="Work">Work</a><a href="#experience" data-t="Experience">Experience</a><a href="#resume" data-t="Résumé">Résumé</a><a href="#contact" data-t="Contact">Contact</a><button type="button" class="find dock-find explore" disabled aria-keyshortcuts="/" aria-label="Explore my work"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><span class="explore-label">Explore my work</span></button></nav></aside><!--/stg-->
 <div id="labels"></div>
 <div class="zoom" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">&minus;</button><button type="button" data-z="fit" aria-label="Fit the whole map" disabled>fit</button><button type="button" data-z="in" aria-label="Zoom in">+</button></div>
-<p class="figcap" id="figcap"><!--fcp--><b>Fig. 1</b> 82 sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). Rings are cosine similarity to my opening line, .25 to .45.<!--/fcp--></p>
+<p class="figcap" id="figcap"><!--fcp--><b>Fig. 1</b> 82 sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). Rings are cosine similarity to my opening line, .10 to .45 in steps of .05. The closest sentence scores .47.<!--/fcp--></p>
 <p id="sparse" class="sr" aria-live="polite"></p>
-<aside id="layer" role="dialog" aria-modal="false" aria-label="Case study" hidden><div class="layer-paper" aria-hidden="true"></div><span class="layer-grip" aria-hidden="true"></span><div class="layer-scroll"><div class="layer-doc"><nav id="runhead" aria-label="Reading"></nav><article id="work-view"></article></div></div></aside>
-<aside id="sect" role="dialog" aria-modal="false" aria-labelledby="sect-t" hidden><div class="sect-paper" aria-hidden="true"></div><span class="layer-grip" aria-hidden="true"></span><div class="sect-scroll"><header class="sect-head sheet-head"><h2 id="sect-t" tabindex="-1"></h2><button type="button" class="close" data-sclose><span aria-hidden="true">&times;</span> Close</button></header><div class="sect-body"></div></div></aside>
+<aside id="layer" tabindex="-1" role="dialog" aria-modal="false" aria-label="Case study" hidden><div class="layer-paper" aria-hidden="true"></div><span class="layer-grip" aria-hidden="true"></span><div class="layer-scroll" tabindex="-1"><div class="layer-doc"><nav id="runhead" aria-label="Reading"></nav><article id="work-view"></article></div></div></aside>
+<aside id="sect" tabindex="-1" role="dialog" aria-modal="false" aria-labelledby="sect-t" hidden><div class="sect-paper" aria-hidden="true"></div><span class="layer-grip" aria-hidden="true"></span><div class="sect-scroll" tabindex="-1"><header class="sect-head sheet-head"><h2 id="sect-t" tabindex="-1"></h2><button type="button" class="close" data-sclose><span aria-hidden="true">&times;</span> Close</button></header><div class="sect-body"></div></div></aside>
 </div>
 <div class="spread">
 <p id="live" class="sr" aria-live="polite"></p>
@@ -81,7 +83,7 @@
 <ol class="ledger"><li class="role-row" id="work-comsail">
 <p class="meta when"><span class="now">Now</span><span>Sep 2026 – present</span></p>
 <div><h3><a href="#work-comsail" data-open="comsail">CoMSAIL Lab, Cornell</a></h3><p class="title">Machine Learning Research Assistant</p><p class="said">3D diffusion model for turbulence. Seam error 74x to 1.07x.</p></div>
-<div class="near"><a class="nb" href="#work-opensight" data-follow data-from="comsail" data-to="opensight" data-a="comsail.bullet.3" data-b="opensight.fact.2" data-score=".31" aria-label="Nearest to CoMSAIL Lab: OpenSight, score .31, distant"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-opensight)"><circle r="4"/></svg><span class="nb-name">OpenSight</span> <span class="score">.31</span> <span class="weak">distant</span></a></div>
+<div class="near"><a class="nb" href="#work-opensight" data-follow data-from="comsail" data-to="opensight" data-a="comsail.bullet.3" data-b="opensight.fact.2" data-score=".31" aria-label="Nearest to CoMSAIL Lab: OpenSight, score .31, distant"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-opensight)"><circle r="4"/></svg><span class="nb-name">OpenSight</span> <span class="score">.31</span></a></div>
 </li>
 <li class="role-row" id="work-stealth-edtech">
 <p class="meta when"><span class="now">Now</span><span>May 2026 – present</span></p>

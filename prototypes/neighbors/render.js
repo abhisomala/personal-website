@@ -3,6 +3,7 @@ import * as C from '../shared/content.js';
 import { GROUPS } from '../nearest/corpus.js';
 import { BY_ID, HERO_ID, bridges, heroNeighbors, heroWorks, fmt, strength } from './graph.js';
 import { proof } from './proofs.js';
+import { LEVELS } from './contours.js';
 
 export const esc = (s) => String(s).replace(/(\w)'/g, '$1’').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -23,12 +24,11 @@ const SHAPES = {
 export const mark = (g) =>
   `<svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-${g})">${SHAPES[GROUPS[g].mark]}</svg>`;
 
-// A footnote-style marker: the neighbor's mark, name and cosine score. Weak links say so.
+// A footnote-style marker: the neighbor's mark, name and cosine score.
 // `from` is the work the link starts at (null for the opening line). `n` is a bridge.
 export const nb = (from, n, label = BY_ID[from]?.name ?? 'the line above') => {
   const w = BY_ID[n.to];
-  const weak = n.strength === 'distant' ? ' <span class="weak">distant</span>' : '';
-  return `<a class="nb" href="#work-${n.to}" data-follow data-from="${from ?? ''}" data-to="${n.to}" data-a="${n.a?.id ?? HERO_ID}" data-b="${n.b.id}" data-score="${fmt(n.score)}" aria-label="${esc(`Nearest to ${label}: ${w.name}, score ${fmt(n.score)}, ${n.strength}`)}">${mark(w.g)}<span class="nb-name">${esc(w.name)}</span> <span class="score">${fmt(n.score)}</span>${weak}</a>`;
+  return `<a class="nb" href="#work-${n.to}" data-follow data-from="${from ?? ''}" data-to="${n.to}" data-a="${n.a?.id ?? HERO_ID}" data-b="${n.b.id}" data-score="${fmt(n.score)}" aria-label="${esc(`Nearest to ${label}: ${w.name}, score ${fmt(n.score)}, ${n.strength}`)}">${mark(w.g)}<span class="nb-name">${esc(w.name)}</span> <span class="score">${fmt(n.score)}</span></a>`;
 };
 const title = (id, name) => `<a href="#work-${id}" data-open="${id}">${esc(name)}</a>`;
 
@@ -153,8 +153,11 @@ export function stage(P) {
 <aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips">${near.slice(0, 3).map(link).join('')}</div><nav class="dock-nav" aria-label="Sections">${navLinks()}<button type="button" class="find dock-find explore" disabled aria-keyshortcuts="/" aria-label="Explore my work">${lens}<span class="explore-label">Explore my work</span></button></nav></aside>`;
 }
 
-export const figcap = (P) =>
-  `<b>Fig. 1</b> ${P.length} sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). Rings are cosine similarity to my opening line, .25 to .45.`;
+export const figcap = (P) => {
+  const [lo, hi] = [LEVELS[0], LEVELS.at(-1)];
+  const step = +(LEVELS[1] - lo).toFixed(2);
+  return `<b>Fig. 1</b> ${P.length} sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). Rings are cosine similarity to my opening line, ${fmt(lo)} to ${fmt(hi)} in steps of ${fmt(step)}. The closest sentence scores ${fmt(heroNeighbors(P, 1)[0].score)}.`;
+};
 
 // ---------- reading view ----------
 

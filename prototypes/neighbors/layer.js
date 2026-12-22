@@ -87,9 +87,47 @@ export function createLayer({ engine, field, hooks = {} }) {
   }
   const hideOrigin = (on) => { if (origin) origin.style.visibility = on ? 'hidden' : ''; };
 
+  // ---- copy link: in the header beside Close. Fine pointers copy. Phones that can share open the system sheet. ----
+  const SHARE = matchMedia('(pointer: coarse)').matches && typeof navigator.share === 'function';
+  const ICON = '<svg class="cl-i" viewBox="0 0 16 16" aria-hidden="true"><path class="cl-link" d="M6.6 9.4a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.6.6M9.4 6.6a2.6 2.6 0 0 0-3.7 0L3.5 8.8a2.6 2.6 0 0 0 3.7 3.7l.6-.6"/><path class="cl-ok" d="M3.5 8.6 6.7 11.8 12.5 4.8"/></svg>';
+  let copyT = 0;
+  function addShare() {
+    const label = SHARE ? 'Share' : 'Copy link';
+    head.querySelector('.close')?.insertAdjacentHTML('afterend', `<button type="button" class="copylink" data-copy aria-label="${label}">${ICON}<span class="cl-t"><span class="cl-a">${label}</span><span class="cl-b" aria-hidden="true">Copied</span></span></button><span class="cl-live" role="status" aria-live="polite"></span>`);
+  }
+  async function writeClipboard(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* insecure context or denied: fall back */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* unsupported */ }
+    ta.remove();
+    return ok;
+  }
+  head.addEventListener('click', async (e) => {
+    const b = e.target.closest('.copylink');
+    if (!b) return;
+    const url = hooks.shareUrl?.() ?? location.href;
+    const say = (t) => { const l = head.querySelector('.cl-live'); if (l) l.textContent = t; };
+    if (SHARE) {
+      try { await navigator.share({ title: document.title, url }); } catch (err) { if (err?.name !== 'AbortError') say('Could not share this link'); }
+      return;
+    }
+    const ok = await writeClipboard(url);
+    clearTimeout(copyT);
+    b.dataset.state = ok ? 'copied' : 'failed';
+    say(ok ? 'Link copied' : 'Could not copy. The address bar has the link.');
+    copyT = setTimeout(() => { delete b.dataset.state; say(''); }, ok ? 1600 : 2400);
+  });
+
   // ---- content ----
   function fill(w, st) {
     head.innerHTML = runhead(st.trail);
+    addShare();
     article.innerHTML = reading(w, engine, st.arrival);
     article.style.paddingBottom = '';
     if (phone()) {

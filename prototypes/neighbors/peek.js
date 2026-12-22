@@ -31,15 +31,18 @@ export function createPeek({ P }, field) {
     return best;
   }
 
-  function show(html, x, y, who, side = 'auto') {
+  // the card sits 8px from the thing it describes, above it, and flips below when there is no room. Keyboard and focus previews appear at once.
+  function show(html, a, who, side = 'auto', instant = false) {
     box.innerHTML = html;
     box.hidden = false;
+    box.classList.toggle('kb', instant);
     const w = box.offsetWidth;
     const h = box.offsetHeight;
-    const below = side === 'below' || (side === 'auto' && y - h - 16 < 8);
-    const left = Math.max(12, Math.min(x - 24, innerWidth - w - 12));
-    box.style.left = `${left}px`;
-    box.style.top = `${Math.max(8, Math.min(below ? y + 18 : y - h - 16, innerHeight - h - 8))}px`;
+    const above = a.top - 8 - h;
+    const below = side === 'below' || (side === 'auto' && above < 8);
+    const left = Math.max(12, Math.min(a.left + a.width / 2 - w / 2, innerWidth - w - 12));
+    box.style.left = `${Math.round(left)}px`;
+    box.style.top = `${Math.round(Math.max(8, Math.min(below ? a.bottom + 8 : above, innerHeight - h - 8)))}px`;
     box.dataset.on = '1';
     owner = who;
   }
@@ -57,18 +60,19 @@ export function createPeek({ P }, field) {
   function atPoint(i, how) {
     clearTimeout(wait);
     if (i === null || i === undefined) return close();
+    close(); // moving from one mark to the next shows nothing in between
     const p = P[i];
     const near = nearestOther(p);
     if (!near || !workOf(p)) return;
     const [x, y] = field.pointAt(i);
     const open = () => show(
       `<p class="pk-tag">${esc(tagOf(p))}</p><p class="pk-said">${esc(p.text)}</p><p class="pk-near"><span class="score">${fmt(near.s)}</span> this sentence's nearest in <b>${esc(near.w.name)}</b>, ${esc(strength(near.s))}</p><p class="pk-said pk-nb">${esc(near.q.text)}</p>`,
-      x, y, null);
-    if (how === 'press') open(); else wait = setTimeout(open, 450);
+      { left: x - 6, top: y - 6, width: 12, height: 12, bottom: y + 6 }, null);
+    if (how === 'press') open(); else wait = setTimeout(open, 120);
   }
 
   // a Follow link in the case study, or a nearest-work link beside the opening line
-  function atLink(a) {
+  function atLink(a, kb = false) {
     const d = a.dataset;
     let b = d.b;
     let score = d.score;
@@ -82,7 +86,7 @@ export function createPeek({ P }, field) {
     }
     const s = +score;
     const r = a.getBoundingClientRect();
-    show(`<p class="pk-tag">${esc(from ?? '')} &rarr; ${esc(name)}</p><p class="pk-said">${esc(text[b] ?? '')}</p><p class="pk-near"><span class="score">${score}</span> ${strength(s)}</p>`, r.left, r.top, a, r.top < 260 ? 'below' : 'auto');
+    show(`<p class="pk-tag">${esc(from ?? '')} &rarr; ${esc(name)}</p><p class="pk-said">${esc(text[b] ?? '')}</p><p class="pk-near"><span class="score">${score}</span> ${strength(s)}</p>`, r, a, r.top < 260 ? 'below' : 'auto', kb);
     a.setAttribute('aria-describedby', 'peek');
     // the move to the target is the same edge the field draws
     if (d.a && d.b) field.lit?.(field.bridges.findIndex((n) => n.to === d.to));
@@ -92,13 +96,13 @@ export function createPeek({ P }, field) {
     const a = e.pointerType === 'mouse' && linkOf(e.target);
     if (!a || a === owner) return;
     clearTimeout(wait);
-    wait = setTimeout(() => atLink(a), 140);
+    wait = setTimeout(() => atLink(a), 120);
   });
   document.addEventListener('pointerout', (e) => {
     const a = e.pointerType === 'mouse' && linkOf(e.target);
     if (a && !a.contains(e.relatedTarget)) { close(); field.lit?.(-1); }
   });
-  document.addEventListener('focusin', (e) => { const a = linkOf(e.target); if (a?.matches(':focus-visible')) atLink(a); });
+  document.addEventListener('focusin', (e) => { const a = linkOf(e.target); if (a?.matches(':focus-visible')) atLink(a, true); });
   document.addEventListener('focusout', (e) => { if (e.target === owner) { close(); field.lit?.(-1); } });
   addEventListener('scroll', close, { capture: true, passive: true });
   field.onHover = atPoint;
