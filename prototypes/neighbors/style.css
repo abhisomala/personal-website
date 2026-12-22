@@ -532,7 +532,7 @@ html.field .fig { display: none; }
 /* the opening line, pinned at its own point. A paper knockout mutes whatever sits beneath it. */
 .statement { position: absolute; z-index: 3; left: 56px; bottom: calc(54vh + 16px); width: 440px; padding: 0; border-radius: 16px; background: rgba(244, 246, 247, 0.92); box-shadow: 0 0 18px 18px rgba(244, 246, 247, 0.92); will-change: transform; }
 html.field .statement.pinned { left: 0; top: 0; bottom: auto; }
-.statement .line { font: 720 clamp(38px, min(4.6vw, 7.4vh), 72px)/0.98 var(--display); font-stretch: 93%; font-variation-settings: "opsz" 96; letter-spacing: -0.014em; text-wrap: balance; color: var(--ink); margin: 0; }
+.statement .line { font: 720 clamp(34px, min(3.85vw, 6.6vh), 62px)/0.98 var(--display); font-stretch: 93%; font-variation-settings: "opsz" 96; letter-spacing: -0.014em; text-wrap: balance; color: var(--ink); margin: 0; }
 .eyebrow { margin: 0 0 14px; font: 500 14px/1 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); display: flex; align-items: center; gap: 10px; }
 .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--ink); }
 .statement .nearest { margin-top: 16px; font: 400 14px/1.5 var(--mono); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }

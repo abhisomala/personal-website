@@ -39,8 +39,8 @@ export function createSections({ engine, field, hooks = {} }) {
   const ROWS = {
     work: () => C.projects.map((p) => ({ id: p.id, deck: C.copy.projects[p.id].short, meta: p.id === 'algae' ? [p.tier] : [p.dates && !p.tag.includes(p.dates) ? dated(p.dates) : null, p.tag] })),
     experience: () => [
-      ...C.experience.map((x) => ({ id: x.id, deck: C.copy.experience[x.id].short.replace(/^Founding engineer\. /, ''), meta: [`${x.current ? 'Now · ' : ''}${dated(x.dates)}`, x.role] })),
-      ...C.leadership.map((l) => ({ id: l.id, deck: C.copy.leadership[l.id].short, meta: [dated(l.dates), l.role] })),
+      ...C.experience.map((x) => ({ id: x.id, deck: C.copy.experience[x.id].short.replace(/^Founding engineer\. /, ''), role: x.role, meta: [`${x.current ? 'Now · ' : ''}${dated(x.dates)}`] })),
+      ...C.leadership.map((l) => ({ id: l.id, deck: C.copy.leadership[l.id].short, role: l.role, meta: [dated(l.dates)] })),
     ],
   };
   const list = (k) => {
@@ -48,7 +48,7 @@ export function createSections({ engine, field, hooks = {} }) {
     const key = k === 'work' ? 'Ranked by how near each sits to my opening line, cosine' : 'Roles and public impact, ranked by the same distance';
     return `<p class="s-key">${key}</p><ol class="s-rows">${rows.map((r, i) => `<li><a class="srow" href="#work-${r.id}" data-open="${r.id}" data-glow="${r.id}" style="--c:${groupTextColor(BY_ID[r.id].g)}">
 <span class="sr-no" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
-<span class="sr-main"><span class="sr-name">${esc(BY_ID[r.id].name)}</span><span class="sr-deck">${esc(r.deck)}</span></span>
+<span class="sr-main"><span class="sr-name">${esc(BY_ID[r.id].name)}</span>${r.role ? `<span class="sr-role">${esc(r.role)}</span>` : ''}<span class="sr-deck">${esc(r.deck)}</span></span>
 <span class="sr-meta">${r.meta.filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')}</span>
 <span class="sr-score" aria-label="cosine to my opening line ${fmt(best.get(r.id) ?? 0)}">${fmt(best.get(r.id) ?? 0)}</span><span class="sr-go" aria-hidden="true">&#8599;</span></a></li>`).join('')}</ol>`;
   };

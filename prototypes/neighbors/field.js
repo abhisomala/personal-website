@@ -270,6 +270,7 @@ export function createField(root, { P, E }) {
   // ---- contours: cached per focus, re-solved from the drifted points at most 4 times a second ----
   const WORLD = () => ({ x0: -0.45 * W, y0: -0.45 * H, x1: 1.45 * W, y1: 1.45 * H });
   let focus = hero;
+  let focusPt = null; // search: contours centre on the query point instead of a sentence
   let focusScores = P.map((p) => dotp(P[hero].v, p.v));
   let sets = { now: null, old: null, at: 0, dur: 250 };
   let moiSet = null;
@@ -287,7 +288,7 @@ export function createField(root, { P, E }) {
     if (f >= 1) sets.old = null;
     const z = cam[0].x;
     // the lines fade with distance from the focus, so the rings read as ripples from the opening line
-    const [fx, fy] = base[focus];
+    const [fx, fy] = focusPt ? [Q.x.x, Q.y.x] : base[focus];
     const R = 0.85 * Math.max(W, H);
     const shade = (peak) => { const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, R); g.addColorStop(0, `rgba(19,26,34,${peak})`); g.addColorStop(1, `rgba(19,26,34,${peak * 0.5})`); return g; };
     const paint = (set, a) => {
@@ -321,6 +322,120 @@ export function createField(root, { P, E }) {
       ctx.globalAlpha = 1;
     }
   };
+
+  // ---- QUERY POINT (search.js drives this) ----
+  // A query with a real vector is drawn as a point at the similarity-weighted centre of its nearest sentences
+  // (an interpolation, and the caption says so), with bowed edges to its three nearest carrying the true cosines.
+  // A keyword query has no vector, so it only rings the sentences that contain the word. Nothing here invents a relation.
+  const halo = { set: [], a: spring({ k: 200, c: 26, from: 0, eps: 0.003, onUpdate: () => request() }) };
+  const Q = {
+    a: spring({ k: 170, c: 24, from: 0, eps: 0.003, onUpdate: () => request() }),
+    x: spring({ k: 150, c: 22, from: 0, eps: 0.05, onUpdate: () => request() }),
+    y: spring({ k: 150, c: 22, from: 0, eps: 0.05, onUpdate: () => request() }),
+    e: [0, 1, 2].map(() => spring({ k: 150, c: 20, from: 0, eps: 0.004, onUpdate: () => request() })),
+    to: [-1, -1, -1], s: [0, 0, 0], timers: [0, 0, 0], from: null, fade: 0,
+  };
+  const mkQ = (cls, text = '') => { const el = document.createElement('span'); el.className = cls; el.textContent = text; el.setAttribute('aria-hidden', 'true'); el.style.opacity = '0'; root.querySelector('#labels').append(el); return el; };
+  Q.tag = mkQ('qtag');
+  Q.chips = [0, 1, 2].map(() => mkQ('chip qchip'));
+  const toWorld = ([px, py]) => { const [z, cx, cy] = camNow(); return [cx + (px - W / 2) / z, cy + (py - H / 2) / z]; };
+  // under reduced motion the point does not travel: it fades in 120 ms
+  function fadeQ(to) {
+    cancelAnimationFrame(Q.fade);
+    if (!reduced.matches) return Q.a.set(to);
+    const x0 = Q.a.x;
+    const t0 = performance.now();
+    const step = (t) => { const u = clamp((t - t0) / 120); Q.a.x = Q.a.to = x0 + (to - x0) * u; request(); if (u < 1) Q.fade = requestAnimationFrame(step); };
+    Q.a.stop();
+    Q.fade = requestAnimationFrame(step);
+  }
+  const queryApi = {
+    // spec: { pos: [wx, wy] world, edges: [{ i, s }] up to 3, from: [px, py] screen, text } or null
+    query(spec) {
+      if (!spec) {
+        if (Q.a.to === 0 && Q.a.x < 0.01) return;
+        if (Q.from) { const [fx, fy] = toWorld(Q.from); Q.x.set(fx); Q.y.set(fy); }
+        Q.e.forEach((e, k) => { clearTimeout(Q.timers[k]); e.set(0); });
+        fadeQ(0);
+        return;
+      }
+      const fresh = Q.a.to === 0;
+      Q.from = spec.from;
+      if (fresh) { const [fx, fy] = toWorld(spec.from); Q.x.snap(fx); Q.y.snap(fy); Q.e.forEach((e) => e.snap(0)); Q.to.fill(-1); }
+      Q.x.set(spec.pos[0]);
+      Q.y.set(spec.pos[1]);
+      Q.text = spec.text ?? '';
+      Q.tag.textContent = Q.text;
+      for (let k = 0; k < 3; k++) {
+        const ed = spec.edges[k];
+        clearTimeout(Q.timers[k]);
+        if (!ed) { Q.to[k] = -1; Q.e[k].set(0); continue; }
+        Q.s[k] = ed.s;
+        Q.chips[k].textContent = ed.s.toFixed(2).replace(/^0/, '');
+        if (Q.to[k] !== ed.i) { Q.to[k] = ed.i; Q.e[k].snap(0); Q.timers[k] = setTimeout(() => Q.e[k].set(1), fresh ? 280 + k * 110 : 30 + k * 60); } else Q.e[k].set(1);
+      }
+      fadeQ(1);
+      wake();
+    },
+    // the camera frames world points inside a screen region (the part of the stage the search panel leaves free)
+    frame(pts, reg = {}) {
+      if (!pts.length || !base.length) return;
+      const { top = 0, bottom = H, left = 0, right = W } = reg;
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      const bw = Math.max(...xs) - Math.min(...xs);
+      const bh = Math.max(...ys) - Math.min(...ys);
+      const z = clamp(Math.min((right - left - 120) / (bw || 1), (bottom - top - 90) / (bh || 1)), 0.9, 2.2);
+      const mx = (Math.max(...xs) + Math.min(...xs)) / 2;
+      const my = (Math.max(...ys) + Math.min(...ys)) / 2;
+      go(z, mx - ((left + right) / 2 - W / 2) / z, my - ((top + bottom) / 2 - H / 2) / z);
+    },
+    // contours of true cosine to the query, centred on the query point
+    focusQuery(scores) { focusScores = scores; focusPt = [0, 0]; resolve(400); request(); },
+    worldPos(i) { return base[i].slice(); },
+    get queryAt() { return Q.a.x > 0.05 ? [Q.x.x, Q.y.x] : null; },
+  };
+  function drawQuery(at, z, cx, cy, t) {
+    // matched sentences in a keyword search: a quiet ring on the mark
+    if (halo.a.x > 0.01 && halo.set.length) {
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = INK;
+      ctx.globalAlpha = 0.5 * halo.a.x;
+      for (const i of halo.set) { ctx.beginPath(); ctx.arc(sx[i], sy[i], 9.5, 0, 7); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
+    const a = Q.a.x;
+    if (a < 0.01) { if (Q.tag.style.opacity !== '0') { Q.tag.style.opacity = '0'; Q.chips.forEach((c) => (c.style.opacity = '0')); } return; }
+    const qx = W / 2 + (Q.x.x - cx) * z;
+    const qy = H / 2 + (Q.y.x - cy) * z;
+    ctx.globalAlpha = a;
+    for (let k = 0; k < 3; k++) {
+      const i = Q.to[k];
+      const p = Q.e[k].x;
+      const chip = Q.chips[k];
+      if (i < 0 || p < 0.01) { chip.style.opacity = '0'; continue; }
+      const bw = curvePoints([[qx, qy], [sx[i], sy[i]]], 0, 1, [W / 2, H / 2]);
+      ctx.beginPath();
+      strokeBow(ctx, bw, clamp(p));
+      ctx.lineWidth = k === 0 ? 2 : 1.4;
+      ctx.strokeStyle = rgba(groupTextColor(P[i].g), k === 0 ? 0.95 : 0.7);
+      ctx.stroke();
+      const [x, y] = chipAt(bw);
+      chip.style.setProperty('--c', groupTextColor(P[i].g));
+      chip.style.opacity = String(clamp((p - 0.7) * 3.3) * a);
+      chip.style.transform = `translate3d(${(x - chip.offsetWidth / 2).toFixed(1)}px,${(y - chip.offsetHeight / 2).toFixed(1)}px,0)`;
+    }
+    // the point: a dashed halo around a solid dot, unlike any sentence mark
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(qx, qy, 5.5, 0, 7); ctx.fill();
+    ctx.setLineDash([3, 3.5]);
+    ctx.beginPath(); ctx.arc(qx, qy, 12, 0, 7);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    Q.tag.style.opacity = String(a);
+    Q.tag.style.transform = `translate3d(${clamp(qx - Q.tag.offsetWidth / 2, 8, W - Q.tag.offsetWidth - 8).toFixed(1)}px,${(qy > 70 ? qy - 40 : qy + 20).toFixed(1)}px,0)`;
+  }
 
   // ---- drawing ----
   const ride = { at: 0, n: 0, running: false };
@@ -367,7 +482,7 @@ export function createField(root, { P, E }) {
       ctx.moveTo(x1, y1);
       ctx.quadraticCurveTo(qx, qy, x2, y2);
       ctx.lineWidth = n.rank === 0 ? 1.6 : 1.1;
-      ctx.strokeStyle = rgba(groupTextColor(BY_ID[n.to].g), (n.rank === 0 ? 0.85 : 0.6) * (1 - 0.82 * away.x));
+      ctx.strokeStyle = rgba(groupTextColor(BY_ID[n.to].g), (n.rank === 0 ? 0.85 : 0.6) * (1 - 0.82 * away.x) * (1 - 0.8 * Math.max(halo.a.x, Q.a.x)));
       ctx.stroke();
     }
 
@@ -446,6 +561,8 @@ export function createField(root, { P, E }) {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+
+    drawQuery(at, z, cx, cy, t);
 
     // Follow: one dot rides the real edge from the sentence you were reading to its neighbour
     if (rideDot.on) {
@@ -1042,7 +1159,7 @@ export function createField(root, { P, E }) {
     go(z, mx - (R.x + R.w / 2 - W / 2) / z, my - (R.y + R.h / 2 - H / 2) / z, snap, true);
   }
   const timers = [];
-  const focusOn = (i) => { focus = i; focusScores = P.map((p) => dotp(P[i].v, p.v)); resolve(600); };
+  const focusOn = (i) => { focus = i; focusPt = null; focusScores = P.map((p) => dotp(P[i].v, p.v)); resolve(600); };
   let panned = null;
   let searchSc = null; // search lights the field: radius and opacity follow score
   let searchMax = 1;
@@ -1119,10 +1236,12 @@ export function createField(root, { P, E }) {
     reset: layout,
     select, home: homeAgain, reframe, ring: setRing, ride: rideEdge, stopRide,
     lit(k) { lit3 = k; request(); },
-    search(sc) {
+    search(sc, opts) {
       searchSc = sc;
       searchMax = sc ? Math.max(0.01, ...sc) : 1;
-      if (sc) { focus = sc.indexOf(Math.max(...sc)); focusScores = sc.map((v) => v * (0.45 / searchMax)); resolve(400); } else focusOn(sel ? (nbs.length ? nbs[0].ai : focus) : hero);
+      halo.set = opts?.halo && sc ? sc.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0) : [];
+      halo.a.set(halo.set.length ? 1 : 0);
+      if (sc && opts?.keep) { /* keyword hits light marks and names only, the rings stay where they were */ } else if (sc) { focus = sc.indexOf(Math.max(...sc)); focusScores = sc.map((v) => v * (0.45 / searchMax)); resolve(400); } else focusOn(sel ? (nbs.length ? nbs[0].ai : focus) : hero);
       // the works that hold the best hits light their names, the rest recede
       const hit = new Set();
       if (sc) for (const [i, w] of workAt) if (sc[i] >= 0.5 * searchMax) hit.add(w);
@@ -1138,6 +1257,7 @@ export function createField(root, { P, E }) {
     // the camera follows the highlighted result, landing it at a screen height (a fraction of the viewport)
     look(i, f = 0.5) { const z = Math.max(target[0], 1.5); go(z, base[i][0], base[i][1] - (H * f - H / 2) / z); },
     get cam() { return target.slice(); },
+    ...queryApi,
     camTo(c, snap = false) { go(c[0], c[1], c[2], snap, true); },
     glow(id) { const l = id && L.W.find((w) => w.id === id); if (l) light(l.c); else unlight(); },
     cursorTo(id) { const i = idx.get(id); if (i !== undefined && cursor !== null) point(i); },

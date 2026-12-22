@@ -21,6 +21,8 @@ export function createLayer({ engine, field, hooks = {} }) {
   let held = null; // scroll position where a follow landed: the rule stays until the reader moves 80px
   let sheet = null;
   let morph = null; // { h1, dx, dy, s }
+  const seen = new Map(); // reading position per work, for this session
+  const remember = () => { if (work && state !== 'closed') seen.set(work, scroller.scrollTop); };
   let origin = null; // the label element that sits under the layer while it is open
 
   // ---- paper: four insets and a radius, all springs, so open, close and reversal retarget from where they are ----
@@ -92,7 +94,7 @@ export function createLayer({ engine, field, hooks = {} }) {
     article.style.paddingBottom = '';
     if (phone()) {
       const list = bridges(w, engine.P).map((n) => nb(w, n)).join('');
-      article.insertAdjacentHTML('afterbegin', `<nav class="sheet-chips" aria-label="Nearest work">${list}</nav>`);
+      article.querySelector('.work-head').insertAdjacentHTML('afterend', `<nav class="sheet-chips" aria-label="Nearest work">${list}</nav>`);
     }
     el.style.setProperty('--accent', groupTextColor(BY_ID[w].g));
     el.setAttribute('aria-label', `${BY_ID[w].name}, case study`);
@@ -119,7 +121,8 @@ export function createLayer({ engine, field, hooks = {} }) {
     if (state === 'open' || state === 'opening') { if (work !== w) swapNow(w, st); return; }
     origin = label;
     fill(w, st);
-    scroller.scrollTop = 0;
+    const back = !st.arrival && seen.get(w) > 24 ? seen.get(w) : 0; // reopening the same case study returns to where it was read
+    scroller.scrollTop = back;
     el.hidden = false;
     el.classList.add('on');
     const h1 = article.querySelector('h1');
@@ -127,12 +130,13 @@ export function createLayer({ engine, field, hooks = {} }) {
       state = 'open';
       el.classList.add('sheet');
       sheet ||= createSheet(el, scroller, { onDetent: (d) => hooks.detent?.(d), onDismiss: () => hooks.dismiss?.() });
-      sheet.to('half', { snap: instant });
+      sheet.to(back ? 'full' : 'half', { snap: instant });
+      if (back) scroller.scrollTop = back;
       if (!instant) { rise(blocks(), 200); h1.animate({ opacity: [0, 1] }, { duration: 260, delay: 120, fill: 'backwards' }); }
       hooks.opened?.();
       return;
     }
-    if (instant || reduced.matches || !from) {
+    if (instant || reduced.matches || !from || back) {
       state = 'open';
       clearClip();
       if (!instant) el.animate({ opacity: [0, 1] }, { duration: 150 });
@@ -159,6 +163,7 @@ export function createLayer({ engine, field, hooks = {} }) {
   // to: the rect the label will have once the field is back at its neighbourhood
   function close({ to = null, instant = false, label = null } = {}) {
     if (state === 'closed') return;
+    remember();
     origin ||= label;
     if (phone()) { state = 'closing'; if (instant) { sheet?.to('hidden', { snap: true }); return finishClose(); } sheet.to('hidden'); setTimeout(() => state === 'closing' && finishClose(), 420); return; }
     if (instant || reduced.matches || !to) return finishClose();
@@ -213,6 +218,7 @@ export function createLayer({ engine, field, hooks = {} }) {
 
   // Follow: the old body fades as a ghost, the new one arrives around the line that holds
   function swapNow(w, st, { anchor = null, ys = null, shift = 0 } = {}) {
+    remember();
     settle();
     // the old body moves into a ghost (no copy), the new one is built in a fresh article
     const was = scroller.scrollTop;

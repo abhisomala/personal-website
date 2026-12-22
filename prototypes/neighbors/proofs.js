@@ -28,7 +28,7 @@ function algae() {
 ${row('inflated', '0.761', 'In-sample cross-validation', 'inflated, folds shared states', `<i class="pt hollow" style="left:${x(0.761)}%"></i>`)}
 ${row('', '0.512', 'States the model never saw', 'chance level', `<i class="ci" style="left:${x(0.445)}%;width:${(x(0.587) - x(0.445)).toFixed(2)}%"></i><i class="pt" style="left:${x(0.512)}%"></i>`)}
 ${row('', '0.58<span class="dash">–</span>0.64', 'Cross-state', 'the signal that transfers', `<i class="band" style="left:${x(0.58)}%;width:${(x(0.64) - x(0.58)).toFixed(2)}%"></i>`)}
-<div class="axis" aria-hidden="true">${[0.4, 0.5, 0.6, 0.7, 0.8].map((v) => `<span style="left:${x(v)}%">${v === 0.5 ? '0.50 chance' : v.toFixed(2)}</span>`).join('')}</div>
+<div class="axis" aria-hidden="true">${[0.4, 0.5, 0.6, 0.7, 0.8].map((v) => `<span style="left:${x(v)}%">${v === 0.5 ? '0.50<em>chance</em>' : v.toFixed(2)}</span>`).join('')}</div>
 </div>`,
     `ROC-AUC, three ways, from the same research pipeline. The unseen holdout is MI and MO, scored once, 95% CI [0.445, 0.587]. ${esc(p.method.gap).replace(/(\w)'/g, '$1’')}.`
   );

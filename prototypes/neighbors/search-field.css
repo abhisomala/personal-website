@@ -1,0 +1,47 @@
+/* search-field: owned by the search workstream. The query as a point in the field, and the bar's own controls. */
+
+/* ---- the model switch: a plain-words row under the input ---- */
+#cmd .s-modes { display: flex; padding: 0 14px 8px 18px; }
+#cmd .s-modes .s-model { height: 32px; min-width: 0; padding: 0 12px 0 10px; display: inline-flex; align-items: center; gap: 9px; font: 500 14px/1 var(--display); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#cmd .s-model::before { content: ""; flex: none; width: 22px; height: 12px; border-radius: 6px; border: 1.5px solid currentColor; background: radial-gradient(circle at 3px 50%, currentColor 3px, transparent 3.5px) no-repeat; background-size: 100% 100%; transition: background-position .2s, background-color .2s; opacity: .7; }
+#cmd .s-model[aria-pressed="true"]::before { background: radial-gradient(circle at 15px 50%, var(--paper) 3px, transparent 3.5px) no-repeat, currentColor; opacity: 1; }
+#cmd .s-model[data-model="loading"]::before { opacity: .35; }
+#cmd .s-model[data-model="error"] { border-color: var(--ink); }
+
+/* ---- clear: a labelled control, not a lone cross ---- */
+#cmd .s-x { width: auto; min-width: 44px; height: 32px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 16px; font: 500 14px/1 var(--display); color: var(--ink); }
+#cmd .s-x[data-on="1"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---- rows: the meter says what it measures ---- */
+#cmd #s-list li { grid-template-columns: 14px minmax(0, 1fr) 64px; }
+#cmd .s-score { color: var(--ink-2); }
+#cmd .s-segs i { transition: background .2s; }
+#cmd .s-said { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#cmd .s-note { padding-block: 10px 4px; font-size: 15px; }
+
+/* ---- the query point's tag and score chips (positioned by field.js) ---- */
+#labels > .qtag { position: absolute; left: 0; top: 0; z-index: 3; max-width: 220px; padding: 3px 9px 4px; border-radius: 10px; background: var(--ink); color: var(--paper); font: 560 14px/1.3 var(--display); letter-spacing: .005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; will-change: transform; }
+#labels > .qchip { transition: none; box-shadow: 0 0 0 1px var(--c, var(--rule)); background: var(--paper); font-weight: 560; pointer-events: none; }
+
+/* the opening line's own scores step back while a query is on show */
+#stage[data-search] #labels > .chip:not(.qchip) { opacity: .12 !important; }
+
+/* ---- keyword results: matched work names get a quiet underline ---- */
+#stage[data-search] .wl.hit { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+@media (max-width: 599px) {
+  /* the panel keeps to the top half so the field below it stays in view */
+  .cmd-in { max-height: min(62dvh, calc(100dvh - 24px)); }
+  #cmd .s-modes { padding: 0 8px 6px 14px; }
+  #cmd .s-modes { flex-wrap: wrap; }
+  #cmd .s-modes .s-model { min-height: 44px; height: auto; max-width: 100%; padding: 6px 14px 6px 12px; white-space: normal; text-align: left; line-height: 1.2; }
+  #cmd .s-note { padding: 6px 14px 2px; font-size: 14px; line-height: 1.4; }
+  #cmd .s-x { min-height: 44px; height: 44px; }
+  #cmd #s-list li { padding-block: 10px 11px; }
+  #cmd .s-foot { padding-block: 6px; }
+  .figcap { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cmd .s-model::before, #cmd .s-segs i { transition: none; }
+}

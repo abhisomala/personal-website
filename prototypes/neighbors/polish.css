@@ -1,0 +1,33 @@
+/* polish: states, targets and the small semantic interactions (polish.js). Loaded after style.css. */
+
+/* every control answers within a frame: press sinks 4%, release springs back. 120ms in, 180ms out. */
+.pill a, .find, .zoom button, .opencase, .dock-nav a, .s-esc, .close, .home { transition: background-color .14s, color .14s, border-color .14s, box-shadow .14s, transform .18s cubic-bezier(.2, .9, .3, 1.2), opacity .2s; }
+.pill a:active, .find:active, .zoom button:active, .dock-nav a:active, .close:active, .home:active { transform: scale(.96); transition-duration: .08s; }
+.pill a:focus-visible, .find:focus-visible, .zoom button:focus-visible, .dock-nav a:focus-visible, .close:focus-visible, .home:focus-visible, .opencase:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 999px; }
+
+/* names are links: a thin underline in their own colour draws in from the left on hover and focus, and the weight does not move */
+#labels a.wl { background-image: linear-gradient(var(--c, var(--ink)), var(--c, var(--ink))); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 2px; transition-property: font-size, font-weight, font-stretch, font-variation-settings, color, opacity, filter, translate, background-size; }
+@media (hover: hover) { #labels a.wl:hover, #labels a.wl:focus-visible { background-size: 100% 2px; } }
+
+/* 1. kin ripple: the three nearest works answer in order of score, then settle */
+@keyframes kin { 0% { background-size: 0 2px; } 45% { background-size: 100% 2px; } 100% { background-size: 100% 2px; } }
+#labels a.wl.kin { color: var(--c, var(--ink)); animation: kin .5s cubic-bezier(.2, .7, .2, 1) calc(var(--r, 0) * 90ms) both; background-size: 100% 2px; opacity: calc(.55 + var(--s, .3)); }
+#stage.kinning #labels a.wl:not(.kin):not(:hover):not(:focus-visible) { opacity: .5; transition: opacity .25s; }
+
+/* 3. the search key presses */
+@keyframes keypress { 0% { transform: translateY(0); } 35% { transform: translateY(1.5px) scale(.94); box-shadow: inset 0 1px 2px rgb(19 26 34 / .25); } 100% { transform: none; } }
+@keyframes lens { 0% { transform: scale(1); } 40% { transform: scale(1.18) rotate(-8deg); } 100% { transform: none; } }
+.find kbd.pressed { animation: keypress .22s cubic-bezier(.2, .8, .3, 1); }
+.find.pull svg { animation: lens .32s cubic-bezier(.2, .8, .3, 1); }
+
+/* touch: a name is a 44px target even though it reads at 20px. The slop is invisible and never wider than its neighbour's gap. */
+@media (pointer: coarse) {
+  #labels a.wl::after { content: ""; position: absolute; inset: -12px -8px; }
+  .zoom button { min-width: 44px; min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #labels a.wl.kin { animation: none; }
+  .find kbd.pressed, .find.pull svg { animation: none; }
+  .pill a:active, .find:active, .zoom button:active { transform: none; }
+}
