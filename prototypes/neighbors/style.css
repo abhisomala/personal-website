@@ -872,3 +872,12 @@ html.lite .fig, html.lite .figcap { display: none; }
 
 @media (max-width: 599px) { .statement .line { font-size: clamp(28px, 7.4vw, 34px); } }
 @media (max-height: 520px) { .figcap { display: none; } }
+
+/* first impression: words resolve outward from the opening line, by distance. Opacity and a few pixels of lift only. */
+@keyframes arrive { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+@keyframes arrive-claim { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+html.arrive #labels .arr { animation: arrive .7s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms) backwards; }
+html.arrive #statement .eyebrow, html.arrive #statement .line, html.arrive #statement .nearest { animation: arrive-claim .8s cubic-bezier(.2, .7, .2, 1) backwards; }
+html.arrive #statement .line { animation-delay: 60ms; }
+html.arrive #statement .nearest { animation-delay: 220ms; }
+@media (prefers-reduced-motion: reduce) { html.arrive * { animation: none !important; } }

@@ -783,7 +783,7 @@ export function createField(root, { P, E }) {
     request();
   }
   new ResizeObserver(layout).observe(canvas);
-  document.fonts.ready.then(() => { W = 0; layout(); });
+  document.fonts.ready.then(() => { W = 0; layout(); wake(); });
 
   // ---- camera input ----
   const zoomBtns = root.querySelectorAll('.zoom button');

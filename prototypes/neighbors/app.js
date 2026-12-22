@@ -51,6 +51,22 @@ createEngine()
     createSearch(engine, field, router, { peek });
     createContact();
     for (const b of document.querySelectorAll('button.find')) b.disabled = false;
+    // first impression: no intro screen. The claim is already there, and the words around it resolve outward by distance from it.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const s = $('#statement').getBoundingClientRect();
+      const ox = Math.min(s.right, innerWidth * 0.45);
+      const oy = s.top + s.height * 0.4;
+      const words = [...document.querySelectorAll('#labels .wl, #labels .xl, #labels .chip')].filter((el) => +getComputedStyle(el).opacity > 0.05);
+      const rects = words.map((el) => el.getBoundingClientRect());
+      words.forEach((el, i) => {
+        const r = rects[i];
+        const d = Math.hypot(r.left + r.width / 2 - ox, r.top + r.height / 2 - oy) / Math.hypot(innerWidth, innerHeight);
+        el.classList.add('arr');
+        el.style.setProperty('--d', `${Math.round(120 + d * 900)}ms`);
+      });
+      document.documentElement.classList.add('arrive');
+      setTimeout(() => document.documentElement.classList.remove('arrive'), 2400);
+    }
     document.documentElement.classList.add('ready');
     window.__field = field;
     window.__layer = layer;
