@@ -121,3 +121,7 @@
 .came-head { text-transform: none; letter-spacing: .01em; flex-wrap: wrap; gap: 2px 10px; font-size: 15px; }
 .came-head a { white-space: normal; }
 #layer .marks-lab { margin-right: .5em; }
+
+/* axis ticks sit exactly on their values: every label is centred on its position, the edge ones included (the panel padding has room) */
+#layer .axis span:first-child, #layer .axis span:last-child { transform: translateX(-50%); }
+#layer .axis { text-align: center; }

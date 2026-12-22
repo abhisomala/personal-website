@@ -49,3 +49,4 @@ html.field.ready, html.field.ready body { overflow: hidden; height: 100%; }
 .c-email:active, .copy-note:active, button.print:active { transform: scale(.98); transition-duration: .08s; }
 #labels a.wl.kin.quiet { animation: none; }
 @media (prefers-reduced-motion: reduce) { .dock .chips a:active, .c-email:active, .copy-note:active, button.print:active { transform: none; } }
+

@@ -55,3 +55,8 @@
   .dock-nav .find { width: 44px; flex: none; }
   .dock-nav a { padding: 0 3px; }
 }
+
+/* the nav is glass only over the field. Once a case sheet is up it is a solid bar flush to the bottom, so reading text never shows through or around it */
+@media (max-width: 599px) {
+  #stage:has(#layer.sheet:not([hidden])) .dock { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; bottom: 0; border-radius: 0; z-index: 7; box-shadow: 0 -1px 0 var(--rule); }
+}

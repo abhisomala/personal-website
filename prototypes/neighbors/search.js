@@ -49,6 +49,19 @@ const JUMP = [['work', 'Work'], ['experience', 'Experience'], ['resume', 'Résum
 // the cosine scale is absolute, so one number means the same thing in every row
 const frac = (s) => Math.min(1, Math.max(0, (s - 0.2) / 0.5));
 
+
+// keyword rows show the words that matched: the excerpt is windowed around the first hit and the hit is marked
+function snippet(text, q, mode) {
+  const terms = mode === 'keyword' ? q.toLowerCase().split(/[^\p{L}\p{N}+$.-]+/u).filter((t) => t.length > 1) : [];
+  const low = text.toLowerCase();
+  const at = terms.map((t) => low.indexOf(t)).filter((i) => i >= 0).sort((a, b) => a - b)[0];
+  let from = 0;
+  if (at !== undefined && at > 70) from = Math.max(0, text.lastIndexOf(' ', at - 40) + 1);
+  const body = text.slice(from);
+  const marked = terms.length ? esc(body).replace(new RegExp(`(${terms.map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi'), '<mark>$1</mark>') : esc(body);
+  return (from ? '… ' : '') + marked;
+}
+
 export function createSearch(engine, figure, router, { peek }) {
   const stage = document.querySelector('#stage');
   const phone = () => matchMedia('(max-width: 599px)').matches;
@@ -183,7 +196,7 @@ export function createSearch(engine, figure, router, { peek }) {
         const { hit, total } = termHits(p.text, q);
         tip = `holds ${hit} of ${total} typed ${total === 1 ? 'word' : 'words'}`;
       }
-      return `<li id="s-${k}" role="option" aria-selected="false" aria-label="${esc(`${placeOf(p)}. ${p.text}. ${tip}`)}" style="--i:${k}">${mark(p.g)}<span><span class="s-work">${esc(placeOf(p))}</span><span class="s-said">${esc(p.text)}</span></span>${score}</li>`;
+      return `<li id="s-${k}" role="option" aria-selected="false" aria-label="${esc(`${placeOf(p)}. ${p.text}. ${tip}`)}" style="--i:${k}">${mark(p.g)}<span><span class="s-work">${esc(placeOf(p))}</span><span class="s-said">${snippet(p.text, q, mode)}</span></span>${score}</li>`;
     }).join('');
     list.dataset.mode = mode;
     chips.innerHTML = '';
@@ -244,9 +257,9 @@ export function createSearch(engine, figure, router, { peek }) {
       + `<li role="presentation" class="s-h">Jump to</li>${rows.slice(rec.length).map((r, k) => li(r, k + rec.length)).join('')}`;
     list.dataset.mode = 'empty';
     chips.innerHTML = rec.length ? '' : CHIPS.map((c) => `<button type="button" data-preset="${c.id}">${esc(c.label)}</button>`).join('');
-    note.textContent = model === 'error' ? 'Meaning search could not load. Keyword search still works.' : rec.length ? '' : `Every result is one of ${engine.P.filter(findable).length} sentences from this site. Try one of these.`;
+    note.textContent = model === 'error' ? 'Meaning search could not load. Keyword search still works.' : rec.length ? '' : `Search covers ${engine.P.filter(findable).length} of the ${engine.P.length} sentences on the map, the ones with a page to open. Try one of these.`;
     method.textContent = '';
-    status.textContent = `${engine.P.filter(findable).length} sentences`;
+    status.textContent = `${engine.P.filter(findable).length} of ${engine.P.length} sentences`;
     input.setAttribute('aria-expanded', 'true');
     active = -1;
     input.removeAttribute('aria-activedescendant');

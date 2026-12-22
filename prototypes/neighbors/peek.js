@@ -62,7 +62,7 @@ export function createPeek({ P }, field) {
     if (!near || !workOf(p)) return;
     const [x, y] = field.pointAt(i);
     const open = () => show(
-      `<p class="pk-tag">${esc(tagOf(p))}</p><p class="pk-said">${esc(p.text)}</p><p class="pk-near"><span class="score">${fmt(near.s)}</span> nearest sentence in <b>${esc(near.w.name)}</b>, ${esc(strength(near.s))}</p><p class="pk-said pk-nb">${esc(near.q.text)}</p>`,
+      `<p class="pk-tag">${esc(tagOf(p))}</p><p class="pk-said">${esc(p.text)}</p><p class="pk-near"><span class="score">${fmt(near.s)}</span> this sentence's nearest in <b>${esc(near.w.name)}</b>, ${esc(strength(near.s))}</p><p class="pk-said pk-nb">${esc(near.q.text)}</p>`,
       x, y, null);
     if (how === 'press') open(); else wait = setTimeout(open, 450);
   }

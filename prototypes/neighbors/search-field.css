@@ -134,3 +134,5 @@
 /* a row is never shown half cut: the list scrolls in whole-row steps */
 #cmd .s-body { scroll-snap-type: y proximity; }
 #cmd #s-list li { scroll-snap-align: start; }
+
+#cmd mark { background: rgb(255 214 102 / .5); color: inherit; border-radius: 2px; padding: 0 1px; }

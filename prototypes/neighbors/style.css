@@ -488,7 +488,7 @@ a[data-follow], #rail button, [data-open] { -webkit-touch-callout: none; -webkit
    ==================================================================== */
 #stage { display: none; }
 html.field body { overflow: hidden; height: 100dvh; }
-html.field #stage { display: block; position: fixed; inset: 0; overflow: hidden; background: radial-gradient(70% 80% at 38% 46%, #FAFBFB 0%, var(--paper) 55%, #E9EDEF 100%); --m: 56px; }
+html.field #stage { display: block; position: fixed; inset: 0; overflow: clip; background: radial-gradient(70% 80% at 38% 46%, #FAFBFB 0%, var(--paper) 55%, #E9EDEF 100%); --m: 56px; }
 /* the editorial page stays in the DOM and in reading order, visually hidden */
 html.field .spread { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; display: block; }
 html.field .fig { display: none; }
