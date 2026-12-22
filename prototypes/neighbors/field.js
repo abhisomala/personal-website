@@ -633,7 +633,7 @@ export function createField(root, { P, E }) {
       if (b) put(l, l.c, b); else hide(l);
     });
     // excerpts: the field is made of his words
-    const cap = phone ? 0 : W >= 1180 ? 18 : W >= 700 ? 10 : 8;
+    const cap = phone ? 0 : W >= 1180 ? 8 : W >= 700 ? 6 : 5; // a few of his words at rest, the rest appear inside a focused neighbourhood
     let n = 0;
     for (const x of L.X) {
       if (!x.l0 || n >= cap || centrals.has(x.i0)) { hide(x); continue; }
