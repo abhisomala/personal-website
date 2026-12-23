@@ -4,7 +4,7 @@ import { GROUPS } from '../nearest/corpus.js';
 import { groupTextColor, groupTextVar, groupMarkColor, dot as dotp } from './engine.js';
 import { inkColor, ink3Color, inkRgb, contourScale, onTheme, isDark } from './theme.js';
 import { WORKS, BY_ID, HERO_ID, members, bridges, heroWorks, fmt } from './graph.js';
-import { spring, reduced } from './spring.js';
+import { spring, tween, OUT, MOVE, reduced } from './spring.js';
 import { solve, LEVELS } from './contours.js';
 import { createLabels } from './labels.js';
 
@@ -151,7 +151,7 @@ function anchored(x, y, r, w, h, taken, marks, W, H, { loose = false, reach = 0,
 // A selected label (sel) uses right, left, below at 8px, above, clear of the ring.
 const OWN_MAX = 36;
 const LEAD_MAX = 24;
-function attachOwn(own, other, at, w, h, taken, marks, W, H, { loose = false, pref = -1, centre = null, r = 6, only = false, free = false, max = OWN_MAX, prev = null, sel = false, plain = null } = {}) {
+function attachOwn(own, other, at, w, h, taken, marks, W, H, { loose = false, pref = -1, centre = null, r = 6, only = false, free = false, max = OWN_MAX, prev = null, sel = false, plain = null, avoid = null } = {}) {
   // plain: the other names' boxes without their reach. With it, this name's own 44px reach must clear them too.
   const gx = Math.max(0, (44 - w) / 2);
   const gy = Math.max(0, (44 - h) / 2);
@@ -171,7 +171,7 @@ function attachOwn(own, other, at, w, h, taken, marks, W, H, { loose = false, pr
         const [x, y] = at[i];
         const d = g * 0.7;
         const cand = sel
-          ? [{ x: x + g, y: y - h / 2 }, { x: x - g - w, y: y - h / 2 }, { x: x - w / 2, y: y + r + 8 }, { x: x - w / 2, y: y - r - 8 - h }, { x: x - w + 10, y: y + r + 8 }, { x: x - w + 10, y: y - r - 8 - h }, { x: x - 10, y: y + r + 8 }, { x: x - 10, y: y - r - 8 - h }]
+          ? [{ x: x + g, y: y - h / 2 }, { x: x - g - w, y: y - h / 2 }, { x: x - w / 2, y: y + r + 8 }, { x: x - w / 2, y: y - r - 8 - h }, { x: x - w + 10, y: y + r + 8 }, { x: x - w + 10, y: y - r - 8 - h }, { x: x - 10, y: y + r + 8 }, { x: x - 10, y: y - r - 8 - h }, ...[14, 28].flatMap((e) => [x - w / 2, x - w + 10, x - 10, x - w + 24].flatMap((cx) => [{ x: cx, y: y + r + 8 + e }, { x: cx, y: y - r - 8 - e - h }]))]
           : [{ x: x + g, y: y - h / 2 }, { x: x - g - w, y: y - h / 2 }, { x: x + d, y: y - d - h }, { x: x + d, y: y + d }, { x: x - w / 2, y: y - g - h }, { x: x - w / 2, y: y + g }];
         if (gi && !sel) cand.push({ x: x - d - w, y: y - d - h }, { x: x - d - w, y: y + d });
         for (const [ai, c] of cand.entries()) {
@@ -180,6 +180,7 @@ function attachOwn(own, other, at, w, h, taken, marks, W, H, { loose = false, pr
           const og = ownGap(box);
           if (og > max || (!free && otherGap(box) < Math.max(og + 4, 6))) continue;
           let cost = free ? -(otherGap(box) - og) * 4 + gi : gi * 40 + (strict ? 0 : 100) + (i === pref ? 0 : 6 + k) + ai * 1.5;
+          if (avoid) cost += 80 * avoid.filter(([mx, my]) => overlap(box, { x: mx - 7, y: my - 7, w: 14, h: 14 })).length; // never over the bridge ends a score joins
           if (prev && prev.mark === i && prev.a === ai && !free) cost *= 0.8; // hold the anchor it had
           if (!best || cost < best.cost) best = { box, mark: i, a: ai, gap: og, lead: og > 18 || (og > 12 && og < LEAD_MAX), cost };
         }
@@ -211,6 +212,27 @@ function strokeBow(ctx, [x1, y1, qx, qy, x2, y2], p = 1) {
   }
 }
 const bowAt = ([x1, y1, qx, qy, x2, y2], t) => { const u = 1 - t; return [u * u * x1 + 2 * u * t * qx + t * t * x2, u * u * y1 + 2 * u * t * qy + t * t * y2]; };
+const bowLen = ([x1, y1, qx, qy, x2, y2]) => (Math.hypot(qx - x1, qy - y1) + Math.hypot(x2 - qx, y2 - qy) + Math.hypot(x2 - x1, y2 - y1)) / 2;
+// the one head every travelling highlight shares: a tapering tail of 8 round-capped segments and a small ink dot, no blur. It fades over the last tenth of the edge.
+function drawHead(ctx, bw, p, { A = dk(0.85, 0.9), r = 1.1, color = INK } = {}) {
+  const f = p > 0.9 ? clamp((1 - p) / 0.1) : 1;
+  if (f <= 0.01 || p <= 0.002) return;
+  const tau = Math.min(0.22, 40 / Math.max(bowLen(bw), 1));
+  const p0 = Math.max(0, p - tau);
+  const pts = Array.from({ length: 9 }, (_, i) => bowAt(bw, p0 + ((p - p0) * i) / 8));
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = color;
+  for (let k = 0; k < 8; k++) {
+    ctx.beginPath(); ctx.moveTo(pts[k][0], pts[k][1]); ctx.lineTo(pts[k + 1][0], pts[k + 1][1]);
+    ctx.lineWidth = 1.5 + (1.1 * k) / 7;
+    ctx.globalAlpha = A * ((k + 1) / 8) ** 1.8 * f;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = A * f;
+  drawMark(ctx, 'circle', pts[8][0], pts[8][1], r, color);
+  ctx.globalAlpha = 1;
+  ctx.lineCap = 'butt';
+}
 
 
 // ---- score chips ----
@@ -261,8 +283,8 @@ function placeChips(bows, dims, hard, held) {
         const [tx, ty] = bowTan(bw, t);
         const d = Math.hypot(tx, ty) || 1;
         const reach = (Math.abs(ty / d) * cw) / 2 + (Math.abs(tx / d) * ch) / 2 + 3;
-        for (const sgn of [1, -1]) {
-          const off = sgn * reach;
+        for (const [sgn, mul] of [[1, 1], [-1, 1], [1, 1.8], [-1, 1.8], [1, 2.6], [-1, 2.6]]) {
+          const off = sgn * reach * mul;
           const c = [bowAt(bw, t)[0] - (ty / d) * off, bowAt(bw, t)[1] + (tx / d) * off];
           if ((!needHard || okHard(c)) && okChips(c)) { pick = { t, off, c }; break; }
         }
@@ -366,12 +388,17 @@ export function createField(root, { P, E }) {
   let nbs = []; // the selected work's bridges, with sentence indexes
   let lit3 = -1; // bridge lit by [ ] or hover
   let ringEdge = -1; // bridge that the ringed case sentence ends
-  const edgeP = [0, 1, 2].map(() => spring({ k: 150, c: 20, from: 0, eps: 0.004, onUpdate: () => request() }));
+  const edgeP = [0, 1, 2].map(() => tween({ onUpdate: () => request() }));
+  // the opening fan: first visit only, five edges drawn from the hero by rank, done by 410 ms. Any input snaps them all to 1.
+  const fanFirst = (() => { try { return sessionStorage.getItem('nn-fan') !== '1'; } catch { return false; } })();
+  const fanP = [0, 1, 2, 3, 4].map(() => tween({ from: fanFirst ? 0 : 1, onUpdate: () => request() }));
+  let ghost = null; // the travelled edge, fading out when the new work's top three do not include the old one
   const dim = spring({ k: 130, c: 22, from: 0, eps: 0.003, onUpdate: () => request() });
   const away = spring({ k: 150, c: 24, from: 0, eps: 0.003, onUpdate: () => { request(); statement.style.opacity = String(Math.max(0, 1 - away.x * 2.2)); statement.style.pointerEvents = away.x > 0.5 ? 'none' : ''; statement.inert = away.x > 0.5; home.style.opacity = String(away.x); home.style.pointerEvents = away.x > 0.5 ? '' : 'none'; } });
   const blend = spring({ k: 110, c: 20, from: 1, eps: 0.004, onUpdate: () => request() });
   const ring = { i: -1, x: 0, y: 0, a: spring({ k: 260, c: 30, from: 0, eps: 0.003, onUpdate: () => request() }), px: spring({ k: 260, c: 30, from: 0, eps: 0.05, onUpdate: () => request() }), py: spring({ k: 260, c: 30, from: 0, eps: 0.05, onUpdate: () => request() }) };
   const rideDot = { on: false, a: -1, b: -1, ms: 280, t0: 0, done: null, dot: true, land: 0 };
+  const REV = [0, 45, 80]; // reveal delay by rank
   // the radius a mark is drawn at, so a ring can sit at r + 6
   const markR = (i) => (centrals.has(i) ? 6 : workAt.has(i) ? 4.5 : 3.5);
   // illumination: easing in 160ms and out 120ms, retargeted from wherever it is
@@ -557,11 +584,16 @@ export function createField(root, { P, E }) {
     y: spring({ k: 150, c: 22, from: 0, eps: 0.05, onUpdate: () => request() }),
     e: [0, 1, 2].map(() => spring({ k: 420, c: 38, from: 0, eps: 0.004, onUpdate: () => request() })), // edges draw in about 160 ms each
     to: [-1, -1, -1], s: [0, 0, 0], timers: [0, 0, 0], from: null, fade: 0,
+    ek: -1, // the edge a pointed or arrowed result row names: 0 to 2 in the top three, -2 for a temporary edge, -1 none
+    em: tween({ onUpdate: () => request() }),
+    tmp: { i: -1, p: tween({ onUpdate: () => request() }) },
   };
   const mkQ = (cls, text = '') => { const el = document.createElement('span'); el.className = cls; el.textContent = text; el.setAttribute('aria-hidden', 'true'); el.style.opacity = '0'; root.querySelector('#labels').append(el); return el; };
   Q.tag = mkQ('qtag');
   Q.chips = [0, 1, 2].map(() => mkQ('chip qchip'));
   Q.cf = Q.chips.map((el) => ({ el }));
+  let ghostC = null;
+  const ghostChip = () => (ghostC ||= { el: mkQ('chip qchip') });
   let tickSet = [];
   let tickPick = null;
   let tickOcc = null;
@@ -586,7 +618,18 @@ export function createField(root, { P, E }) {
   }
   const queryApi = {
     // spec: { pos: [wx, wy] world, edges: [{ i, s }] up to 3, from: [px, py] screen, text } or null
+    // emphasis from a result row with a real query to sentence cosine: the edge it ends goes to 2.25 px, the others step back. Outside the top three a temporary edge draws.
+    queryEmph(ix, s, { instant = false } = {}) {
+      const go = (tw, to, dur) => (instant ? tw.snap(to) : tw.set(to, { dur }));
+      if (Q.a.to === 0 || !(ix >= 0)) { Q.ek = -1; go(Q.em, 0, 120); go(Q.tmp.p, 0, 120); return; }
+      const k = Q.to.indexOf(ix);
+      if (k >= 0) { Q.ek = k; go(Q.em, 1, 120); go(Q.tmp.p, 0, 120); return; }
+      if (!Number.isFinite(s)) { Q.ek = -1; go(Q.em, 0, 120); go(Q.tmp.p, 0, 120); return; }
+      if (Q.tmp.i !== ix) { Q.tmp.p.snap(0); Q.tmp.i = ix; }
+      Q.ek = -2; go(Q.em, 1, 120); go(Q.tmp.p, 1, 200);
+    },
     query(spec) {
+      Q.ek = -1; Q.em.snap(0); Q.tmp.p.snap(0);
       if (!spec) {
         if (Q.a.to === 0 && Q.a.x < 0.01) return;
         if (Q.from) { const [fx, fy] = toWorld(Q.from); Q.x.set(fx); Q.y.set(fy); }
@@ -729,13 +772,24 @@ export function createField(root, { P, E }) {
       const bw = curvePoints([[qx, qy], [sx[i], sy[i]]], 0, 1, [W / 2, H / 2]);
       ctx.beginPath();
       strokeBow(ctx, bw, clamp(p));
-      ctx.lineWidth = k === 0 ? 2 : 1.4;
-      ctx.strokeStyle = rgba(groupTextColor(P[i].g), k === 0 ? 0.95 : 0.7);
+      const hot = Q.ek === k;
+      const w0 = k === 0 ? 2 : 1.4;
+      const a0 = k === 0 ? 0.95 : 0.7;
+      ctx.lineWidth = hot ? w0 + (2.25 - w0) * Q.em.x : w0;
+      ctx.strokeStyle = rgba(groupTextColor(P[i].g), hot ? a0 + (1 - a0) * Q.em.x : a0 + (0.35 - a0) * Q.em.x);
       ctx.stroke();
       const [x, y] = chipAt(bw);
       chip.style.setProperty('--c', groupTextVar(P[i].g));
       L.fade(Q.cf[k], clamp((p - 0.7) * 3.3) * a);
       chip.style.transform = `translate3d(${(x - Q.cf[k].w / 2).toFixed(1)}px,${(y - Q.cf[k].h / 2).toFixed(1)}px,0)`;
+    }
+    if (Q.tmp.i >= 0 && Q.tmp.p.x > 0.01) {
+      const i = Q.tmp.i;
+      const bw = curvePoints([[qx, qy], [sx[i], sy[i]]], 0, 1, [W / 2, H / 2]);
+      ctx.beginPath();
+      strokeBow(ctx, bw, clamp(Q.tmp.p.x));
+      ctx.lineWidth = 2.25; ctx.strokeStyle = rgba(groupTextColor(P[i].g), 1); ctx.stroke();
+      if (Q.tmp.p.x < 0.99) drawHead(ctx, bw, clamp(Q.tmp.p.x), { A: 0.9 });
     }
     // the point: a dashed halo around a solid dot, unlike any sentence mark
     ctx.fillStyle = INK;
@@ -793,15 +847,17 @@ export function createField(root, { P, E }) {
 
     // the opening line's five edges, each in its target's colour
     const bow = (n) => curvePoints(at, hero, n.i, [W / 2, H / 2]);
-    for (const n of fan) {
+    for (const [k, n] of fan.entries()) {
       if (!fanShown(n)) continue;
-      const [x1, y1, qx, qy, x2, y2] = bow(n);
+      const bw = bow(n);
+      const fp = clamp(fanP[k].x);
+      if (fp < 0.002) continue;
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.quadraticCurveTo(qx, qy, x2, y2);
+      strokeBow(ctx, bw, fp);
       ctx.lineWidth = n.rank === 0 ? 1.6 : 1.1;
       ctx.strokeStyle = rgba(groupTextColor(BY_ID[n.to].g), (n.rank === 0 ? 0.85 : 0.6) * fanVis());
       ctx.stroke();
+      if (fp < 0.99) drawHead(ctx, bw, fp, { A: 0.6 * fanVis() });
     }
 
     // the selected work's bridges draw on, each in its target's colour
@@ -827,7 +883,18 @@ export function createField(root, { P, E }) {
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
-      if (p < 0.99) { const [hx, hy] = bowAt(bw, clamp(p)); drawMark(ctx, 'circle', hx, hy, 2.6, INK); }
+      if (p < 0.99 && p > 0.002) drawHead(ctx, bw, clamp(p));
+    }
+    // the travelled edge fades out over 240 ms when the new work's top three do not hold the old one
+    if (ghost) {
+      const u = clamp((now - ghost.t0) / 240);
+      const bw = curvePoints(at, ghost.ai, ghost.bi, [W / 2, H / 2]);
+      ctx.beginPath(); strokeBow(ctx, bw, 1);
+      ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(groupTextColor(ghost.g), 0.88 * (1 - u)); ctx.stroke();
+      const [gx, gy] = chipPos(bw, ghost.t, ghost.off);
+      ghost.chip.el.style.transform = `translate3d(${(gx - ghost.chip.w / 2).toFixed(1)}px,${(gy - ghost.chip.h / 2).toFixed(1)}px,0)`;
+      L.fade(ghost.chip, 1 - u);
+      if (u >= 1) { L.fade(ghost.chip, 0); ghost = null; } else request();
     }
 
     // points
@@ -918,27 +985,21 @@ export function createField(root, { P, E }) {
 
     drawQuery(at, z, cx, cy, t);
 
-    // Follow: one 4px ink dot rides the real edge, the stroke brightens behind it, then the target's ring settles 1.08 to 1 in 160ms
+    // Follow: the shared head rides the real edge (the edge and its score stay, only the tail brightens), then one ripple opens at the target
     if (rideDot.on) {
       const u = clamp((t - rideDot.t0) / rideDot.ms);
       const bw = curvePoints(at, rideDot.a, rideDot.b, [W / 2, H / 2]);
-      const e = rideDot.dot ? 1 - (1 - u) ** 2 : u;
-      ctx.beginPath();
-      strokeBow(ctx, bw, rideDot.dot ? e : 1);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = INK;
-      ctx.globalAlpha = rideDot.dot ? 0.85 : 0.85 * (1 - u);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      if (rideDot.dot) { const [px, py] = bowAt(bw, e); drawMark(ctx, 'circle', px, py, 4, INK); }
-      if (u >= 1) { rideDot.on = false; rideDot.land = performance.now(); const d = rideDot.done; rideDot.done = null; d?.(); } else request();
+      if (rideDot.dot) drawHead(ctx, bw, MOVE(u), { r: 3.5 });
+      else { ctx.beginPath(); strokeBow(ctx, bw, 1); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.globalAlpha = 0.85 * (1 - u); ctx.stroke(); ctx.globalAlpha = 1; }
+      if (u >= 1) { rideDot.on = false; rideDot.land = rideDot.dot ? performance.now() : 0; const d = rideDot.done; rideDot.done = null; d?.(); } else request();
     }
     if (rideDot.land) {
-      const u = (performance.now() - rideDot.land) / 160;
+      const u = (performance.now() - rideDot.land) / 280;
       if (u >= 1 || rideDot.b < 0) rideDot.land = 0;
       else {
-        ctx.beginPath(); ctx.arc(sx[rideDot.b], sy[rideDot.b], (markR(rideDot.b) + 6) * (1 + 0.08 * (1 - clamp(u)) ** 2), 0, 7);
-        ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.globalAlpha = 1 - clamp(u) * 0.3; ctx.stroke(); ctx.globalAlpha = 1;
+        const e = OUT(u);
+        ctx.beginPath(); ctx.arc(sx[rideDot.b], sy[rideDot.b], markR(rideDot.b) + 6 + 14 * e, 0, 7);
+        ctx.lineWidth = 1.5 - 0.75 * e; ctx.strokeStyle = INK; ctx.globalAlpha = 0.55 * (1 - e); ctx.stroke(); ctx.globalAlpha = 1;
         request();
       }
     }
@@ -1013,7 +1074,7 @@ export function createField(root, { P, E }) {
       const c = L.C[k];
       if (!c.on) return;
       const [x, y] = chipPos(curvePoints(at, n.ai, n.bi, mid2), n.t, c.off);
-      L.fade(c, clamp((edgeP[k].x - 0.7) * 3.3)); // a score exists only while its edge is drawn
+      L.fade(c, clamp((edgeP[k].x - (n.t ?? 0.5)) / 0.08)); // a score arrives with the head and exists only while its edge is drawn
       if (c.gone) L.put(c, x - c.w / 2, y - c.h / 2); else put(c, x - c.w / 2, y - c.h / 2);
     });
     const [cx, cy] = [camNow()[1], camNow()[2]];
@@ -1022,7 +1083,7 @@ export function createField(root, { P, E }) {
     for (const [k, n] of fan.entries()) {
       const c = L.S[k];
       const [x, y] = chipPos(curvePoints(at, hero, n.i, mid2), c.t ?? 0.62, c.off);
-      L.fade(c, c.hid || lvl > 0 || !fanShown(n) ? 0 : fv);
+      L.fade(c, c.hid || lvl > 0 || !fanShown(n) ? 0 : fv * clamp((fanP[k].x - (c.t ?? 0.62)) / 0.08));
       if (c.gone) L.put(c, x - c.w / 2, y - c.h / 2); else put(c, x - c.w / 2, y - c.h / 2);
     }
     placeStatement(z, cx, cy);
@@ -1168,6 +1229,7 @@ export function createField(root, { P, E }) {
     L.W.forEach((l) => { l.pw = l.w; });
     if (lvl > 0) return arrangeLevel(at);
     lim.x0 = 16; lim.y0 = 6; lim.x1 = lim.y1 = 1e9;
+    for (const l of L.W) l.el.classList.remove('lite');
     L.sizeAll(() => '');
     L.W.forEach((l) => sizeClass(l, ''));
     const hs = [at[hero][0], at[hero][1]];
@@ -1192,16 +1254,20 @@ export function createField(root, { P, E }) {
     });
     centrals = new Set();
     for (const l of L.W) { const ci = centralOf(l.id, at, fanAt); l.c = ci; centrals.add(ci); }
-    const reachR = []; // the 44px a primary name needs around it (touch): later names keep clear of it while there is room, then of the box only
-    const put = (it, i, res, pd = 6, primary = false) => { taken.push(pad(res.box, pd, 4)); if (primary && phone) reachR.push(reach(res.box, pd)); it.lead = res.lead; it.anc = { mark: i, a: res.a }; slot(it, i, res.box.x - at[i][0], res.box.y - at[i][1]); };
+    const reachR = []; const reachFan = new Set(); // the 44px a primary name needs around it (touch): later names keep clear of it while there is room, then of the box only
+    const put = (it, i, res, pd = 6, primary = false) => { taken.push(pad(res.box, pd, 4)); if (primary && phone) { const rr = reach(res.box, pd); reachR.push(rr); if (it.fan) reachFan.add(rr); } it.lead = res.lead; it.anc = { mark: i, a: res.a }; slot(it, i, res.box.x - at[i][0], res.box.y - at[i][1]); };
     const attach = (it, i, r = 6, loose = false) => { const [x, y] = at[i]; return anchored(x, y, r, it.w, it.h, taken.concat(reachR), marks, W, H, { loose }); };
     // the opening line's nearest works first, then the projects: named at any zoom while they have a mark of their own in reach.
     // A name never drifts to another group's marks: with none close enough it is not drawn (the dock, Work list and search still reach it).
     const place = (l, loose = true, far = false) => {
       const o = { loose, pref: l.fan ? l.c : -1, r: 6, only: l.fan, free: false, prev: anchorOf(l), centre: at[centralOf(l.id, at, fanAt)] };
-      const tryAt = (tk, extra = {}) => attachOwn(ownOf.get(l.id), otherOf.get(l.id), at, l.w, l.h, tk, marks, W, H, { ...o, ...extra, plain: tk === full && phone ? taken : null });
-      const full = taken.concat(reachR);
-      let b = tryAt(full) || (far && tryAt(full, { max: 56 })) || (phone && tryAt(full, { only: false, pref: -1, max: 56 }));
+      const tryAt = (tk, extra = {}) => attachOwn(ownOf.get(l.id), otherOf.get(l.id), at, l.w, l.h, tk, marks, W, H, { ...o, ...extra, plain: (tk === full || tk === plainFull) && phone ? taken : null });
+      // on a phone a new name leaves room for its own 44px as well as for the earlier names' (their reach plus 12px of the new one's), so two
+      // names never share a gap too small for both. A fan name owns a dock chip, so if there is no such room it keeps the plain rule.
+      const plainFull = taken.concat(reachR);
+      const full = taken.concat(phone ? reachR.map((r) => (!l.fan && reachFan.has(r) ? r : pad(r, 6, 12))) : reachR);
+      const chain = (f) => tryAt(f) || (far && tryAt(f, { max: 56 })) || (phone && tryAt(f, { only: false, pref: -1, max: 56 }));
+      let b = chain(full) || (phone && l.fan && chain(plainFull));
       // no room for the lower name's 44px reach: it is not drawn rather than given a cramped hit area (the dock, Work list and search reach it)
       if (b) { l.c = b.mark; centrals.add(b.mark); put(l, b.mark, b, 6, true); } else hide(l);
     };
@@ -1216,6 +1282,22 @@ export function createField(root, { P, E }) {
       const order = [...fan.slice(0, 2).map((n) => n.to), ...[...picked].filter((id) => !top2.has(id))];
       for (const id of order) place(L.W.find((w) => w.id === id), true, true);
       L.W.filter((w) => !picked.has(w.id)).forEach(hide);
+      // discoverability: a group still without a name gets one light name (14px, a little quieter) on its nearest work, only where the
+      // same 44px-reach test as every other name finds room. If it collides with anything, it stays unnamed.
+      const named = new Set(L.W.filter((l) => l.shown && picked.has(l.id)).map((l) => BY_ID[l.id].g));
+      // below 340px wide the extra names crowd the selection that follows, so the V7 ladder stands there
+      for (const g of W < 340 ? [] : new Set(WORKS.map((w) => w.g))) {
+        if (named.has(g) || ['skills', 'contact'].includes(g)) continue;
+        for (const n of heroWorks(P, 12).filter((q) => BY_ID[q.to].g === g)) {
+          const l = L.W.find((w) => w.id === n.to);
+          const [w0, h0] = [l.w, l.h];
+          l.el.classList.add('lite');
+          l.w = Math.ceil(w0 * 14 / 15); l.h = Math.ceil(h0 * 14 / 15);
+          place(l, true, true);
+          if (l.shown) break;
+          l.w = w0; l.h = h0; l.el.classList.remove('lite');
+        }
+      }
     } else {
       for (const l of L.W.filter((w) => w.fan)) place(l);
       // territory words are back plane, but the remaining labels still keep clear of them
@@ -1262,7 +1344,7 @@ export function createField(root, { P, E }) {
     const ok = (it, i, r = 9) => { const [x, y] = at[i]; return anchored(x, y, r, it.w, it.h, taken, marks, W, H, { loose: false }); };
     // the selected work first, clear of its ring (r+6): right, left, below, above. Then its targets: these never hide
     const placeW = (l, i, isSel = false) => {
-      const base0 = { loose: true, pref: i, r: isSel ? 14 : 9, only: false, free: false, prev: anchorOf(l), sel: isSel, centre: at[centralOf(l.id, at, fanAt)] };
+      const base0 = { avoid: isSel ? nbs.map((n) => at[n.bi]) : null, loose: true, pref: i, r: isSel ? 14 : 9, only: false, free: false, prev: anchorOf(l), sel: isSel, centre: at[centralOf(l.id, at, fanAt)] };
       const b = attachOwn(ownOf.get(l.id), otherOf.get(l.id), at, l.w, l.h, taken, marks, W, H, { ...base0, only: true })
         || attachOwn(ownOf.get(l.id), otherOf.get(l.id), at, l.w, l.h, taken, marks, W, H, base0)
         || attachOwn(ownOf.get(l.id), otherOf.get(l.id), at, l.w, l.h, taken, marks, W, H, { ...base0, free: true })
@@ -1343,6 +1425,21 @@ export function createField(root, { P, E }) {
     // the caption has a solid backing and marks do not sit under it
     const cr = !phone && els.figcap.offsetWidth ? rectOf(els.figcap) : null;
     base = place(P, E.layout, W, H, m, hero, heroAt, [{ x: sb.x - 20, y: sb.y - 20, w: sb.w + 40, h: sb.h + 40 }, ...(cr ? [{ x: cr.x - 14, y: cr.y - 16, w: Math.min(cr.w, 440) + 28, h: cr.h + 36 }] : [])], []);
+    // phone arrival: one uniform zoom about the opening line (it stays under its statement) brings every mark, plus 12px at the sides and
+    // bottom, inside x 16..W-16 and above the dock, then a plain shift takes up what is left. Never stretched, never larger than 1.
+    if (phone) {
+      const dockTop = H - (matchMedia('(max-height: 700px)').matches ? 174 : 200) - 16; // the dock at rest, whatever level it is in now
+      const [hx0, hy0] = base[hero];
+      const bw = Math.max(...base.map((q) => q[0])) - Math.min(...base.map((q) => q[0])) + 24;
+      let s = Math.min(1, (W - 32) / bw);
+      for (const [, y] of base) { const dy = y - hy0; if (dy < 0) s = Math.min(s, (hy0 - (sb.y + sb.h)) / -dy); else if (dy > 0) s = Math.min(s, (dockTop - 12 - hy0) / dy); }
+      if (s < 1) base = base.map(([x, y]) => [hx0 + (x - hx0) * s, hy0 + (y - hy0) * s]);
+      const xs = base.map((q) => q[0]);
+      const ys = base.map((q) => q[1]);
+      const tx = Math.max(...xs) > W - 28 ? W - 28 - Math.max(...xs) : Math.min(...xs) < 28 ? 28 - Math.min(...xs) : 0;
+      const ty = Math.min(0, dockTop - 12 - Math.max(...ys));
+      if (tx || ty) base = base.map(([x, y]) => [x + tx, y + ty]);
+    }
     mid = [W / 2, H / 2];
     for (const l of L.W) l.i = fanAt.get(l.id) ?? idx.get(members(l.id, P)[0].id);
     L.measure();
@@ -1394,6 +1491,23 @@ export function createField(root, { P, E }) {
   // the caption's height is a layout input for what sits above it (zoom in case mode)
   if (els.figcap) new ResizeObserver(() => root.style.setProperty('--cap-h', `${els.figcap.offsetHeight}px`)).observe(els.figcap);
   document.fonts.ready.then(() => { W = 0; layout(); wake(); });
+  // the opening fan draws once per session, the moment the field is shown. Any input snaps it to its end.
+  function startFan() {
+    if (!fanFirst) return;
+    try { sessionStorage.setItem('nn-fan', '1'); } catch { /* private mode */ }
+    if (lvl > 0 || sel || reduced.matches) return fanP.forEach((e) => e.snap(1));
+    const ac = new AbortController();
+    const skip = () => { ac.abort(); fanP.forEach((e) => e.snap(1)); };
+    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, skip, { capture: true, passive: true, signal: ac.signal });
+    fanP.forEach((e, k) => e.set(1, { dur: 300, delay: [0, 35, 65, 90, 110][k] }));
+    setTimeout(() => ac.abort(), 700);
+  }
+  if (fanFirst) {
+    const root0 = document.documentElement;
+    const go = () => requestAnimationFrame(() => requestAnimationFrame(startFan));
+    if (root0.classList.contains('ready')) go();
+    else new MutationObserver((_, ob) => { if (root0.classList.contains('ready')) { ob.disconnect(); go(); } }).observe(root0, { attributes: true, attributeFilter: ['class'] });
+  }
 
   // ---- camera input ----
   const zoomBtns = root.querySelectorAll('.zoom button');
@@ -1644,7 +1758,7 @@ export function createField(root, { P, E }) {
     if (phone) {
       // the selected work and its three targets fit y from the header + 24 to the detent - 24, x from 24 to W - 24
       const y0 = Math.max(barB, homeB + 12) + 24; // below the pill, so chips never touch it
-      const y1 = (mode === 'half' ? H * 0.48 : mode === 'peek' ? H - 170 : H - 170) - 24;
+      const y1 = (mode === 'half' ? H * 0.5 : mode === 'peek' ? H - 170 : H - 170) - 24;
       return { x: 24, y: y0, w: W - 48, h: Math.max(80, y1 - y0) };
     }
     return { x: W * 0.06, y: H * 0.17, w: W * 0.88, h: H * 0.66 };
@@ -1657,7 +1771,7 @@ export function createField(root, { P, E }) {
     let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
     for (const i of set) { x0 = Math.min(x0, base[i][0]); x1 = Math.max(x1, base[i][0]); y0 = Math.min(y0, base[i][1]); y1 = Math.max(y1, base[i][1]); }
     const R = rectFor();
-    const padX = phone ? 0 : mode === 'strip' ? 120 : 150;
+    const padX = phone ? (W < 360 ? 56 : 0) : mode === 'strip' ? 120 : 150;
     const padY = phone ? 0 : 80;
     const z = clamp(Math.min((R.w - padX) / Math.max(x1 - x0, 120), (R.h - padY) / Math.max(y1 - y0, 100)), 0.3, phone ? 3 : 2.1);
     const mx = (x0 + x1) / 2;
@@ -1675,6 +1789,7 @@ export function createField(root, { P, E }) {
     if (!base.length) { pendingSel = [id, m, { snap: true }]; return; }
     snap ||= byKey();
     const fresh = id !== sel;
+    const prev = sel, oldNbs = nbs, oldP = edgeP.map((e) => e.x);
     if (fresh && !snap && !reduced.matches) selPulse.t0 = performance.now(); else if (snap) selPulse.t0 = 0;
     sel = id;
     mode = m;
@@ -1687,13 +1802,33 @@ export function createField(root, { P, E }) {
     lit3 = -1; ringEdge = -1;
     syncLit(true);
     timers.splice(0).forEach(clearTimeout);
-    if (fresh) edgeP.forEach((e) => e.snap(0));
-    nbs.forEach((_, k) => (snap ? edgeP[k].snap(1) : timers.push(setTimeout(() => edgeP[k].set(1), 120 + k * 110))));
+    // continuity: the edge between the old work and this one stays when the old one is in this one's top three, otherwise it fades out in 240 ms
+    let keep = -1;
+    ghost = null;
+    if (fresh && prev && !snap) {
+      const ko = oldNbs.findIndex((n) => n.to === id);
+      if (ko >= 0 && oldP[ko] > 0.98) {
+        keep = nbs.findIndex((n) => n.to === prev);
+        const c = L.C[ko];
+        if (keep < 0 && !reduced.matches && c.el.textContent) {
+          const gc = ghostChip();
+          gc.el.textContent = c.el.textContent; gc.el.style.setProperty('--c', c.el.style.getPropertyValue('--c')); L.size(gc);
+          ghost = { ai: oldNbs[ko].ai, bi: oldNbs[ko].bi, g: BY_ID[id].g, t: oldNbs[ko].t ?? 0.5, off: c.off, t0: performance.now(), chip: gc };
+        }
+      }
+    }
+    if (fresh) edgeP.forEach((e, k) => { if (k !== keep) e.snap(0); });
     away[snap ? 'snap' : 'set'](1);
     dim[snap ? 'snap' : 'set'](1);
     if (fresh) { moiSet = null; moi.snap(0); }
     focusOn(nbs.length ? nbs[0].ai : idx.get(members(id, P)[0].id));
     frameTo(snap);
+    if (keep >= 0) edgeP[keep].snap(1);
+    let rank = 0;
+    nbs.forEach((n, k) => {
+      if (snap || k === keep) return snap ? edgeP[k].snap(1) : undefined;
+      edgeP[k].set(1, { dur: clamp(edgeLenAt(n.ai, n.bi, target) / 1.8, 240, 360), delay: REV[rank++] ?? 80 });
+    });
     arrange();
     wake();
   }
@@ -1704,7 +1839,8 @@ export function createField(root, { P, E }) {
     root.dataset.lvl = '0';
     rel.fill(0);
     const sn = byKey() ? 'snap' : 'set';
-    edgeP.forEach((e) => e[sn](0));
+    edgeP.forEach((e) => (sn === 'snap' ? e.snap(0) : e.set(0, { dur: 160 })));
+    ghost = null; L.fade(ghostChip(), 0);
     away[sn](0); dim[sn](0);
     ring.a.set(0);
     focusOn(hero);
@@ -1725,12 +1861,12 @@ export function createField(root, { P, E }) {
     ring.a[instant ? 'snap' : 'set'](1);
   }
   // Follow: a dot rides the edge a to b (sentence ids) in ms, then done() runs. Screen length of that edge, for the caller's duration.
+  const edgeLenAt = (a, b, cam) => bowLen(curvePoints(project(base, cam, W, H), a, b, [W / 2, H / 2]));
   function edgeLen(aId, bId) {
     const a = idx.get(aId);
     const b = idx.get(bId);
     if (a === undefined || b === undefined) return 0;
-    const [x1, y1, qx, qy, x2, y2] = curvePoints(project(base, camNow(), W, H), a, b, [W / 2, H / 2]);
-    return (Math.hypot(qx - x1, qy - y1) + Math.hypot(x2 - qx, y2 - qy) + Math.hypot(x2 - x1, y2 - y1)) / 2;
+    return edgeLenAt(a, b, camNow());
   }
   function rideEdge(aId, bId, ms, done) {
     const a = idx.get(aId);
@@ -1765,6 +1901,7 @@ export function createField(root, { P, E }) {
     fit: () => (lvl ? api.onHome?.() : fit()),
     hero: () => ({ at: heroAt, box }),
     reset: layout,
+    lines: () => ({ e: edgeP.map((e) => e.x), t: nbs.map((n) => n.t ?? 0.5), c: L.C.map((c) => +c.el.style.opacity || 0), fan: fanP.map((e) => e.x), fc: L.S.map((c) => +c.el.style.opacity || 0), ghost: !!ghost, ride: rideDot.on }),
     select, home: homeAgain, reframe, ring: setRing, ringSentence: setRing, ride: rideEdge, edgeLen, illuminate, stopRide,
     lit(k) { lit3 = k; syncLit(); },
     search(sc, opts) {

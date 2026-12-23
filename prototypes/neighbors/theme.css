@@ -10,11 +10,11 @@
     --stage-a: #1D2126; --stage-b: #111417; --xl: #97A0AA; --sheet-bg: #1D2127;
     --tx-opensight:#7FA2EE; --mk-opensight:#6E93E6; --tx-serenade:#58BAC4; --mk-serenade:#4FB0BA; --tx-wildfire:#EE8A70; --mk-wildfire:#E57A60; --tx-algae:#73C28B; --mk-algae:#63B57D; --tx-work:#B39AE2; --mk-work:#A38AD8; --tx-impact:#D9B653; --mk-impact:#CFAA3E; --tx-awards:#D9B653; --mk-awards:#CFAA3E; --tx-skills:#9AA5B1; --mk-skills:#8C97A3; --tx-contact:#9AA5B1; --mk-contact:#8C97A3; --tx-about:#E6E9EC; --mk-about:#E6E9EC;
     --tint-base: #A3ACB6; --mark-bg: rgb(217 182 83 / .28);
-    --glass-thin: rgb(30 34 39 / .70); --glass-reg: rgb(30 34 39 / .84);
+    --glass-thin: rgb(24 27 31 / .72); --glass-reg: rgb(24 27 31 / .86);
     --glass-blur: blur(18px) saturate(1.15);
     --glass-edge: 1px solid rgb(255 255 255 / .08);
     --glass-hi: inset 0 1px 0 rgb(255 255 255 / .06);
-    --glass-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 28px -10px rgb(0 0 0 / .55);
+    --glass-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 28px -12px rgb(0 0 0 / .55);
     --glass-solid: rgb(30 34 39 / .97);
   }
   :root[data-theme="dark"] ::selection { background: #C9D1DA; color: #16191D; }

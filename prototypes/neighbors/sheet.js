@@ -16,7 +16,7 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
   const shown = (d) => Math.round({ peek: peekHead + dockH() - 1, half: H * 0.5, full: H * 0.92 }[d] ?? 0);
   const yOf = (d) => Math.round(height() - shown(d));
   const y = spring({
-    k: 300, c: 30, from: 1e4, eps: 0.2,
+    k: 380, c: 38, from: 1e4, eps: 0.2,
     onUpdate: (v) => { el.style.transform = `translate3d(0,${Math.round(v)}px,0)`; onDrag?.(v, height()); },
   });
   const sync = () => { el.dataset.detent = name; scroller.style.overflowY = name === 'full' ? 'auto' : 'hidden'; };
@@ -40,7 +40,7 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
   el.addEventListener('touchstart', (e) => {
     if (name === 'hidden' || e.touches.length > 1) return;
     const grip = !!e.target.closest('.layer-grip, #runhead, .sheet-head');
-    g = { y0: e.touches[0].clientY, y: e.touches[0].clientY, base: y.x, mode: grip ? 'sheet' : 'undecided', grip, target: e.target, moved: false, samples: [[performance.now(), e.touches[0].clientY]] };
+    g = { y0: e.touches[0].clientY, y: e.touches[0].clientY, base: y.x, mode: grip ? 'sheet' : 'undecided', prev: e.touches[0].clientY, top: null, grip, target: e.target, moved: false, samples: [[performance.now(), e.touches[0].clientY]] };
     y.stop();
   }, { passive: true });
   el.addEventListener('touchmove', (e) => {
@@ -52,15 +52,23 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
       const canScroll = name === 'full' && (scroller.scrollTop > 0 || dy < 0);
       g.mode = canScroll ? 'scroll' : 'sheet';
     }
+    g.samples.push([performance.now(), ty]);
+    if (g.samples.length > 12) g.samples.shift();
+    // scroll to drag: at the full detent, once the content is at its top and the same finger keeps moving down more than 6px, the drag takes
+    // over from where the content stopped (no jump), with the finger's velocity carried on
+    if (g.mode === 'scroll' && name === 'full') {
+      if (scroller.scrollTop > 0 || ty <= g.prev) g.top = null;
+      else if (g.top == null) g.top = g.prev;
+      if (g.top != null && ty - g.top > 6) { g.mode = 'sheet'; g.y0 = g.top; g.base = y.x; y.stop(); }
+    }
+    g.prev = ty;
     if (g.mode !== 'sheet') return;
     e.preventDefault();
     g.moved = true;
     el.dataset.drag = '';
-    g.samples.push([performance.now(), ty]);
-    if (g.samples.length > 12) g.samples.shift();
     const lo = yOf('full');
     let v = g.base + dy;
-    if (v < lo) v = lo - (lo - v) * 0.25; // rubber band above full
+    if (v < lo) v = lo - (lo - v) * 0.35; // rubber band above full: the sheet follows at .35
     y.snap(v);
   }, { passive: false });
   const end = () => {
@@ -91,7 +99,10 @@ export function createSheet(el, scroller, { onDetent, onDismiss, onDrag } = {}) 
       if (nx < 0) return dismiss();
       best = at[nx];
     } else if (proj > yOf('peek') + 70) return dismiss();
+    // the finger's velocity goes into the spring, capped so it can never carry past the stop (ω·distance for k 380)
+    const run = yOf(best.d) - y.x;
     to(best.d);
+    if (Math.sign(vel) === Math.sign(run) && vel) y.v = Math.sign(vel) * Math.min(Math.abs(vel) * 1000, 17 * Math.abs(run));
   };
   const dismiss = () => { to('hidden'); onDismiss?.(); };
   el.addEventListener('touchend', end);

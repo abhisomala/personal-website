@@ -3,7 +3,7 @@
 /* every control answers within a frame: press sinks 4%, release springs back. 120ms in, 180ms out. */
 .pill a, .find, .zoom button, .opencase, .dock-nav a, .s-esc, .close, .home { transition: background-color .14s, color .14s, border-color .14s, box-shadow .14s, transform .16s cubic-bezier(.23, 1, .32, 1), opacity .2s; }
 .pill a:active, .find:active, .zoom button:active, .dock-nav a:active, .close:active, .home:active { transform: scale(.97); transition-duration: .08s; }
-.pill a:focus-visible, .find:focus-visible, .zoom button:focus-visible, .dock-nav a:focus-visible, .close:focus-visible, .home:focus-visible, .opencase:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 999px; }
+.pill a:focus-visible, .find:focus-visible, .zoom button:focus-visible, .dock-nav a:focus-visible, .close:focus-visible, .home:focus-visible, .opencase:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* names are links: a thin underline in their own colour draws in from the left on hover and focus, and the weight does not move */
 #labels a.wl { background-image: linear-gradient(var(--c, var(--ink)), var(--c, var(--ink))); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 2px; transition-property: font-size, font-weight, font-stretch, font-variation-settings, color, opacity, filter, translate, background-size; }

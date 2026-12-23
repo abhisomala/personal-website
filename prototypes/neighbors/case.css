@@ -197,3 +197,43 @@
 
 /* the "came from" note sits 12px 16px off its rule at every width, over the sheet's list padding */
 #layer .came, #layer .facts li.came { padding: 12px 16px; max-width: none; }
+
+/* ====================================================================
+   V8: numerals, section rhythm (8/12/16/24/32/48/72), AUC axis and the pipeline figure
+   ==================================================================== */
+#layer .auc-num, #layer .bar-val, #layer .results dd, #layer .change { font-variant-numeric: tabular-nums lining-nums; }
+
+/* rhythm: kicker 16 h1 16 lede 24 note, then the figure 48 (32 beside the field, to keep Fig. 2 in view), 32 to the body line, 48 to the facts */
+#layer .work-head h1 { margin-top: 16px; }
+#layer .work-head .lede { margin-top: 16px; }
+#layer .work-head .why { margin-top: 24px; }
+#layer .proof { margin-top: 48px; }
+#layer .pipe-line { margin-top: 32px; }
+#layer .facts { margin-top: 48px; }
+@media (min-width: 1101px) { #layer .proof { margin-top: 32px; } }
+@media (max-width: 599px) { #layer .proof { margin-top: 48px; } #layer .facts { margin-top: 48px; } }
+
+/* AUC dot plot: a 1px rule under the rows, 1x6 ticks, labels 8px under the tick. "chance" is a quiet serif italic. No legend. */
+#layer .axis { margin-top: 0; }
+#layer .axis::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--rule); }
+#layer .axis span { top: 0; padding-top: 14px; line-height: 18px; }
+#layer .axis span::before { content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 6px; margin-left: -.5px; background: var(--ink-3); }
+#layer .axis em { font: italic 400 14px/18px var(--serif); color: var(--ink-2); letter-spacing: 0; }
+#layer .axis-t { top: 14px; line-height: 18px; }
+
+/* OpenSight pipeline: 9px nodes on a 1px rule, a 24px gap, stage 16/600, tech 15/1.45. Layers under 760px wide make it 2 by 2. */
+#layer .trace { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: 24px; margin-bottom: 30px; }
+#layer .trace li { padding: 24px 0 0; }
+#layer .trace li::before { top: 4px; left: 0; }
+#layer .trace li:not(:last-child)::after { top: 8px; left: 15px; right: -18px; bottom: auto; width: auto; height: 1px; background: var(--ink-3); }
+#layer .trace h3 { font: 600 16px/1.25 var(--display); font-stretch: 94%; }
+#layer .trace p { margin-top: 6px; font: 400 15px/1.45 var(--serif); }
+/* the layer is under 760px wide whenever the window is under 1400px (it is 56% of the window less its margin, or the whole width on a phone) */
+@media (max-width: 1399px) {
+  #layer .trace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #layer .trace li:nth-child(even)::after { display: none; }
+}
+
+/* focus rings follow the shape: pills 999 (their own radius), chips 6, rows 8. 2px ink, 3px off. */
+.srow:focus-visible, #cmd .s-drop li:focus-visible { border-radius: 8px; }
+.nb:focus-visible { outline-offset: 3px; }

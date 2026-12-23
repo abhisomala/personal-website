@@ -646,7 +646,7 @@ html.field .statement.pinned { left: 0; top: 0; bottom: auto; }
   .layer-paper { border-radius: 20px 20px 0 0; border-bottom: 0; box-shadow: 0 -20px 60px -30px rgb(var(--shadow-rgb) / .33); }
   .layer-scroll { border-radius: 20px 20px 0 0; }
   .layer-grip { display: block; position: absolute; z-index: 5; top: 0; left: 0; right: 0; height: 28px; }
-  .layer-grip::after { content: ""; position: absolute; left: 50%; top: 10px; width: 40px; height: 4px; margin-left: -20px; border-radius: 999px; background: var(--ink-3); opacity: 0.6; }
+  .layer-grip::after { content: ""; position: absolute; left: 50%; top: 10px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgb(var(--ink-rgb) / .28); }
   .layer-scroll { top: 18px; overflow-y: hidden; touch-action: pan-y; }
   #layer[data-detent="full"] .layer-scroll { overflow-y: auto; }
   #layer #runhead { margin: 0; padding: 0 16px; height: 52px; gap: 12px; }
@@ -696,8 +696,10 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .dock-nav a, .chips a, .sheet-chips .nb { transition: border-color .15s, background .15s, transform .32s var(--spring); }
 .dock-nav a:active, .chips a:active, .sheet-chips .nb:active { transform: scale(.97); transition: transform 80ms; }
 @media (hover: hover) { .chips a:hover, .sheet-chips .nb:hover { border-color: var(--ink); } }
-.layer-grip::after, .dock .grip { transition: width .25s var(--spring), margin .25s var(--spring), opacity .2s; }
-.layer-grip:active::after { width: 56px; margin-left: -28px; opacity: 1; }
+.layer-grip::after, .dock .grip { transition: transform .16s cubic-bezier(.23, 1, .32, 1), background-color .14s; }
+.layer-grip:active::after { transform: scaleX(1.2); transition-duration: .08s; }
+:root[data-theme="dark"] .layer-grip::after { background: rgb(var(--ink-rgb) / .32); }
+@media (prefers-reduced-motion: reduce) { .layer-grip:active::after { transform: none; } }
 #layer #runhead .close { transition: border-color .15s, transform .32s var(--spring); }
 #layer #runhead .close:active { transition: transform 80ms; }
 

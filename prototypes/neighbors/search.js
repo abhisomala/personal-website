@@ -165,7 +165,7 @@ export function createSearch(engine, figure, router, { peek }) {
   const rowFor = (li) => rows[opts().indexOf(li)];
 
   // the highlighted row: its sentence is ringed in the field. Arrows pan only when the mark is out of sight
-  function select(i, { look = false, kb = false } = {}) {
+  function select(i, { look = false, kb = false, emph = true } = {}) {
     active = i;
     const os = opts();
     os.forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
@@ -175,8 +175,9 @@ export function createSearch(engine, figure, router, { peek }) {
       input.setAttribute('aria-activedescendant', li.id);
       li.scrollIntoView({ block: 'nearest' });
     } else input.removeAttribute('aria-activedescendant');
-    if (!hit?.p) { figure?.ring(null); return; }
-    figure?.ring(hit.p.id, { snap: kb }); // arrow keys land at once, a pointer hover springs in about 100ms
+    if (!hit?.p) { figure?.ring(null); figure?.queryEmph?.(-1); return; }
+    figure?.ring(hit.p.id, { snap: kb });
+    if (emph) figure?.queryEmph?.(hit.mode === 'meaning' ? hit.ix : -1, hit.s, { instant: kb }); // only a real query to sentence cosine draws // arrow keys land at once, a pointer hover springs in about 100ms
     if (look && figure && figure.reveal(engine.P.indexOf(hit.p), covered())) panned = true;
   }
 
@@ -245,7 +246,7 @@ export function createSearch(engine, figure, router, { peek }) {
         figure.focusQuery(r.sc);
       }, 250);
     } else figure?.query(null);
-    select(0);
+    select(0, { emph: false });
   }
 
   // the empty state: where you were, and where you can go
