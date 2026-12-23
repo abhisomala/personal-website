@@ -14,7 +14,7 @@ Recordings: `v8/` (this round) against `../neighbors-v7/v7/` (same tour, same ha
 
 **Typography and case studies.** Tabular lining numerals on scores, AUC and bar values. Section rhythm on a 16/16/24/32/48 scale. AUC figure: 1 px baseline, 1x6 px ticks, labels 8 px under, "chance" in serif italic. Pipeline figure: 9 px nodes, 24 px gap, 2x2 under 1400 px.
 **Glass, chips, controls.** Dark glass tokens, chip radius 6 with a ring in the chip's own colour, focus rings that follow each control's shape.
-**Mobile.** Arrival: V7 clipped marks on both sides at 390 wide. Now one uniform zoom (0.84 at 390) and a plain shift, so nothing is stretched and nothing is off-screen. One light name per unnamed group where it collides with nothing (groups named at rest 320/360/390/412: V7 4/5/4/4, V8 5 (V7 ladder at 320, see limits)/6/5/4). Drawer: spring k 380 c 38, 0.00 px overshoot in a CDP flick test (V7 1.00 px), rubber band past full, a 36x5 handle that presses to scaleX 1.2, and a swipe down at scroll-top 0 now hands over to the drag (V7 had none).
+**Mobile.** Arrival: V7 clipped marks on both sides at 390 wide. Now one uniform zoom (0.84 at 390) and a plain shift, so nothing is stretched and nothing is off-screen. One light name per unnamed group where it collides with nothing (groups named at rest at 320/360/390/412, counted by the polish agent before the 320 px gate below: V7 4/5/4/4, V8 5/6/5/4. I did not recount after turning the extra names off under 340 px). Drawer: spring k 380 c 38, 0.00 px overshoot in a CDP flick test (V7 1.00 px), rubber band past full, a 36x5 handle that presses to scaleX 1.2, and a swipe down at scroll-top 0 now hands over to the drag (V7 had none).
 
 ## Measured on the final tree (both themes)
 | Check | V8 | V7 |
