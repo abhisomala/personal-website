@@ -33,7 +33,7 @@ Visitors arrive from resumes, applications, LinkedIn, and GitHub, usually to eva
 - Metric honesty: Algae Bloom reports CV ROC-AUC 0.58-0.69 and nothing higher.
 - User stated there are no technical constraints on future work ("we want the best we can possibly make this"). Whether to keep the single-file, no-build structure is therefore undecided, not mandated. Ask before introducing a framework or build step that changes how the site is hosted.
 - Content source of truth: Abhijit's Notion "Website" workspace, page "00. Source of Truth" (confirmed 2026-12-19). Never name the stealth EdTech startup anywhere on the site, in the repo, in commits, or in alt text.
-- Contact: somala.abhi@gmail.com, github.com/abhisomala, linkedin.com/in/abhijitsomala. Based between Ithaca, NY and Richmond, VA.
+- Contact: avs96@cornell.edu, github.com/abhisomala, linkedin.com/in/abhijitsomala. Based between Ithaca, NY and Richmond, VA.
 
 ## Brand Commitments
 

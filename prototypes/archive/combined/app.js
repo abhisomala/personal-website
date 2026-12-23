@@ -337,6 +337,6 @@ async function init() {
 
 init().catch((err) => {
   console.error(err);
-  el.dossierMain.innerHTML = `<p style="padding:16px">Failed to initialize portfolio data. Please reload or contact <a href="mailto:somala.abhi@gmail.com">somala.abhi@gmail.com</a>.</p>`;
+  el.dossierMain.innerHTML = `<p style="padding:16px">Failed to initialize portfolio data. Please reload or contact <a href="mailto:avs96@cornell.edu">avs96@cornell.edu</a>.</p>`;
   window.__ready = true;
 });

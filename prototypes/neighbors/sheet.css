@@ -5,14 +5,14 @@
 #sect { --accent: var(--ink); }
 
 /* ---------- reading ---------- */
-#layer #work-view { font-size: 19px; line-height: 1.62; }
+#layer #work-view { font-size: 18px; line-height: 1.62; }
 #layer .kicker { color: var(--tint); }
-#layer .lede { font-size: 27px; line-height: 1.34; max-width: 28em; text-wrap: pretty; }
+#layer .lede { font-size: 25px; line-height: 1.34; max-width: 28em; text-wrap: pretty; }
 #layer .why { color: var(--tint); max-width: 32em; }
 #layer .facts { margin-top: 40px; }
 #layer .facts li { padding: 18px 0 19px; line-height: 1.62; max-width: 36em; }
 #layer .facts li::after { color: var(--tint); }
-#layer .notes { color: var(--tint); font-size: 18px; max-width: 34em; }
+#layer .notes { color: var(--tint); font-size: 17px; max-width: 34em; }
 #layer .pipe-line { font-size: 17px; color: var(--tint); }
 #layer .stack { font-size: 14px; color: var(--tint); }
 #layer .who-said, #layer .pk-tag { color: var(--tint); }
@@ -65,12 +65,12 @@
 
 /* ---------- phone sheet ---------- */
 @media (max-width: 599px) {
-  #layer #work-view { padding: 0 max(20px, env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); font-size: 18px; line-height: 1.6; }
+  #layer #work-view { padding: 0 max(20px, env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); font-size: 17px; line-height: 1.6; }
   #layer #runhead { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
-  #layer .lede { font-size: 22px; line-height: 1.34; }
+  #layer .lede { font-size: 21px; line-height: 1.34; }
   #layer .facts li { padding: 34px 0 18px; }
   #layer .facts li::after { color: var(--tint); }
-  #layer .notes { font-size: 17px; }
+  #layer .notes { font-size: 16px; }
   #layer .proof { margin: 36px -20px 4px; padding: 22px 20px 0; border-radius: 0; }
   #layer .proof figcaption { margin: 20px -20px 0; padding: 14px 20px 16px; font-size: 16px; }
   #layer .auc { grid-template-columns: minmax(0, 1fr); padding: 16px 0; }
@@ -97,7 +97,7 @@
   #layer .proof { padding-left: 16px; padding-right: 16px; }
   #layer .proof figcaption { padding-left: 16px; padding-right: 16px; }
   #layer .auc-num { font-size: 46px; }
-  #layer .lede { font-size: 20px; }
+  #layer .lede { font-size: 19px; }
 }
 @media (hover: none) and (pointer: coarse) {
   #layer #runhead .close, .sect-head .close { min-height: 44px; min-width: 44px; }
@@ -113,7 +113,7 @@
   #layer #runhead { padding-left: 24px; padding-right: 24px; }
   #layer .kicker { gap: 2px 16px; }
   #layer .kicker span:not(:last-child)::after { content: none; }
-  #layer .lede { font-size: 23px; }
+  #layer .lede { font-size: 22px; }
   #layer .proof { padding: 22px 20px 0; }
   #layer .proof figcaption { margin: 20px -20px 0; padding: 14px 20px 16px; }
   #layer .trace { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
