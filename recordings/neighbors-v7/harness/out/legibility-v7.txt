@@ -1,0 +1,29 @@
+http://localhost:8741 legibility: 216 label measurements, 0 dimmed (<50% opacity) skipped
+worst 10 by contrast vs ring background (ratio | local p10 under glyphs | geometry fraction in box):
+   3.64 |   n/a | geo  16%  dark   320 search        wl 16px w620 "Seren[ad]e"
+   3.97 | 14.47 | geo   6%  dark  1440 neighbourhood wl 28px w700 "Algae Bloom"
+   4.00 | 14.47 | geo   6%  dark   768 neighbourhood wl 28px w700 "Algae Bloom"
+   4.05 |   n/a | geo  16%  light  320 search        wl 16px w620 "Seren[ad]e"
+   4.15 |  4.47 | geo   0%  light  320 neighbourhood chip 14px w500 ".41"
+   4.25 |  4.47 | geo   0%  light 1440 neighbourhood chip 14px w500 ".41"
+   4.32 |  4.47 | geo   0%  light  768 neighbourhood chip 14px w500 ".41"
+   4.34 |   n/a | geo   3%  light  320 search        wl 15px w600 "Nomic AI"
+   4.46 |  4.61 | geo   0%  light 1440 neighbourhood wl 14px w540 "Armada"
+   4.47 |  4.47 | geo   0%  light  390 neighbourhood chip 14px w500 ".41"
+most geometry under text:
+  geo  32% ratio 6.42 dark 1440 search wl "STEM+C Grant"
+  geo  32% ratio 4.71 light 1440 search wl "STEM+C Grant"
+  geo  26% ratio 5.12 light 320 search wl "VT NLP Lab"
+  geo  25% ratio 6.57 dark 390 search wl "Seren[ad]e"
+  geo  25% ratio 6.14 light 390 search wl "Seren[ad]e"
+weak local (p10 under glyphs < 3:1): 0; rows with >5% A/B ring noise (animation/halo reach): 12
+FAIL 4.15 < 4.5 light 320 neighbourhood chip 14px ".41"
+FAIL 4.05 < 4.5 light 320 search wl 16px "Seren[ad]e"
+FAIL 4.34 < 4.5 light 320 search wl 15px "Nomic AI"
+FAIL 4.47 < 4.5 light 390 neighbourhood chip 14px ".41"
+FAIL 4.32 < 4.5 light 768 neighbourhood chip 14px ".41"
+FAIL 4.46 < 4.5 light 1440 neighbourhood wl 14px "Armada"
+FAIL 4.25 < 4.5 light 1440 neighbourhood chip 14px ".41"
+FAIL 3.64 < 4.5 dark 320 search wl 16px "Seren[ad]e"
+FAIL http://localhost:8741 legibility: 8 of 216 labels under threshold; worst 3.64:1 ("Seren[ad]e" dark 320 search)
+exit 1

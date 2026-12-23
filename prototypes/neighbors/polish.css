@@ -1,0 +1,89 @@
+/* polish: states, targets and the small semantic interactions (polish.js). Loaded after style.css. */
+
+/* every control answers within a frame: press sinks 4%, release springs back. 120ms in, 180ms out. */
+.pill a, .find, .zoom button, .opencase, .dock-nav a, .s-esc, .close, .home { transition: background-color .14s, color .14s, border-color .14s, box-shadow .14s, transform .16s cubic-bezier(.23, 1, .32, 1), opacity .2s; }
+.pill a:active, .find:active, .zoom button:active, .dock-nav a:active, .close:active, .home:active { transform: scale(.97); transition-duration: .08s; }
+.pill a:focus-visible, .find:focus-visible, .zoom button:focus-visible, .dock-nav a:focus-visible, .close:focus-visible, .home:focus-visible, .opencase:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* names are links: a thin underline in their own colour draws in from the left on hover and focus, and the weight does not move */
+#labels a.wl { background-image: linear-gradient(var(--c, var(--ink)), var(--c, var(--ink))); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 2px; transition-property: font-size, font-weight, font-stretch, font-variation-settings, color, opacity, filter, translate, background-size; }
+@media (hover: hover) { #labels a.wl:hover, #labels a.wl:focus-visible { background-size: 100% 2px; } }
+/* a label the field has faded to nothing leaves the tab order after its fade, so focus never lands on something invisible */
+#labels a.wl[style*="opacity: 0;"] { visibility: hidden; pointer-events: none; transition: opacity .25s, visibility 0s .25s; }
+
+/* 1. kin: after a 60ms dwell the three nearest works answer together, each by the weight of its real score (no stagger) */
+#labels a.wl.kin { color: var(--c, var(--ink)); background-size: 100% 2px; opacity: calc(.55 + var(--s, .3)); }
+#stage.kinning #labels a.wl:not(.kin):not(:hover):not(:focus-visible) { opacity: .5; transition: opacity .25s; }
+
+
+/* touch: a name is a 44px target even though it reads at 20px. The slop is invisible and never wider than its neighbour's gap. */
+@media (pointer: coarse) {
+  #labels a.wl::after { content: ""; position: absolute; inset: -12px -8px; }
+  .zoom button { min-width: 44px; min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill a:active, .find:active, .zoom button:active { transform: none; }
+}
+
+/* the page itself never scrolls in field mode: focus and scrollIntoView inside layers must not nudge the masthead */
+html.field.ready, html.field.ready body { overflow: hidden; height: 100%; }
+
+/* narrow windows that are not phones (tablet, 200% zoom): the name gives way to the navigation, never under it */
+@media (min-width: 600px) and (max-width: 860px) { #stage .name { font-size: 21px; } #stage .pill { gap: 0; } #stage .pill a { padding-inline: 10px; } }
+
+/* press and hover gaps found in the state audit: every link-like control answers a press in 80ms */
+#labels a.wl:active { background-size: 100% 3px; transition-duration: .08s; }
+.statement .nearest a, #runhead a, .dock .chips a { transition: text-decoration-color .14s, opacity .14s, transform .16s cubic-bezier(.23, 1, .32, 1); }
+.statement .nearest a:hover, #runhead a:hover { text-decoration-color: currentColor; }
+.statement .nearest a:active, #runhead a:active { opacity: .65; transition-duration: .08s; }
+.dock .chips a:active { transform: scale(.97); transition-duration: .08s; }
+.c-email, .copy-note, button.print { transition: color .14s, background-color .14s, opacity .14s, transform .16s cubic-bezier(.23, 1, .32, 1); }
+.c-email:hover { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+.c-email:active, .copy-note:active, button.print:active { transform: scale(.97); transition-duration: .08s; }
+@media (prefers-reduced-motion: reduce) { .dock .chips a:active, .c-email:active, .copy-note:active, button.print:active { transform: none; } }
+
+
+/* state audit pass 2 (probed in both themes: rest, hover, press, focus) */
+/* Clear sank to .9, the rest of the family sinks to .97 */
+#cmd .s-x:active { transform: scale(.97); transition: transform .08s; }
+/* result rows, case links, bridge links and chips answer a press on pointer-down. Colour and opacity only, so no row ever changes size. */
+#cmd .s-drop li:active { background-color: rgb(var(--ink-rgb) / .08); transition-duration: .06s; }
+#layer a.follow, #layer .nb, #layer p a, #sect a, .name { transition: opacity .14s, text-decoration-color .14s; }
+#layer a.follow:active, #layer .nb:active, #layer p a:active, #sect .sect-body a:active, .name:active { opacity: .6; transition-duration: .06s; }
+#layer .auc:active { background: color-mix(in srgb, var(--accent) 12%, transparent); transition-duration: .06s; }
+/* scrollbars: thin and token-coloured in both themes, only where content scrolls */
+#cmd .s-body, .sect-scroll, .layer-scroll { scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+/* focus moved to a heading after navigation is a programmatic landing, not a control: no ring for pointer users, ring stays for keyboard */
+#layer h1:focus:not(:focus-visible), #sect h2:focus:not(:focus-visible), #layer [tabindex="-1"]:focus:not(:focus-visible), #sect [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+/* sections and the case clear the sticky header when a link scrolls to them */
+#sect .sect-scroll { scroll-padding-top: 72px; }
+#sect [id], #layer [id] { scroll-margin-top: 76px; }
+@media (prefers-reduced-motion: reduce) { #layer a.follow:active, #layer .nb:active, #cmd .s-x:active { transform: none; } }
+
+/* a tap on plain text inside a panel keeps focus in the panel (and lets the arrow keys scroll it) without drawing a ring */
+#layer:focus, #sect:focus, .layer-scroll:focus, .sect-scroll:focus { outline: none; }
+
+/* while the search is open the field belongs to it, so the case-study shortcut steps back and returns on close */
+:root:has(#cmd.on) .opencase.on { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+/* the opening-line pill is invisible until the field is away from the statement, and then it is also out of the tab order */
+.home[style*="opacity: 0;"] { visibility: hidden; }
+/* the chip rows scroll sideways and so clip anything drawn outside them: the ring sits just inside the border instead */
+@media (max-width: 599px) { .chips a:focus-visible, .sheet-chips .nb:focus-visible { outline-offset: -4px; border-radius: 22px; } }
+
+/* V7 motion: one press language. Press 80ms to .97, release 160ms ease-out, no overshoot. Reduced motion keeps colour only. */
+@media (hover: hover) { .find:hover:not(:disabled) svg { transform: none; } }
+.find svg { transition: none; }
+.find:active:not(:disabled), .find:active { transform: scale(.97); transition-duration: .08s; }
+.find:not(:active) { transition-property: background-color, color, border-color, box-shadow, transform, opacity; transition-duration: .14s, .14s, .14s, .14s, .16s, .2s; transition-timing-function: ease, ease, ease, ease, cubic-bezier(.23, 1, .32, 1), ease; }
+.opencase:active, .btn:active:not(:disabled), .srow:active { transition-duration: .08s; }
+.opencase:active { transform: scale(.97); }
+/* every pressable answers on pointer-down with a colour change too, so reduced motion and tiny controls still show the press */
+.pill a:active, .dock-nav a:active, .zoom button:active, .close:active, .home:active, .opencase:active { background-color: rgb(var(--ink-rgb) / .09); }
+.find:active:not(:disabled) { background-color: rgb(var(--ink-rgb) / .09); }
+@media (prefers-reduced-motion: reduce) {
+  .pill a:active, .find:active, .zoom button:active, .dock-nav a:active, .close:active, .home:active, .opencase:active, .btn:active, .srow:active, .theme-toggle:active { transform: none; }
+}
+/* glass controls keep their material on press: a 9% ink veil sits over it (no background swap, so hover rules cannot hide it) */
+.zoom button:active:not(:disabled), .home:active, .find:active:not(:disabled) { background-image: linear-gradient(rgb(var(--ink-rgb) / .09), rgb(var(--ink-rgb) / .09)); }
+.theme-toggle:active { transform: scale(.97); }

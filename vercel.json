@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/prototypes/neighbors/index.html" },
+    { "source": "/index.html", "destination": "/prototypes/neighbors/index.html" }
+  ]
+}

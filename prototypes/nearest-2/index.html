@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abhijit Somala, Nearest Neighbors 2.0</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Abhijit Somala, ML researcher and founding engineer. Interactive semantic portfolio pairing a stable reading dossier with a live UMAP manifold.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23F4F6F7%22/%3E%3Ccircle cx=%225%22 cy=%226%22 r=%222.2%22 fill=%22%232B59C3%22/%3E%3Cpath d=%22M11 3.5l2.4 4.2H8.6z%22 fill=%22%23C2462E%22/%3E%3Crect x=%229%22 y=%229.5%22 width=%224%22 height=%224%22 fill=%22%233E8E57%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="preload" href="../nearest/embeddings.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-tab="overview" data-mobile-view="evidence">
+<a class="skip" href="#dossier-scroll">Skip to dossier content</a>
+
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-row">
+        <h1 class="name">Abhijit Somala</h1>
+        <span class="edition-tag mono">NN 2.0</span>
+      </div>
+      <p class="tagline" id="tagline">ML researcher at Cornell, founding engineer at a stealth EdTech startup. I build ML for the people existing tools leave out, and I report how well it works, limits included.</p>
+    </div>
+
+    <nav class="topnav" aria-label="Primary sections">
+      <button type="button" data-tab="overview" aria-pressed="true">Overview</button>
+      <button type="button" data-tab="projects" aria-pressed="false">Projects</button>
+      <button type="button" data-tab="experience" aria-pressed="false">Experience</button>
+      <button type="button" data-tab="numbers" aria-pressed="false">Numbers</button>
+      <button type="button" data-tab="resume" aria-pressed="false">Résumé</button>
+      <button type="button" data-tab="contact" aria-pressed="false">Contact</button>
+    </nav>
+  </header>
+
+  <div class="mobile-switch" role="tablist" aria-label="Mobile view switcher">
+    <button type="button" role="tab" id="mob-tab-evidence" data-mobile-view="evidence" aria-selected="true">Evidence</button>
+    <button type="button" role="tab" id="mob-tab-map" data-mobile-view="map" aria-selected="false">Semantic Map</button>
+  </div>
+
+  <main class="workspace">
+    <section class="dossier-pane" id="dossier-pane" aria-label="Reading and evidence dossier">
+      <div class="dossier-controls">
+        <form class="search-form" id="search-form" role="search">
+          <label class="vh" for="search-input">Search sentences across projects, roles, and numbers</label>
+          <div class="search-field">
+            <input id="search-input" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search sentences (e.g. latency, MODIS, 45k)..." aria-describedby="search-shortcut-hint">
+            <kbd class="search-kbd" id="search-shortcut-hint" aria-hidden="true">/</kbd>
+            <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" hidden>×</button>
+            <button type="submit" class="search-submit">Search</button>
+          </div>
+        </form>
+        <div class="search-status-row">
+          <p class="model-status" id="model-status" aria-live="polite"></p>
+        </div>
+        <div class="filter-bar" id="filter-bar" hidden></div>
+      </div>
+
+      <div class="dossier-scroll" id="dossier-scroll" tabindex="-1">
+        <div class="dossier-content" id="dossier-content"></div>
+      </div>
+    </section>
+
+    <section class="manifold-pane" id="manifold-pane" aria-label="Living semantic manifold">
+      <div class="manifold-hud">
+        <span class="manifold-badge mono" id="manifold-badge">82 sentences · UMAP 2D</span>
+        <div class="manifold-actions">
+          <button type="button" id="umap-replay" class="hud-btn" title="Run live UMAP 280 epochs on canvas">Replay UMAP</button>
+          <div class="zoom-group" role="group" aria-label="Map zoom controls">
+            <button type="button" id="zoom-out" class="hud-btn hud-icon" aria-label="Zoom out">−</button>
+            <button type="button" id="zoom-fit" class="hud-btn" aria-label="Reset map framing">Fit</button>
+            <button type="button" id="zoom-in" class="hud-btn hud-icon" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="manifold-stage" id="manifold-stage">
+        <canvas id="cv" aria-label="2D UMAP scatter plot of portfolio sentences"></canvas>
+        <div class="cluster-layer" id="cluster-layer" role="group" aria-label="Semantic clusters"></div>
+        <div class="map-tooltip" id="map-tooltip" hidden></div>
+        <div class="mobile-selection-bar" id="mobile-selection-bar" hidden></div>
+        <div class="no-canvas-fallback" id="no-canvas-fallback" hidden>
+          <p>This browser could not initialize a 2D canvas for the semantic map. Every sentence, project, metric, and nearest-neighbor match remains available in the Evidence Dossier.</p>
+        </div>
+      </div>
+
+      <footer class="manifold-footer">
+        <p class="fig-caption" id="fig-caption"></p>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<article class="resume-print" id="resume-print" aria-hidden="true"></article>
+<p class="vh" id="announce" aria-live="polite"></p>
+
+<noscript>
+  <div class="nojs">
+    <h1>Abhijit Somala</h1>
+    <p>This interactive semantic portfolio requires JavaScript. Reach me at <a href="mailto:avs96@cornell.edu">avs96@cornell.edu</a>, <a href="https://github.com/abhisomala">github.com/abhisomala</a>, or <a href="https://www.linkedin.com/in/abhijitsomala">linkedin.com/in/abhijitsomala</a>.</p>
+  </div>
+</noscript>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

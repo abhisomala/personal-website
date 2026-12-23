@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Abhijit Somala</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=zodiak@400,700&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=gambetta@400,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;500&display=swap">
+<style>
+:root{--field:#0E1A14;--mid:#2F4A3E;--bloom:#C8F25A;--paper:#F4F1EA;--water:#5B8FA8;--m:max(22px,6.5vw);
+--d:'Zodiak',Georgia,serif;--r:'Gambetta',Georgia,serif;--s:'Martian Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--field);color:var(--paper);-webkit-text-size-adjust:100%}
+body{font:400 clamp(18px,1.55vw,23px)/1.45 var(--r);overflow-x:hidden}
+canvas{position:fixed;left:0;top:0;width:100%;height:100lvh;z-index:1;pointer-events:none;display:none}
+.gl canvas{display:block}
+section{padding:14vh var(--m);min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center}
+h1,h2,h3{font-family:var(--d);font-weight:700;line-height:.86;letter-spacing:-.025em}
+h1{font-size:clamp(76px,17.5vw,290px)}
+h1 span{display:block}
+h1 span+span{padding-left:.55em}
+h2{font-size:clamp(58px,11.5vw,190px)}
+h3{font-size:clamp(44px,6vw,96px);line-height:.95}
+.label{font:300 11px/1.7 var(--s);text-transform:uppercase;letter-spacing:.08em;color:var(--bloom)}
+.lede{font-size:clamp(22px,2.4vw,36px);line-height:1.25;max-width:26em}
+.body{max-width:31em}
+.figure{font:400 clamp(60px,11vw,180px)/1 var(--d);letter-spacing:-.035em;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.22em;margin:4vh 0 1vh}
+.figure i{font-style:normal;color:var(--bloom)}
+.figure .was{color:#86a596}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:4vh 6vw;margin-top:4vh;align-items:start}
+.gap>*+*{margin-top:3.2vh}
+.hero{justify-content:flex-end;padding-bottom:19vh;padding-top:10vh}
+.hero h1{margin-bottom:5vh}
+.hero .row{grid-template-columns:1.25fr 1fr;align-items:end;margin-top:0}
+a{color:inherit;text-underline-offset:.2em}
+button{font:500 11px/1 var(--s);text-transform:uppercase;letter-spacing:.08em;background:none;border:0;color:var(--bloom);cursor:pointer;padding:14px 0;text-align:left;width:max-content}
+.more[hidden]{display:none}
+.more{margin-top:1vh}
+.swath{height:46vh;flex:none;margin:4vh calc(-1 * var(--m)) 0;background:linear-gradient(100deg,#1c3128,#2f4a3e 40%,#5b8fa8 55%,#2f4a3e)}
+.gl .swath{background:none}
+.caption{position:relative;z-index:2;background:var(--field);padding:2.4vh var(--m);margin:0 calc(-1 * var(--m)) 4vh;font:400 clamp(24px,3vw,46px)/1.2 var(--d);letter-spacing:-.01em}
+.caption .label{display:block;margin-top:10px}
+.xp{list-style:none;margin-top:6vh}
+.xp li{display:grid;grid-template-columns:13em minmax(0,1.1fr) minmax(0,1.4fr);gap:6px 3vw;padding:2.6vh 0;position:relative;align-items:baseline}
+.xp li::before,.rule::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--mid)}
+.gl .xp li::before,.gl .rule::before{background:transparent}
+.xp b{font:400 clamp(24px,2.3vw,36px)/1.1 var(--d)}
+.xp p{font-size:.88em}
+.xp small{display:block;font:400 .9em var(--r);color:#a9bfb2}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6vh 6vw;margin:5vh 0}
+.two .figure{font-size:clamp(84px,13vw,220px);margin:0}
+#contact{position:relative;z-index:2;background:var(--paper);color:var(--field);padding-bottom:22vh}
+#contact h2{font-size:clamp(34px,6.8vw,128px);letter-spacing:-.035em;line-height:1;margin:3vh 0 5vh;overflow-wrap:anywhere}
+#contact h2 a{text-decoration:none}
+#contact h2 a:hover{color:#3d6b1f}
+#contact .links{display:flex;gap:10px 24px;flex-wrap:wrap;align-items:center}
+#contact button,#contact .label{color:var(--mid)}
+nav{position:fixed;z-index:4;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;background:var(--field);border:1px solid var(--mid);max-width:calc(100% - 16px)}
+nav a{font:300 10px/1 var(--s);text-transform:uppercase;letter-spacing:.06em;text-decoration:none;padding:13px 15px;white-space:nowrap}
+nav a[aria-current]{background:var(--bloom);color:var(--field)}
+#gsd{position:fixed;z-index:4;right:12px;top:12px;font:300 10px/1 var(--s);letter-spacing:.08em;background:var(--field);color:var(--bloom);padding:8px 9px;display:none}
+.gl #gsd{display:block}
+.skip{position:fixed;left:-999px;z-index:9}.skip:focus{left:8px;top:8px;background:var(--paper);color:var(--field);padding:10px}
+:focus-visible{outline:2px solid var(--bloom);outline-offset:4px}
+#contact :focus-visible{outline-color:var(--field)}
+/* ink: laid out by the DOM, painted by the sensor canvas */
+.gl .ink,.gl .ink *{color:transparent!important;text-decoration-color:transparent}
+.gl .ink::selection,.gl .ink *::selection{background:rgba(200,242,90,.3)}
+.gl .ink :focus-visible,.gl button.ink:focus-visible{position:relative;z-index:3;color:var(--paper)!important;background:var(--field)}
+#algae{justify-content:flex-start;padding-top:9vh}
+#algae h2{font-size:clamp(52px,9.4vw,160px)}
+.swath{height:46vh}
+@media(max-width:800px){
+.row,.hero .row,.two{grid-template-columns:1fr}
+.xp li{grid-template-columns:1fr}
+h1{font-size:23vw}#algae h2{font-size:11vw}h1 span+span{padding-left:0}
+.hero{padding-bottom:15vh}
+.figure{font-size:17vw;flex-direction:column;row-gap:.05em}
+nav{width:calc(100% - 16px);justify-content:space-between}
+nav a{padding:14px 7px;font-size:9px;letter-spacing:.02em}
+.swath{height:46vh}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas aria-hidden="true"></canvas>
+<div id="gsd" aria-hidden="true">1 PX</div>
+<main id="main" tabindex="-1">
+
+<section class="hero" id="top">
+  <h1 class="ink"><span>Abhijit</span> <span>Somala</span></h1>
+  <div class="row">
+    <p class="lede ink">ML researcher at Cornell and founding engineer at a stealth EdTech startup.</p>
+    <p class="body ink">I build ML for the people existing tools leave out, and I report how well it works, limits included.</p>
+  </div>
+</section>
+
+<section id="work" data-p>
+  <p class="label ink">Top 3 winner across North America, GDG on Campus Solution Challenge 2026</p>
+  <h2 class="ink">OpenSight</h2>
+  <p class="figure ink"><span class="was">10 min</span> <i>&lt;60 s</i></p>
+  <p class="label ink">One Amazon product search. Screen reader with no prior training, then OpenSight.</p>
+  <div class="row">
+    <p class="lede ink">Voice assistant that finishes web tasks for blind and low-vision users.</p>
+    <div>
+      <p class="body ink">We built it because screen readers describe a page, they don't act on it.</p>
+      <button class="ink" aria-expanded="false" aria-controls="m1">Look closer</button>
+      <div class="more gap body" id="m1" hidden>
+        <p class="ink">With OpenSight you say what you want, Gemini hands it to a research, shopping, calendar or general agent that does the task, and the result comes back as speech.</p>
+        <p class="ink">All 20 testers, working without sight in a simulated test, finished the four-step demo task without help. Trials with blind and low-vision testers are next.</p>
+        <p class="ink">Built by a team of 3: Dhruv Mulajkar, Nico Parong and me.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="turbulence" data-p>
+  <p class="label ink">CoMSAIL Lab, Cornell. Machine learning research with Prof. Jian-Xun Wang</p>
+  <h2 class="ink">Seamless turbulence</h2>
+  <p class="figure ink"><span class="was">74x</span> <i>1.07x</i></p>
+  <p class="label ink">Seam error relative to real data, across 64 test volumes</p>
+  <div class="row">
+    <p class="lede ink">A 3D diffusion model that builds large turbulence simulations by stitching 64³ chunks.</p>
+    <div>
+      <p class="body ink">I also found a training method that removes seams but costs about 15% accuracy at large scale.</p>
+      <button class="ink" aria-expanded="false" aria-controls="m2">Look closer</button>
+      <div class="more gap body" id="m2" hidden>
+        <p class="ink">I validated results with 3 physics-based accuracy tests and ran 20+ experiments on NERSC's supercomputer via Slurm.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="algae" data-p>
+  <p class="label ink">Algae Bloom. Research pipeline with an honest negative result</p>
+  <h2 class="ink">Too small to see</h2>
+  <div class="swath" role="img" aria-label="Illustration of a small lake seen by a coarse satellite sensor. It never fully resolves."></div>
+  <p class="caption">Cross-state AUC 0.58–0.64. The binding constraint is sensor resolution.<span class="label">Illustration. Simulated data, not a measured result.</span></p>
+  <p class="figure ink"><span class="was">0.761</span> <i>0.512</i></p>
+  <p class="label ink">ROC-AUC in-sample (inflated), then on two states the model had never seen (chance level)</p>
+  <div class="row">
+    <p class="lede ink">I labeled satellite imagery with lab-measured microcystin to detect toxic algal blooms, then tested whether the model works on states it had never seen.</p>
+    <div>
+      <p class="body ink">81% of bloom events in the dataset are on waterbodies NOAA's CyAN product cannot reliably resolve.</p>
+      <button class="ink" aria-expanded="false" aria-controls="m3">Look closer</button>
+      <div class="more gap body" id="m3" hidden>
+        <p class="ink">In-sample cross-validation looked like a working detector. The folds had let it learn which lakes tend to bloom. No modeling change I tried moved the cross-state number.</p>
+        <p class="ink">The limit is MODIS's 500 m pixels over small lakes, so higher-resolution imagery is the next lever.</p>
+        <p><a class="ink" href="https://github.com/abhisomala/capstone">Read the code on GitHub</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="more" data-p>
+  <div class="row">
+    <div class="gap">
+      <h3 class="ink">Wildfire</h3>
+      <p class="body ink">A deep learning model in TensorFlow that predicts wildfire spread, trained on 100,000+ NASA environmental datapoints from VIIRS and MODIS.</p>
+      <p class="label ink">Containerized with Kubernetes and Helm. Presented at local, state and international competitions.</p>
+    </div>
+    <div class="gap">
+      <h3 class="ink">Seren[ad]e</h3>
+      <p class="body ink">At HackHarvard our 3-person team built a pipeline that ends a song with an ad whose backing music is generated from the song itself.</p>
+      <p class="label ink">I owned the Droid loop slice, built on Factory Droid.</p>
+    </div>
+  </div>
+</section>
+
+<section id="experience">
+  <h2 class="ink">Experience</h2>
+  <ul class="xp">
+    <li><span class="label ink">Sep 2026–present</span><b class="ink">CoMSAIL Lab<small>Machine Learning Research Assistant</small></b><p class="ink">3D diffusion for turbulence. Seam error cut from 74x to 1.07x real data.</p></li>
+    <li><span class="label ink">May 2026–present</span><b class="ink">Stealth EdTech startup<small>Founding Engineer</small></b><p class="ink">Cut backend pipeline latency from 900ms to 500ms.</p></li>
+    <li><span class="label ink">May 2026–present</span><b class="ink">Rebase Labs<small>ML Engineering Intern / Forward Deployed Engineer</small></b><p class="ink">Building an AI spend intelligence product for professional services firms.</p></li>
+    <li><span class="label ink">Sep 2026–present</span><b class="ink">Armada<small>Builder</small></b><p class="ink">Cornell's YC-backed founder community.</p></li>
+    <li><span class="label ink">Dec 2025–May 2026</span><b class="ink">Virginia Tech NLP Research Lab<small>Applied ML Engineering Lead</small></b><p class="ink">Led a 10-person ML team from no baseline to a 40%+ MAP gain and shipped pipelines to production for 45,000 users.</p></li>
+    <li><span class="label ink">May 2024–Aug 2024</span><b class="ink">Nomic AI<small>AI Data Engineering Intern</small></b><p class="ink">Embedding visualization infrastructure for 250k+ monthly users.</p></li>
+    <li class="rule"><span class="label ink">Expected May 2029</span><b class="ink">Cornell University<small>B.S. Operations Research and Engineering</small></b><p class="ink">Junior, after transferring from Computer Engineering at Virginia Tech.</p></li>
+  </ul>
+</section>
+
+<section id="impact">
+  <p class="label ink">STEM+C Competition Grant. Founder and author</p>
+  <div class="two">
+    <div><p class="figure ink">$1.7M+</p><p class="label ink">Distributed</p></div>
+    <div><p class="figure ink"><i>37,976</i></p><p class="label ink">Students with expanded access</p></div>
+  </div>
+  <div class="row">
+    <p class="lede ink">I authored it, and it is now permanent Virginia law.</p>
+    <p class="body ink">To pass it, I met with 100+ legislators across 107 advocacy meetings in a single legislative session. I am also an Eagle Scout.</p>
+  </div>
+</section>
+
+<section id="contact">
+  <p class="label">Full resolution</p>
+  <h2><a href="mailto:avs96@cornell.edu">avs96<wbr>@cornell.edu</a></h2>
+  <div class="links">
+    <button id="copy">Copy my email address</button>
+    <a href="https://github.com/abhisomala">GitHub</a>
+    <a href="https://www.linkedin.com/in/abhijitsomala">LinkedIn</a>
+    <span class="label" role="status" id="copied"></span>
+  </div>
+</section>
+</main>
+<nav aria-label="Sections"><a href="#work">OpenSight</a><a href="#algae">Algae</a><a href="#experience">Experience</a><a href="#impact">Impact</a><a href="#contact">Contact</a></nav>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const root=document.documentElement, cv=$('canvas'), gsd=$('#gsd');
+
+$('#copy').onclick=()=>navigator.clipboard.writeText('avs96@cornell.edu')
+  .then(()=>'Email address copied.',()=>"Copying didn't work. My email is avs96@cornell.edu.")
+  .then(t=>$('#copied').textContent=t);
+
+/* index: whip scroll, the speed mosaic is the transition */
+let whip=0;
+const stopWhip=()=>{cancelAnimationFrame(whip);whip=0};
+['wheel','touchstart','keydown'].forEach(e=>addEventListener(e,stopWhip,{passive:true}));
+$$('nav a').forEach(a=>a.onclick=e=>{
+  if(reduce.matches)return;
+  e.preventDefault();stopWhip();
+  const t=$(a.hash), y0=scrollY, y1=Math.min(y0+t.getBoundingClientRect().top,root.scrollHeight-innerHeight), t0=performance.now();
+  history.replaceState(null,'',a.hash);
+  const step=now=>{const k=Math.min(1,(now-t0)/750), q=k<.5?8*k**4:1-8*(1-k)**4;
+    scrollTo(0,y0+(y1-y0)*q);
+    if(k<1)whip=requestAnimationFrame(step);else{whip=0;t.tabIndex=-1;t.focus({preventScroll:true})}};
+  whip=requestAnimationFrame(step);
+});
+const marks=$$('nav a');
+function current(){let on=null;for(const a of marks)if($(a.hash).getBoundingClientRect().top<innerHeight*.5)on=a;
+  marks.forEach(a=>a===on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))}
+addEventListener('scroll',current,{passive:true});
+
+/* look closer: click, keyboard, or a still pointer for 600ms */
+let reveal=null, relayout=()=>{};
+function open(btn,x,y){
+  clearTimeout(dwell);dwell=0;
+  const m=document.getElementById(btn.getAttribute('aria-controls'));
+  const show=m.hidden;m.hidden=!show;btn.setAttribute('aria-expanded',show);btn.textContent=show?'Step back':'Look closer';
+  relayout();
+  if(show&&!reduce.matches){const r=m.getBoundingClientRect();reveal={el:m,x:x??r.left,y:(y??r.top)+scrollY,t:performance.now()}}
+}
+$$('button[aria-controls]').forEach(b=>b.onclick=e=>open(b,e.clientX||undefined,e.clientY||undefined));
+let dwell=0,dx=0,dy=0;
+$$('section[data-p] .row > div').forEach(col=>{
+  const b=col.querySelector('button'); if(!b)return;
+  col.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse'||b.getAttribute('aria-expanded')==='true')return;
+    if(dwell&&Math.hypot(e.clientX-dx,e.clientY-dy)<8)return;
+    clearTimeout(dwell);dx=e.clientX;dy=e.clientY;
+    dwell=setTimeout(()=>{dwell=0;if(b.getAttribute('aria-expanded')!=='true')open(b,dx,dy)},600)});
+  col.addEventListener('pointerleave',()=>{clearTimeout(dwell);dwell=0});
+});
+addEventListener('scroll',()=>{clearTimeout(dwell);dwell=0},{passive:true});
+
+/* sensor */
+(function(){
+const gl=cv.getContext('webgl',{antialias:false,alpha:false});
+if(!gl)return;
+const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const FS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D T;uniform vec2 R,A;uniform float D,S,L,E;uniform vec3 P,O;uniform vec4 V;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){return .55*n(p)+.3*n(p*2.13)+.15*n(p*4.7);}
+const vec3 F=vec3(.055,.102,.078),M=vec3(.184,.29,.243),B=vec3(.784,.949,.353),W=vec3(.357,.561,.659),I=vec3(.957,.945,.918);
+/* false-colour ground. amp is how much the sensor exaggerates it */
+vec3 ground(vec2 d,float amp){
+  float a=fb(d/260.),w=fb(d/410.+19.);
+  vec3 c=mix(F,M,smoothstep(.35,.8,a)*(.16+.84*amp));
+  c=mix(c,W*.75,smoothstep(.6,.72,w)*amp*.8);
+  c=mix(c,B*.62,smoothstep(.66,.82,fb(d/150.+7.))*amp*.7);
+  return c;
+}
+/* the small lake, document space relative to the swath */
+vec3 lake(vec2 d){
+  vec2 q=(d-vec2(R.x*.56,A.x+A.y*.5))/min(A.y*.5,R.x*.34);
+  q.x*=.72;
+  float e=length(q)+(fb(q*2.3+3.)-.5)*.85;
+  float in1=1.-smoothstep(.62,.67,e);
+  vec3 land=mix(M*.8,vec3(.35,.45,.24),smoothstep(.4,.75,fb(d/34.)));
+  land=mix(land,F,smoothstep(.5,.7,fb(d/80.+31.)));
+  vec3 water=mix(W*.55,W,fb(d/55.));
+  water=mix(water,B,smoothstep(.5,.66,fb(d/27.+5.))*.95);
+  vec3 c=mix(land,water,in1);
+  float in2=1.-smoothstep(.13,.16,length(q-vec2(-1.25,.45))+(fb(q*6.)-.5)*.18);
+  return mix(c,water,in2);
+}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,R.y*D-gl_FragCoord.y)/D;
+  vec2 doc=p+vec2(0.,S);
+  vec2 cell=(floor(doc/24.)+.5)*24.-vec2(0.,S);
+  /* attention: a sharp band, and the pointer */
+  float top=(R.y*.075-cell.y)/(R.y*.075),bot=(cell.y-R.y*.855)/(R.y*.145);
+  float side=(R.x*.035-min(cell.x,R.x-cell.x))/(R.x*.035);
+  float o=max(max(top,bot),side*.6);
+  o=(o+(h(floor(doc/24.))-.5)*.55*step(-.35,o))*E; /* ragged, like cloud cover, never a frame */
+  float b=o>.62?24.:o>.3?12.:o>0.?6.:1.;
+  float pd=length(cell-P.xy);
+  if(P.z>0.&&pd<P.z)b=1.;else if(P.z>0.&&pd<P.z*1.6)b=min(b,6.);
+  b=max(b,L);
+  float tb=max(L,1.); /* at rest only the ground stays coarse at the edges, words stay readable */
+  /* look closer: blocks outside the growing radius stay coarse */
+  vec2 rc=(floor(doc/24.)+.5)*24.;
+  if(O.z>=0.&&rc.x>V.x&&rc.x<V.z&&rc.y>V.y&&rc.y<V.w){float q=distance(rc,O.xy)-O.z;if(q>0.){float m=q>120.?24.:q>50.?12.:6.;b=max(b,m);tb=max(tb,m);}}
+  bool inA=doc.y>A.x&&doc.y<A.x+A.y;
+  if(inA)b=max(b,12.);
+  vec2 bc=b>1.5?(floor(doc/b)+.5)*b:doc;
+  vec4 t=vec4(0.);
+  if(tb>1.5){
+    vec2 tc=(floor(doc/tb)+.5)*tb;
+    for(int i=0;i<5;i++)for(int j=0;j<5;j++){
+      vec2 q=tc+(vec2(float(i),float(j))-2.)*tb*.2-vec2(0.,S);
+      t+=texture2D(T,q/R);
+    }
+    t/=25.;
+  } else t=texture2D(T,p/R);
+  float amp=clamp(log2(b)/4.6,0.,1.);
+  vec3 c;
+  if(inA){
+    c=lake(bc);
+    c=floor(c*14.+h(floor(doc/b)))/14.;
+  } else {
+    c=ground(bc,.42+.58*amp);
+    c+=(h(floor(doc/b))-.5)*(b>1.5?.03+.09*amp:.018);
+    if(b<1.5){ /* detail only full resolution can carry: hairline contours */
+      float z=fb(doc/340.+2.)*11.;
+      c=mix(c,M,(1.-smoothstep(.0,.03,abs(fract(z)-.5)))*.5);
+    }
+  }
+  if(b>1.5){
+    vec2 g=mod(doc,b);
+    if(b>5.&&(g.x<1.||g.y<1.))c=mix(c,F,inA?.45:.6);
+  }
+  if(tb>1.5){
+    float ta=clamp(t.a*(1.+clamp(log2(tb)/4.6,0.,1.)*1.5),0.,1.);
+    vec3 ink=t.a>.001?t.rgb/t.a:I;
+    ink=mix(ink,B,clamp(log2(tb)/4.6,0.,1.)*.75);
+    vec2 g=mod(doc,tb);
+    c=mix(c,ink,floor(ta*5.+.5)/5.*(tb>5.&&(g.x<1.||g.y<1.)?.5:1.));
+  } else c=c*(1.-t.a)+t.rgb;
+  gl_FragColor=vec4(c,1.);
+}`;
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(s));return null}return s}
+const vs=sh(gl.VERTEX_SHADER,VS),fs=sh(gl.FRAGMENT_SHADER,FS);if(!vs||!fs)return;
+const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);
+if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;
+gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const U={};['T','R','D','S','L','E','P','O','A','V'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
+[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR));
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+
+const page=document.createElement('canvas'),x=page.getContext('2d');
+let W=0,H=0,D=1,words=[],lines=[],swath=[0,0],dirty=true;
+
+/* the DOM is the typesetter: read every word's box once per layout */
+function layout(){
+  W=cv.clientWidth;H=cv.clientHeight;D=Math.min(devicePixelRatio||1,2);
+  cv.width=page.width=Math.round(W*D);cv.height=page.height=Math.round(H*D);
+  gl.viewport(0,0,cv.width,cv.height);
+  root.classList.remove('gl'); /* read true colours */
+  words=[];lines=[];const sy=scrollY,range=document.createRange();
+  for(const el of $$('.ink')){
+    const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+    for(let node;(node=walk.nextNode());){
+      const cs=getComputedStyle(node.parentElement);
+      const style={font:`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,ls:cs.letterSpacing==='normal'?'0px':cs.letterSpacing,color:cs.color,
+        upper:cs.textTransform==='uppercase',under:cs.textDecorationLine.includes('underline'),size:parseFloat(cs.fontSize)};
+      x.font=style.font;const fm=x.measureText('Hg'),asc=fm.fontBoundingBoxAscent,des=fm.fontBoundingBoxDescent;
+      const add=(a,b)=>{range.setStart(node,a);range.setEnd(node,b);const rs=range.getClientRects();
+        if(!rs.length)return;
+        if(rs.length>1&&b-a>1){for(let i=a;i<b;i++)add(i,i+1);return}
+        const r=rs[0];let t=node.data.slice(a,b);if(style.upper)t=t.toUpperCase();
+        words.push({t,x:r.left,y:r.top+sy+(r.height+asc-des)/2,w:r.width,...style})};
+      for(const m of node.data.matchAll(/\S+/g))add(m.index,m.index+m[0].length);
+    }
+  }
+  for(const el of $$('.xp li')){const r=el.getBoundingClientRect();lines.push([r.left,r.top+sy,r.width])}
+  const s=$('.swath').getBoundingClientRect();swath=[s.top+sy,s.height];
+  root.classList.add('gl');dirty=true;
+}
+function paint(sy){
+  x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,H);x.textBaseline='alphabetic';
+  x.fillStyle='#2F4A3E';for(const[l,y,w]of lines)if(y-sy>-2&&y-sy<H)x.fillRect(l,y-sy,w,1);
+  let f='',ls='';
+  for(const w of words){const y=w.y-sy;if(y<-60||y-w.size>H+60)continue;
+    if(w.font!==f)x.font=f=w.font;if(w.ls!==ls)x.letterSpacing=ls=w.ls;
+    x.fillStyle=w.color;x.fillText(w.t,w.x,y);
+    if(w.under)x.fillRect(w.x,y+w.size*.2,w.w,1)}
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,page);
+}
+
+const STEPS=[1,3,6,12,24,48];
+let level=0,stepAt=0,intro=0,lastY=scrollY,hist=[],ptr=[-999,-999],ptrR=0,drawn='',painted=-1;
+addEventListener('pointermove',e=>{ptr=[e.clientX,e.clientY];ptrR=innerWidth<800?100:170},{passive:true});
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')setTimeout(()=>ptrR=0,900)});
+document.addEventListener('pointerleave',()=>ptrR=0);
+function frame(now){
+  requestAnimationFrame(frame);
+  const sy=scrollY;
+  if(intro<0){level=5;draw(sy,48);gl.finish();intro=performance.now();return} /* compile before the clock starts */
+  hist.push([now,sy]);while(hist.length>2&&now-hist[0][0]>70)hist.shift();
+  const v=Math.abs(sy-hist[0][1])/Math.max(16,now-hist[0][0])*1000;
+  const still=reduce.matches;
+  let target=still?0:v<220?0:v<700?2:v<1600?3:v<3200?4:5;
+  if(intro&&!still){const k=now-intro;if(k<1000){target=k<300?5:k<440?4:k<580?3:k<720?2:k<850?1:0;level=target}else intro=0}
+  /* coarsen at once, resolve one quantised step at a time */
+  if(still)level=0;else if(target>level){level=target;stepAt=now}else if(target<level&&now-stepAt>42){level--;stepAt=now}
+  let block=STEPS[level];
+  /* look closer resolves outward from the pointer */
+  let P=[ptr[0],ptr[1],still?0:ptrR],rv=null;
+  if(reveal){const k=(now-reveal.t)/700,r=reveal.el.getBoundingClientRect();
+    if(k>=1||reveal.el.hidden)reveal=null;else rv=[r.left-24,r.top+sy-12,r.right+24,r.bottom+sy+12,reveal.x,reveal.y-sy,k]}
+  const key=[sy,block,P.join(),rv&&rv[6],W,H].join('|');
+  if(key===drawn&&!dirty)return;
+  drawn=key;draw(sy,block,P,rv);
+}
+function draw(sy,block,P=[0,0,0],rv=null){
+  if(dirty||painted!==sy){paint(sy);painted=sy;dirty=false}
+  gl.uniform2f(U.R,W,H);gl.uniform1f(U.D,D);gl.uniform1f(U.S,sy);gl.uniform1f(U.L,block);
+  gl.uniform1f(U.E,reduce.matches?0:1);gl.uniform3f(U.P,P[0],P[1],P[2]);
+  gl.uniform2f(U.A,swath[0],swath[1]);
+  gl.uniform4f(U.V,...(rv?rv.slice(0,4):[0,0,0,0]));
+  gl.uniform3f(U.O,rv?rv[4]:0,rv?rv[5]+sy:0,rv?rv[6]*900:-1);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gsd.textContent=block+' PX / BLOCK';
+}
+cv.addEventListener('webglcontextlost',()=>{root.classList.remove('gl')});
+let rt=0;
+addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(layout,80)});
+relayout=()=>{layout();current()};
+const fonts=Promise.all(['700 100px Zodiak','400 100px Zodiak','400 20px Gambetta','500 20px Gambetta','300 11px "Martian Mono"'].map(f=>document.fonts.load(f))).catch(()=>{});
+/* never leave a blank page waiting on a font CDN */
+Promise.race([fonts,new Promise(r=>setTimeout(r,1800))]).then(()=>{
+  layout();current();intro=-1;requestAnimationFrame(frame);
+  fonts.then(layout);
+});
+})();
+</script>
+</body>
+</html>

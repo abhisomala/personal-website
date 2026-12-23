@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>(function(){var t;try{t=localStorage.getItem('nn-theme')}catch(e){}var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.themePref=t==='light'||t==='dark'?t:'system'})()</script>
+
+<title>Abhijit Somala</title>
+<meta name="description" content="I build ML for the people existing tools leave out, and I report how well it works, limits included.">
+<link rel="canonical" href="https://abhijit-somala.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Abhijit Somala">
+<meta property="og:title" content="Abhijit Somala">
+<meta property="og:description" content="I build ML for the people existing tools leave out, and I report how well it works, limits included.">
+<meta property="og:url" content="https://abhijit-somala.vercel.app/">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<link rel="stylesheet" href="/prototypes/neighbors/style.css">
+<link rel="stylesheet" href="/prototypes/neighbors/polish.css">
+<link rel="stylesheet" href="/prototypes/neighbors/search-field.css">
+<link rel="stylesheet" href="/prototypes/neighbors/sheet.css">
+<link rel="stylesheet" href="/prototypes/neighbors/glass.css">
+<link rel="stylesheet" href="/prototypes/neighbors/phone.css">
+<link rel="stylesheet" href="/prototypes/neighbors/case.css">
+<link rel="stylesheet" href="/prototypes/neighbors/theme.css">
+<link rel="stylesheet" href="/prototypes/neighbors/field.css">
+<link rel="stylesheet" href="/prototypes/neighbors/share.css">
+<script>document.documentElement.classList.add('field');setTimeout(function(){var d=document.documentElement;if(!d.classList.contains('ready')){d.classList.remove('field');d.classList.add('lite')}},8000)</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='%23131A22'/%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='%23131A22'/%3E%3C/svg%3E">
+<script type="module" src="/prototypes/neighbors/app.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#reading">Skip to content</a>
+<div id="stage" role="group" aria-label="Map of my work">
+<canvas id="field" aria-hidden="true"></canvas>
+<div id="terr" aria-hidden="true"></div>
+<!--stg--><header class="bar"><a class="name" href="#top">Abhijit Somala</a><p class="role">ML researcher at Cornell, founding engineer at a stealth EdTech startup</p></header>
+<nav class="pill" aria-label="Sections"><span class="ul" aria-hidden="true"></span><a href="#work" data-t="Work">Work</a><a href="#experience" data-t="Experience">Experience</a><a href="#resume" data-t="Résumé">Résumé</a><a href="#contact" data-t="Contact">Contact</a><span class="theme-host" role="presentation"></span></nav>
+<button type="button" class="find explore" disabled aria-keyshortcuts="/ Meta+K Control+K" aria-haspopup="dialog"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><span class="explore-label">Explore my work</span><kbd aria-hidden="true">/</kbd></button>
+<span class="theme-host theme-host--phone" role="presentation"></span>
+<div class="statement" id="statement"><p class="eyebrow" aria-hidden="true">Opening line, measured against my work</p><p class="line" aria-hidden="true">I build ML for the people existing tools leave out, and I report how well it works, limits included.</p><nav class="nearest" aria-label="Nearest work to my opening line"><span>nearest:</span> <a href="#work-vt-nlp">VT NLP Lab <span class="score">.47</span></a> <i aria-hidden="true">·</i> <a href="#work-nomic">Nomic AI <span class="score">.33</span></a> <i aria-hidden="true">·</i> <a href="#work-rebase">Rebase Labs <span class="score">.32</span></a></nav></div>
+<aside class="dock" aria-label="Nearest to my opening line"><span class="grip" aria-hidden="true"></span><p class="dock-h">Nearest to my opening line</p><div class="chips"><a href="#work-vt-nlp">VT NLP Lab <span class="score">.47</span></a><a href="#work-nomic">Nomic AI <span class="score">.33</span></a><a href="#work-rebase">Rebase Labs <span class="score">.32</span></a></div><nav class="dock-nav" aria-label="Sections"><a href="#work" data-t="Work">Work</a><a href="#experience" data-t="Experience">Experience</a><a href="#resume" data-t="Résumé">Résumé</a><a href="#contact" data-t="Contact">Contact</a><button type="button" class="find dock-find explore" disabled aria-keyshortcuts="/" aria-label="Explore my work"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><span class="explore-label">Explore my work</span></button></nav></aside><!--/stg-->
+<div id="labels"></div>
+<div class="zoom" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">&minus;</button><button type="button" data-z="fit" aria-label="Fit the whole map" disabled>fit</button><button type="button" data-z="in" aria-label="Zoom in">+</button></div>
+<p class="figcap" id="figcap"><!--fcp--><b>Fig. 1</b> 82 sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). Rings are cosine similarity to my opening line, .10 to .45 in steps of .05. The closest sentence scores .47.<!--/fcp--></p>
+<p id="sparse" class="sr" aria-live="polite"></p>
+<aside id="layer" tabindex="-1" role="dialog" aria-modal="false" aria-label="Case study" hidden><div class="layer-paper" aria-hidden="true"></div><span class="layer-grip" aria-hidden="true"></span><div class="layer-scroll" tabindex="-1"><div class="layer-doc"><nav id="runhead" aria-label="Reading"></nav><article id="work-view"></article></div></div></aside>
+<aside id="sect" tabindex="-1" role="dialog" aria-modal="false" aria-labelledby="sect-t" hidden><div class="sect-paper" aria-hidden="true"></div><span class="layer-grip" aria-hidden="true"></span><div class="sect-scroll" tabindex="-1"><header class="sect-head sheet-head"><h2 id="sect-t" tabindex="-1"></h2><button type="button" class="close" data-sclose><span aria-hidden="true">&times;</span> Close</button></header><div class="sect-body"></div></div></aside>
+</div>
+<div class="spread">
+<p id="live" class="sr" aria-live="polite"></p>
+<!--pre--><div id="page">
+<header class="masthead">
+<div class="who"><a class="name" href="#top">Abhijit Somala</a><p class="role">ML researcher at Cornell, founding engineer at a stealth EdTech startup</p></div>
+<nav aria-label="Sections"><a href="#work">Work</a><a href="#experience">Experience</a><a href="#contact">Résumé and contact</a><button type="button" class="find" hidden aria-haspopup="dialog" aria-keyshortcuts="/"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="M9.4 9.4 13 13"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button></nav>
+</header>
+<main id="reading">
+<section class="hero" aria-label="Introduction">
+<h1><span class="line">I build ML for the people existing tools leave out, and I report how well it works, limits included.</span><span class="tail">&#8288;<a class="nb" href="#work-vt-nlp" data-follow data-from="" data-to="vt-nlp" data-a="copy.person.line" data-b="vt-nlp.bullet.2" data-score=".47" aria-label="Nearest to the line above: VT NLP Lab, score .47, close"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-work)"><polygon points="0,-4.8 4.8,0 0,4.8 -4.8,0"/></svg><span class="nb-name">VT NLP Lab</span> <span class="score">.47</span></a></span></h1>
+</section>
+<section id="work" aria-labelledby="h-work">
+<h2 class="label" id="h-work"><span>Work</span><span class="key">Nearest neighbor, cosine</span></h2>
+<ol class="works"><li class="work" id="work-opensight">
+<span class="no">01</span>
+<div class="work-main"><h3><a href="#work-opensight" data-open="opensight">OpenSight</a></h3><p class="deck">Voice assistant that finishes web tasks for blind and low-vision users.</p></div>
+<div class="work-side"><p class="meta">Mar – Jun 2026</p><p class="meta tag">Top 3 · North America</p><a class="nb" href="#work-serenade" data-follow data-from="opensight" data-to="serenade" data-a="opensight.pipeline" data-b="serenade.pipeline" data-score=".49" aria-label="Nearest to OpenSight: Seren[ad]e, score .49, close"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-serenade)"><polygon points="0.00,-4.60 3.98,-2.30 3.98,2.30 0.00,4.60 -3.98,2.30 -3.98,-2.30"/></svg><span class="nb-name">Seren[ad]e</span> <span class="score">.49</span></a></div>
+</li>
+<li class="work" id="work-serenade">
+<span class="no">02</span>
+<div class="work-main"><h3><a href="#work-serenade" data-open="serenade">Seren[ad]e</a></h3><p class="deck">HackHarvard build: an ad made from the song you’re hearing.</p></div>
+<div class="work-side"><p class="meta tag">HackHarvard · Oct 2026</p><a class="nb" href="#work-opensight" data-follow data-from="serenade" data-to="opensight" data-a="serenade.pipeline" data-b="opensight.pipeline" data-score=".49" aria-label="Nearest to Seren[ad]e: OpenSight, score .49, close"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-opensight)"><circle r="4"/></svg><span class="nb-name">OpenSight</span> <span class="score">.49</span></a></div>
+</li>
+<li class="work" id="work-wildfire">
+<span class="no">03</span>
+<div class="work-main"><h3><a href="#work-wildfire" data-open="wildfire">Wildfire</a></h3><p class="deck">Wildfire spread prediction from 100,000+ NASA satellite datapoints.</p></div>
+<div class="work-side"><p class="meta">Sep 2023 – Jul 2024</p><p class="meta tag">100K+ NASA points</p><a class="nb" href="#work-nomic" data-follow data-from="wildfire" data-to="nomic" data-a="wildfire.fact.0" data-b="nomic.bullet.1" data-score=".48" aria-label="Nearest to Wildfire: Nomic AI, score .48, close"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-work)"><polygon points="0,-4.8 4.8,0 0,4.8 -4.8,0"/></svg><span class="nb-name">Nomic AI</span> <span class="score">.48</span></a></div>
+</li>
+<li class="work" id="work-algae">
+<span class="no">04</span>
+<div class="work-main"><h3><a href="#work-algae" data-open="algae">Algae Bloom</a></h3><p class="deck">Toxic algal bloom detection, tested on states the model never saw.</p></div>
+<div class="work-side"><dl class="meta auc3" aria-label="ROC-AUC"><div><dt>inflated</dt><dd>0.761</dd></div><div><dt>unseen states</dt><dd>0.512</dd></div><div><dt>cross-state</dt><dd>0.58–0.64</dd></div></dl><a class="nb" href="#work-wildfire" data-follow data-from="algae" data-to="wildfire" data-a="algae.oneLine" data-b="wildfire.fact.0" data-score=".41" aria-label="Nearest to Algae Bloom: Wildfire, score .41, related"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-wildfire)"><polygon points="0,-4.8 4.4,3.3 -4.4,3.3"/></svg><span class="nb-name">Wildfire</span> <span class="score">.41</span></a></div>
+</li></ol>
+</section>
+<section id="experience" aria-labelledby="h-exp">
+<h2 class="label" id="h-exp"><span>Experience</span></h2>
+<ol class="ledger"><li class="role-row" id="work-comsail">
+<p class="meta when"><span class="now">Now</span><span>Sep 2026 – present</span></p>
+<div><h3><a href="#work-comsail" data-open="comsail">CoMSAIL Lab, Cornell</a></h3><p class="title">Machine Learning Research Assistant</p><p class="said">3D diffusion model for turbulence. Seam error 74x to 1.07x.</p></div>
+<div class="near"><a class="nb" href="#work-opensight" data-follow data-from="comsail" data-to="opensight" data-a="comsail.bullet.3" data-b="opensight.fact.2" data-score=".31" aria-label="Nearest to CoMSAIL Lab: OpenSight, score .31, distant"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-opensight)"><circle r="4"/></svg><span class="nb-name">OpenSight</span> <span class="score">.31</span></a></div>
+</li>
+<li class="role-row" id="work-stealth-edtech">
+<p class="meta when"><span class="now">Now</span><span>May 2026 – present</span></p>
+<div><h3><a href="#work-stealth-edtech" data-open="stealth-edtech">Stealth EdTech startup</a></h3><p class="title">Founding Engineer</p><p class="said">Backend pipeline latency 900ms to 500ms.</p></div>
+<div class="near"><a class="nb" href="#work-armada" data-follow data-from="stealth-edtech" data-to="armada" data-a="stealth-edtech.bullet.1" data-b="armada.bullet.0" data-score=".42" aria-label="Nearest to Stealth EdTech: Armada, score .42, related"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-work)"><polygon points="0,-4.8 4.8,0 0,4.8 -4.8,0"/></svg><span class="nb-name">Armada</span> <span class="score">.42</span></a></div>
+</li>
+<li class="role-row" id="work-rebase">
+<p class="meta when"><span class="now">Now</span><span>May 2026 – present</span></p>
+<div><h3><a href="#work-rebase" data-open="rebase">Rebase Labs</a></h3><p class="title">ML Engineering Intern / Forward Deployed Engineer</p><p class="said">Forward deployed on AI spend intelligence for professional services firms.</p></div>
+<div class="near"><a class="nb" href="#work-nomic" data-follow data-from="rebase" data-to="nomic" data-a="rebase.text" data-b="nomic.bullet.0" data-score=".38" aria-label="Nearest to Rebase Labs: Nomic AI, score .38, related"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-work)"><polygon points="0,-4.8 4.8,0 0,4.8 -4.8,0"/></svg><span class="nb-name">Nomic AI</span> <span class="score">.38</span></a></div>
+</li>
+<li class="role-row" id="work-armada">
+<p class="meta when"><span class="now">Now</span><span>Sep 2026 – present</span></p>
+<div><h3><a href="#work-armada" data-open="armada">Armada</a></h3><p class="title">Builder</p><p class="said">Builder in Cornell’s YC-backed founder community.</p></div>
+<div class="near"><a class="nb" href="#work-stealth-edtech" data-follow data-from="armada" data-to="stealth-edtech" data-a="armada.bullet.0" data-b="stealth-edtech.bullet.1" data-score=".42" aria-label="Nearest to Armada: Stealth EdTech, score .42, related"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-work)"><polygon points="0,-4.8 4.8,0 0,4.8 -4.8,0"/></svg><span class="nb-name">Stealth EdTech</span> <span class="score">.42</span></a></div>
+</li>
+<li class="role-row" id="work-vt-nlp">
+<p class="meta when"><span>Dec 2025 – May 2026</span></p>
+<div><h3><a href="#work-vt-nlp" data-open="vt-nlp">Virginia Tech NLP Research Lab</a></h3><p class="title">Applied ML Engineering Lead</p><p class="said">Led 10 people from no baseline to a 40%+ MAP gain.</p></div>
+<div class="near"><a class="nb" href="#work-nomic" data-follow data-from="vt-nlp" data-to="nomic" data-a="vt-nlp.earlierBullet.1" data-b="nomic.bullet.1" data-score=".43" aria-label="Nearest to VT NLP Lab: Nomic AI, score .43, related"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-work)"><polygon points="0,-4.8 4.8,0 0,4.8 -4.8,0"/></svg><span class="nb-name">Nomic AI</span> <span class="score">.43</span></a></div>
+</li>
+<li class="role-row" id="work-nomic">
+<p class="meta when"><span>May – Aug 2024</span></p>
+<div><h3><a href="#work-nomic" data-open="nomic">Nomic AI</a></h3><p class="title">AI Data Engineering Intern</p><p class="said">Embedding visualization infrastructure for 250,000+ monthly users.</p></div>
+<div class="near"><a class="nb" href="#work-wildfire" data-follow data-from="nomic" data-to="wildfire" data-a="nomic.bullet.1" data-b="wildfire.fact.0" data-score=".48" aria-label="Nearest to Nomic AI: Wildfire, score .48, close"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-wildfire)"><polygon points="0,-4.8 4.4,3.3 -4.4,3.3"/></svg><span class="nb-name">Wildfire</span> <span class="score">.48</span></a></div>
+</li></ol>
+<h2 class="label sub"><span>Public impact</span></h2>
+<ol class="ledger"><li class="role-row" id="work-stem-c">
+<p class="meta when"><span>Sep 2021 – Mar 2024</span></p>
+<div><h3><a href="#work-stem-c" data-open="stem-c">STEM+C Competition Grant</a></h3><p class="title">Founder &amp; Author</p><p class="said">Authored the STEM+C Competition Grant, now permanent Virginia law.</p></div>
+<div class="near"><a class="nb" href="#work-vsas" data-follow data-from="stem-c" data-to="vsas" data-a="stem-c.bullet.0" data-b="vsas.bullet.0" data-score=".75" aria-label="Nearest to STEM+C Grant: VSAS, score .75, close"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-impact)"><polygon points="0,4.8 4.4,-3.3 -4.4,-3.3"/></svg><span class="nb-name">VSAS</span> <span class="score">.75</span></a></div>
+</li>
+<li class="role-row" id="work-vsas">
+<p class="meta when"><span>Sep 2023 – Aug 2025</span></p>
+<div><h3><a href="#work-vsas" data-open="vsas">Virginia STEM Advocacy Seminar</a></h3><p class="title">Founding Director</p><p class="said">Founded a statewide student STEM advocacy conference.</p></div>
+<div class="near"><a class="nb" href="#work-stem-c" data-follow data-from="vsas" data-to="stem-c" data-a="vsas.bullet.0" data-b="stem-c.bullet.0" data-score=".75" aria-label="Nearest to VSAS: STEM+C Grant, score .75, close"><svg class="mark" viewBox="-5 -5 10 10" aria-hidden="true" style="fill:var(--mk-impact)"><polygon points="0,4.8 4.4,-3.3 -4.4,-3.3"/></svg><span class="nb-name">STEM+C Grant</span> <span class="score">.75</span></a></div>
+</li></ol>
+<h2 class="label sub"><span>Education</span></h2>
+<div class="role-row">
+<p class="meta when"><span>Expected May 2029</span></p>
+<div><h3>Cornell University</h3><p class="title">B.S. Operations Research and Engineering (ORIE), Cornell Engineering</p><p class="said">Junior at Cornell in Operations Research and Engineering, after transferring from Computer Engineering at Virginia Tech.</p></div>
+</div>
+</section>
+<section id="recognition" aria-labelledby="h-rec">
+<h2 class="label" id="h-rec"><span>Recognition</span></h2>
+<ul class="figures"><li><p class="numeral">$1.7M+</p><p class="source">I authored the STEM+C Competition Grant, now permanent Virginia law, which has distributed $1.7M+ and expanded access to 37,976 students.</p></li>
+<li><p class="numeral">Top 3</p><p class="source">OpenSight was a Top 3 winner across North America in the Google Developer Groups on Campus Solution Challenge 2026, with a trip to Google’s NYC office.</p></li>
+<li><p class="numeral">2023</p><p class="source">patriotPerks, a veteran benefits app, won the 2023 Congressional App Challenge for Virginia’s First District.</p></li></ul>
+<ul class="also"><li>Eagle Scout</li><li>Microsoft Learn Student Ambassador</li><li>Notion Campus Ambassador, Cornell</li></ul>
+</section>
+<section id="contact" aria-labelledby="h-contact">
+<h2 class="label" id="h-contact"><span>Contact</span></h2>
+<p class="email"><a href="mailto:avs96@cornell.edu">avs96<wbr>@cornell.edu</a></p>
+<p class="copy-note" id="copy-note" aria-live="polite" hidden><span>Press the address to copy it</span></p>
+<p class="links"><a href="mailto:avs96@cornell.edu">Write ↗</a><a href="https://github.com/abhisomala">GitHub ↗</a><a href="https://www.linkedin.com/in/abhijitsomala">LinkedIn ↗</a><span class="quiet">Résumé: PDF not posted yet</span><button type="button" class="print" hidden>Print a one-page résumé</button></p>
+<p class="colophon">Set in Bricolage Grotesque, Newsreader and Geist Mono. Every score on this page is computed from the sentence vectors. <a href="https://github.com/abhisomala/personal-website">Source ↗</a></p>
+</section>
+</main>
+</div><!--/pre-->
+<aside class="fig" aria-labelledby="fig-cap">
+<figure>
+<div class="plate">
+<noscript><p class="unavailable">Map unavailable without JavaScript</p></noscript>
+</div>
+<figcaption id="fig-cap"><!--cap--><b>Fig. 1</b> 82 sentences from this site, placed by similarity (all-MiniLM-L6-v2, UMAP). The ringed point is my opening line, with hairlines to its five nearest work sentences. Each work links to its 3 nearest works. A link’s score is the cosine of its most similar pair of sentences. Job titles, code links and team lines are excluded. Only one sentence per work is named. The other marks are its remaining sentences and my skills, awards and contact details.<!--/cap--></figcaption>
+</figure>
+</aside>
+</div>
+</body>
+</html>

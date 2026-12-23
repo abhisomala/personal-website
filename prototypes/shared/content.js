@@ -45,7 +45,7 @@ export const awards = [
 ];
 
 export const contact = {
-  "email": "somala.abhi@gmail.com",
+  "email": "avs96@cornell.edu",
   "github": "https://github.com/abhisomala",
   "linkedin": "https://www.linkedin.com/in/abhijitsomala",
   "site": "https://abhijit-somala.vercel.app",

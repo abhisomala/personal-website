@@ -1,0 +1,4 @@
+import { launch, open } from './lib.mjs';
+const b = await launch(); const p = await open(b, { w: 390, h: 844, mobile: true });
+console.log(await p.evaluate(() => [...document.querySelectorAll('#labels a.wl')].filter((e) => e.offsetParent && +getComputedStyle(e).opacity > .3).map((e) => { const r = e.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2; let up = 0, dn = 0; for (let d = 0; d < 40; d++) { const a = document.elementFromPoint(cx, cy - d), c = document.elementFromPoint(cx, cy + d); if (a && (a === e || e.contains(a))) up = d; else break; } for (let d = 0; d < 40; d++) { const c = document.elementFromPoint(cx, cy + d); if (c && (c === e || e.contains(c))) dn = d; else break; } const af = getComputedStyle(e, '::after'); return `${e.textContent.slice(0, 12)} h=${Math.round(r.height)} reach up ${up} down ${dn} after=${af.inset}|${af.content}`; }).join('\n')));
+await b.close();

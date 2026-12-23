@@ -1,0 +1,8 @@
+FAIL 320x640 neighbourhood project label a"Wildfire" hit 110x42px (rect 94x32)
+FAIL 320x640 neighbourhood project label a"Algae Bloom" hit 116x38px (rect 100x22)
+FAIL 320x640 case project label a"Wildfire" hit 81x28px (rect 65x22)
+FAIL 320x640 - Follow link control never measurable at this size (hidden, off-screen or covered) 
+FAIL 360x740 neighbourhood project label a"Wildfire" hit 110x39px (rect 94x32)
+FAIL 360x740 - Follow link control never measurable at this size (hidden, off-screen or covered) 
+FAIL 390x844 neighbourhood project label a"Wildfire" hit 111x38px (rect 94x32)
+FAIL http://localhost:8743 touch44: 7 primary targets under 44px or unmeasurable, 109 primary measurements (320x640, 360x740, 390x844, light)

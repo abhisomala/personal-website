@@ -1,0 +1,35 @@
+/* Copy link: sits beside Close in the case header. Same material as Close (opaque paper, hairline), so it reads as one family. */
+#layer #runhead .copylink { flex: none; position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px 0 10px; border: 1px solid var(--rule); border-radius: 18px; background: var(--paper); color: var(--ink); font: 520 14px/1 var(--display); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .14s, color .14s, transform .18s cubic-bezier(.2, .9, .3, 1.2); }
+#layer #runhead .copylink:active { transform: scale(.97); transition-duration: .08s; }
+#layer #runhead .copylink:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (hover: hover) { #layer #runhead .copylink:hover { border-color: var(--ink); } }
+/* the two labels share one grid cell, so the button never changes width and nothing beside it moves */
+#layer .copylink .cl-t { display: inline-grid; }
+#layer .copylink .cl-a, #layer .copylink .cl-b { grid-area: 1 / 1; white-space: nowrap; transition: opacity .16s, transform .2s cubic-bezier(.2, .8, .2, 1); }
+#layer .copylink .cl-b { opacity: 0; transform: translateY(5px); }
+#layer .copylink .cl-i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#layer .copylink .cl-ok { stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset .24s cubic-bezier(.2, .8, .2, 1) .04s; }
+#layer .copylink .cl-link { transition: opacity .12s; }
+#layer .copylink[data-state="copied"] { border-color: var(--accent); color: var(--accent); }
+#layer .copylink[data-state="copied"] .cl-a { opacity: 0; transform: translateY(-5px); }
+#layer .copylink[data-state="copied"] .cl-b { opacity: 1; transform: none; }
+#layer .copylink[data-state="copied"] .cl-link { opacity: 0; }
+#layer .copylink[data-state="copied"] .cl-ok { stroke-dashoffset: 0; }
+#layer .copylink[data-state="failed"] { border-color: var(--ink-3); }
+/* the polite live region carries the announcement and takes no room in the header */
+#layer .cl-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a thumb: 44px target, and the pair sits together at the trailing edge, Close last */
+@media (hover: none) and (pointer: coarse) { #layer #runhead .copylink { min-height: 44px; } }
+@media (max-width: 599px) {
+  #layer #runhead .copylink { order: 2; margin-left: auto; }
+  #layer #runhead .close { order: 3; margin-left: 0; }
+  #layer #runhead { gap: 12px; }
+}
+@media (max-width: 599px) and (max-width: 359px) { #layer .copylink .cl-i { display: none; } #layer #runhead .copylink { padding: 0 12px; } }
+@media (prefers-reduced-motion: reduce) {
+  #layer #runhead .copylink, #layer .copylink .cl-a, #layer .copylink .cl-b, #layer .copylink .cl-ok { transition-duration: .01s; transition-delay: 0s; }
+  #layer #runhead .copylink:active { transform: none; }
+  #layer .copylink .cl-b, #layer .copylink[data-state="copied"] .cl-a { transform: none; }
+}
+/* the handle keeps its 44px hit area but rises 22px above the sheet edge, so it no longer covers the top half of the header buttons */
+@media (max-width: 599px) { #layer .layer-grip { top: -22px; } #layer .layer-grip::after { top: 32px; } }

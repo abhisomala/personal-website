@@ -1,0 +1,15 @@
+quiet check: load average (1 min) 1.86 on 6 cpus
+run A (http://localhost:8743): hover sweep p95 50.1, case open/close x6 p95 66.6, search typing 2s p95 50.1
+run B (http://localhost:8741): hover sweep p95 33.4, case open/close x6 p95 50.1, search typing 2s p95 33.4
+run A (http://localhost:8743): hover sweep p95 50.1, case open/close x6 p95 66.7, search typing 2s p95 50.1
+run B (http://localhost:8741): hover sweep p95 33.4, case open/close x6 p95 66.6, search typing 2s p95 50.0
+run A (http://localhost:8743): hover sweep p95 66.7, case open/close x6 p95 83.3, search typing 2s p95 66.6
+run B (http://localhost:8741): hover sweep p95 33.4, case open/close x6 p95 50.1, search typing 2s p95 49.9
+
+A = http://localhost:8743   B = http://localhost:8741   CPU x4   3 alternating runs each, software GL   load before 1.86 after 3.45
+scenario                 A median p95   B median p95   B-A     B p95 <= 33ms?   per-run A | B
+hover sweep                50.1 ms       33.4 ms   -16.7   NO              50.1/50.1/66.7 | 33.4/33.4/33.4
+case open/close x6         66.7 ms       50.1 ms   -16.6   NO              66.6/66.7/83.3 | 50.1/66.6/50.1
+search typing 2s           50.1 ms       49.9 ms    -0.2   NO              50.1/50.1/66.6 | 33.4/50/49.9
+WARNING: load rose to 3.45 during the run; treat small differences as noise.
+FAIL compare B (http://localhost:8741) median p95: hover sweep 33.4ms (A 50.1), case open/close x6 50.1ms (A 66.7), search typing 2s 49.9ms (A 50.1)

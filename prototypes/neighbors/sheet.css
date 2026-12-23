@@ -1,0 +1,145 @@
+/* sheet.css: case studies and section layers. Editorial type, evidence as the centrepiece, phone sheet order and reach.
+   Loaded after style.css and polish.css. Secondary text is tinted toward the work's own colour, never plain grey. */
+
+#layer, #sect { --tint: color-mix(in srgb, var(--accent, var(--ink)) 24%, var(--tint-base)); }
+#sect { --accent: var(--ink); }
+
+/* ---------- reading ---------- */
+#layer #work-view { font-size: 18px; line-height: 1.62; }
+#layer .kicker { color: var(--tint); }
+#layer .lede { font-size: 25px; line-height: 1.34; max-width: 28em; text-wrap: pretty; }
+#layer .why { color: var(--tint); max-width: 32em; }
+#layer .facts { margin-top: 40px; }
+#layer .facts li { padding: 18px 0 19px; line-height: 1.62; max-width: 36em; }
+#layer .facts li::after { color: var(--tint); }
+#layer .notes { color: var(--tint); font-size: 17px; max-width: 34em; }
+#layer .pipe-line { font-size: 17px; color: var(--tint); }
+#layer .stack { font-size: 14px; color: var(--tint); }
+#layer .who-said, #layer .pk-tag { color: var(--tint); }
+#layer .big .word { font-size: 17px; color: var(--tint); }
+#layer .follow { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0; }
+#layer .links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+#layer .links a { display: inline-flex; align-items: center; min-height: 44px; font: 650 15px/1.3 var(--display); }
+.came-x { min-width: 44px; min-height: 44px; }
+.came-head a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---------- evidence: the centrepiece ---------- */
+#layer .proof { margin: 44px 0 8px; padding: 26px 28px 0; border-top: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--paper)); border-radius: 0 0 6px 6px; }
+#layer .proof figcaption { margin: 24px -28px 0; padding: 14px 28px 16px; border-top: 1px solid var(--rule); border-bottom: 0; background: color-mix(in srgb, var(--accent) 7%, var(--paper)); font: 400 16px/1.5 var(--serif); color: var(--tint); }
+#layer .proof figcaption b { color: var(--ink); }
+#layer .proof small { color: var(--tint); }
+#layer .trace p { font-size: 16px; color: var(--tint); }
+#layer .bar-label { font-size: 15px; }
+#layer .bar-val { font-size: 34px; }
+#layer .auc { grid-template-columns: 250px minmax(0, 1fr); padding: 18px 0; }
+#layer .auc-num { font-size: 68px; }
+#layer .auc-name { font-size: 15px; }
+#layer .auc-name span { display: block; margin: 3px 0 0; font-size: 16px; color: var(--tint); }
+#layer .axis { height: 44px; }
+#layer .axis em { display: block; font-style: normal; }
+#layer .axis { margin-left: 270px; color: var(--tint); }
+#layer .results dt, #layer .demo, #layer .rank li { color: var(--tint); }
+#layer .demo, #layer .rank li { font-size: 15px; }
+#layer .rank li.rel { color: var(--ink); }
+#layer .demo summary { min-height: 44px; display: flex; align-items: center; }
+
+/* ---------- nearest-work footer ---------- */
+#layer .nearest .label, #layer .nearest .key { color: var(--tint); }
+
+/* ---------- sections: experience reads as a clean table ---------- */
+.sr-role { display: block; margin-top: 4px; font: 520 15px/1.35 var(--display); color: var(--tint); }
+.sr-meta, .s-key, .sr-no, .sr-score { color: var(--tint); }
+.sr-meta span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sr-deck { font-size: 17px; color: var(--tint); }
+@media (min-width: 1101px) {
+  /* dates sit under the deck on their own row, so the deck gets the full measure instead of a 3-line sliver */
+  #sect[data-kind="experience"] .srow { grid-template-columns: 26px minmax(0, 1fr) 44px; row-gap: 10px; align-items: start; }
+  #sect[data-kind="experience"] .sr-main { grid-column: 2; grid-row: 1; }
+  #sect[data-kind="experience"] .sr-score { grid-column: 3; grid-row: 1; padding-top: 8px; }
+  #sect[data-kind="experience"] .sr-meta { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 14px; text-align: left; justify-items: start; padding-top: 0; }
+  #sect[data-kind="experience"] .sr-go { position: absolute; right: 24px; bottom: 18px; }
+}
+@media (max-width: 1100px) { .sr-meta { padding-top: 0; } }
+#sect .btn, #sect .c-links a { min-height: 44px; }
+#sect .c-links a { display: inline-flex; align-items: center; }
+
+/* ---------- phone sheet ---------- */
+@media (max-width: 599px) {
+  #layer #work-view { padding: 0 max(20px, env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); font-size: 17px; line-height: 1.6; }
+  #layer #runhead { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  #layer .lede { font-size: 21px; line-height: 1.34; }
+  #layer .facts li { padding: 34px 0 18px; }
+  #layer .facts li::after { color: var(--tint); }
+  #layer .notes { font-size: 16px; }
+  #layer .proof { margin: 36px -20px 4px; padding: 22px 20px 0; border-radius: 0; }
+  #layer .proof figcaption { margin: 20px -20px 0; padding: 14px 20px 16px; font-size: 16px; }
+  #layer .auc { grid-template-columns: minmax(0, 1fr); padding: 16px 0; }
+  #layer .auc-num { font-size: 58px; }
+  #layer .axis { margin-left: 0; }
+  #layer .bar-val { font-size: 28px; }
+  /* title, deck, nearest work, body */
+  #layer .sheet-chips { display: flex; flex-wrap: nowrap; gap: 8px; margin: 16px -20px 0; padding: 2px 20px 2px; scroll-padding-inline: 20px; scroll-snap-type: x proximity; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+  #layer .sheet-chips::-webkit-scrollbar { display: none; }
+  #layer .sheet-chips .nb { flex: none; min-height: 44px; padding: 0 14px; gap: 6px; white-space: nowrap; font-size: 15px; scroll-snap-align: start; }
+  #layer .sheet-chips .nb-name { border-bottom: 0; }
+  #layer .sheet-chips .weak { display: none; }
+  #layer .marks { margin-top: 2px; }
+  #layer .marks .nb { min-height: 44px; display: inline-flex; align-items: center; }
+  .sect-head { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  #sect .sect-body { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .sr-name { font-size: 26px; overflow-wrap: anywhere; }
+  .srow { padding-top: 18px; padding-bottom: 18px; }
+}
+@media (max-width: 359px) {
+  #layer #work-view { padding-left: 16px; padding-right: 16px; }
+  #layer .sheet-chips { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  #layer .proof, #layer .proof figcaption { margin-left: -16px; margin-right: -16px; }
+  #layer .proof { padding-left: 16px; padding-right: 16px; }
+  #layer .proof figcaption { padding-left: 16px; padding-right: 16px; }
+  #layer .auc-num { font-size: 46px; }
+  #layer .lede { font-size: 19px; }
+}
+@media (hover: none) and (pointer: coarse) {
+  #layer #runhead .close, .sect-head .close { min-height: 44px; min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #layer .sheet-chips { scroll-behavior: auto; }
+}
+@media (max-width: 599px) { #layer .lede .marks { display: none; } }
+
+/* ---------- tablet: the layer is a narrow column beside the field ---------- */
+@media (min-width: 600px) and (max-width: 1100px) {
+  #layer #work-view { padding-left: 40px; padding-right: 32px; }
+  #layer #runhead { padding-left: 24px; padding-right: 24px; }
+  #layer .kicker { gap: 2px 16px; }
+  #layer .kicker span:not(:last-child)::after { content: none; }
+  #layer .lede { font-size: 22px; }
+  #layer .proof { padding: 22px 20px 0; }
+  #layer .proof figcaption { margin: 20px -20px 0; padding: 14px 20px 16px; }
+  #layer .trace { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
+  #layer .trace li { padding: 0 0 0 26px; }
+  #layer .trace li::before { top: 6px; }
+  #layer .trace li:not(:last-child)::after { top: 19px; left: 4px; right: auto; width: 1px; height: auto; bottom: -18px; }
+  #layer .auc { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  #layer .auc-num { font-size: 56px; }
+  #layer .axis { margin-left: 0; }
+  #layer .ranks { grid-template-columns: minmax(0, 1fr); row-gap: 20px; }
+  #layer .nearest li { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  #layer .big { display: flex; align-items: baseline; gap: 12px; }
+  #layer .big .cos { font-size: 56px; }
+  #layer .facts li::after { left: -26px; }
+}
+
+/* units inside big numerals keep a readable size, and the muted figures stay at AA */
+#layer .proof small, #layer .change small, #layer .bar-val small { font-size: max(14px, 0.42em); color: var(--tint); }
+#layer .auc.inflated .auc-num, #layer .change .muted, #layer .change .arrow, #layer .auc-num .dash { color: var(--tint); }
+#layer .results dd small { font-size: max(14px, 0.34em); }
+
+/* defect 7: at the peek detent the sheet shows only its handle and header. The body is clipped away (still in the accessibility tree),
+   so no sliver of the kicker can show above the dock. A drag in progress (data-drag, set by sheet.js) lifts the clip. */
+@media (max-width: 599px) {
+  #layer[data-detent="peek"]:not([data-drag]) #work-view { clip-path: inset(0 0 100% 0); }
+}
+
+/* phone: the dot plot is inset so its edge tick labels (0.40, 0.80), centred on their values, stay inside the reading margin */
+@media (max-width: 599px) { #layer .auc .rail, #layer .axis { margin-left: 18px; margin-right: 18px; } }
