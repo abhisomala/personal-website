@@ -31,7 +31,7 @@ export const dot = (a, b) => {
 };
 
 export async function createEngine() {
-  const E = await fetch('../nearest/embeddings.json').then((r) => {
+  const E = await fetch(new URL('../nearest/embeddings.json', import.meta.url)).then((r) => {
     if (!r.ok) throw new Error(`Failed to fetch embeddings (${r.status})`);
     return r.json();
   });

@@ -1185,10 +1185,13 @@ export function createField(root, { P, E }) {
     // the Open case study button sits a few px under the selected name and keeps the slop below it: the name takes the rest above
     for (const it of items) if (it.l.el.classList.contains('sel')) it.e.t = Math.max(it.e.t, 44 - it.h - 6);
     // an open search list covers what is under it: a name above it keeps its 44px by taking the lost slop at the top
-    const dr = document.querySelector('#cmd.on .s-drop')?.getBoundingClientRect();
-    if (dr?.width) for (const it of items) if (it.x < dr.right && dr.left < it.x + it.w && it.y + it.h <= dr.top + 2) {
-      const lost = Math.max(0, it.e.b - Math.max(0, dr.top - (it.y + it.h)));
-      if (lost) { it.e.b -= lost; if (it.p >= 2) it.e.t += lost; }
+    // the same holds for the case sheet on a phone: it covers the lower part of the field, so names above its top edge take the lost slop above
+    const lyr = phone ? document.querySelector('#layer:not([hidden])')?.getBoundingClientRect() : null;
+    for (const dr of [document.querySelector('#cmd.on .s-drop')?.getBoundingClientRect(), lyr?.top > 0 ? lyr : null]) {
+      if (dr?.width) for (const it of items) if (it.x < dr.right && dr.left < it.x + it.w && it.y + it.h <= dr.top + 2) {
+        const lost = Math.max(0, it.e.b - Math.max(0, dr.top - (it.y + it.h)));
+        if (lost) { it.e.b -= lost; if (it.p >= 2) it.e.t += lost; }
+      }
     }
     for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
       let [p, q] = [items[a], items[b]];
@@ -1206,6 +1209,22 @@ export function createField(root, { P, E }) {
       const gy = Math.max(q.y - (p.y + p.h), p.y - (q.y + q.h));
       if (gy >= gx) { if (q.y < p.y) [p, q] = [q, p]; split(q.y - (p.y + p.h), p, q, 'b', 't'); }
       else { if (q.x < p.x) [p, q] = [q, p]; split(q.x - (p.x + p.w), p, q, 'r', 'l'); }
+    }
+    // a primary name cut short by a close neighbour takes what it lost from whichever side still has free room, so it keeps its 44px
+    for (const it of items) {
+      if (it.p < 2) continue;
+      let def = 44 - (it.h + it.e.t + it.e.b);
+      for (const side of def > 0 ? ['t', 'b'] : []) {
+        const dir = side === 't' ? -1 : 1;
+        let room = 60;
+        for (const o of items) {
+          if (o === it || !(it.x - it.e.l < o.x + o.w + o.e.r && o.x - o.e.l < it.x + it.w + it.e.r)) continue;
+          const gap = dir < 0 ? it.y - (o.y + o.h) : o.y - (it.y + it.h);
+          if (gap >= -1) room = Math.min(room, gap - (dir < 0 ? o.e.b : o.e.t));
+        }
+        const add = Math.min(def, Math.max(0, room - it.e[side]));
+        it.e[side] += add; def -= add;
+      }
     }
     for (const { l, e } of items) {
       const st = l.el.style;
@@ -1852,6 +1871,8 @@ export function createField(root, { P, E }) {
   function reframe(m, snap = false) { if (pendingSel) { pendingSel[1] = m; return; } if (!sel) return; mode = m; lvl = m === 'full' ? 1 : 2; root.dataset.lvl = String(lvl); frameTo(snap); arrange(); }
   function setRing(id, opts = {}) {
     const i = id ? idx.get(id) : undefined;
+    // a deep link can ask for a ring before the first layout has placed any mark: wait for the positions, for up to two seconds
+    if (i !== undefined && !base[i]) { if ((opts.tries || 0) < 120) requestAnimationFrame(() => setRing(id, { ...opts, tries: (opts.tries || 0) + 1 })); return; }
     if (i === undefined) { ring.a.set(0); if (ringEdge >= 0) { ringEdge = -1; syncLit(); } return; }
     const ke = nbs.findIndex((n) => (n.ai === i || n.bi === i) && edgeP[nbs.indexOf(n)].x > 0.5);
     if (ke !== ringEdge) { ringEdge = ke; syncLit(); }

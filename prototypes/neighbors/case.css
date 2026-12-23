@@ -38,7 +38,7 @@
 
 /* ---------- evidence: shared ---------- */
 #layer .proof { font-variant-numeric: tabular-nums lining-nums; --px: 28px; }
-#layer .proof figcaption { font: 400 15px/1.5 var(--serif); padding-right: max(var(--px), calc(100% - 62ch - var(--px))); text-wrap: pretty; color: var(--ink-2); }
+#layer .proof figcaption { font: 400 16px/1.5 var(--serif); padding-right: max(var(--px), calc(100% - 62ch - var(--px))); text-wrap: pretty; color: var(--ink-2); }
 #layer .proof figcaption b { font: 600 14px/1 var(--mono); letter-spacing: .04em; margin-right: 4px; }
 @media (max-width: 599px) { #layer .proof { --px: 20px; } }
 @media (min-width: 600px) and (max-width: 1100px) { #layer .proof { --px: 20px; } }
@@ -218,7 +218,7 @@
 #layer .axis::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--rule); }
 #layer .axis span { top: 0; padding-top: 14px; line-height: 18px; }
 #layer .axis span::before { content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 6px; margin-left: -.5px; background: var(--ink-3); }
-#layer .axis em { font: italic 400 14px/18px var(--serif); color: var(--ink-2); letter-spacing: 0; }
+#layer .axis em { font: italic 400 15px/18px var(--serif); color: var(--ink-2); letter-spacing: 0; }
 #layer .axis-t { top: 14px; line-height: 18px; }
 
 /* OpenSight pipeline: 9px nodes on a 1px rule, a 24px gap, stage 16/600, tech 15/1.45. Layers under 760px wide make it 2 by 2. */
@@ -227,7 +227,7 @@
 #layer .trace li::before { top: 4px; left: 0; }
 #layer .trace li:not(:last-child)::after { top: 8px; left: 15px; right: -18px; bottom: auto; width: auto; height: 1px; background: var(--ink-3); }
 #layer .trace h3 { font: 600 16px/1.25 var(--display); font-stretch: 94%; }
-#layer .trace p { margin-top: 6px; font: 400 15px/1.45 var(--serif); }
+#layer .trace p { margin-top: 6px; font: 400 16px/1.45 var(--serif); }
 /* the layer is under 760px wide whenever the window is under 1400px (it is 56% of the window less its margin, or the whole width on a phone) */
 @media (max-width: 1399px) {
   #layer .trace { grid-template-columns: repeat(2, minmax(0, 1fr)); }

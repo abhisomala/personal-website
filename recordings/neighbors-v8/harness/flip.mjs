@@ -2,7 +2,7 @@
 // sheet, so an animation can be reviewed frame by frame in order. Not a substitute for watching it live: it shows the path, not the feel.
 // usage: node flip.mjs <scenario> <outdir> [--base URL] [--theme light|dark] [--kind desktop|phone] [--step 40] [--cols 6] [--max 24]
 // scenarios: arrival | select | follow | search | theme | drawer
-import { launch, open as openPage, BASE } from './lib.mjs';
+import { launch, open as openPage, BASE, NNPATH } from './lib.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const a = process.argv.slice(2);
 const opt = (k, d) => { const i = a.indexOf(`--${k}`); return i >= 0 ? a[i + 1] : d; };
@@ -25,7 +25,7 @@ const label = (re) => p.locator('#labels .wl').filter({ hasText: re }).locator('
 if (scn === 'arrival') {
   const ctx = await b.newContext({ viewport: { width: size.w, height: size.h }, colorScheme: theme, hasTouch: !!size.mobile, isMobile: !!size.mobile });
   p = await ctx.newPage(); await startCast(); mark = Date.now() * 0 + performance.timeOrigin + performance.now();
-  await p.goto(`${base}/neighbors/index.html`); await p.waitForTimeout(3500);
+  await p.goto(`${base}${NNPATH}`); await p.waitForTimeout(3500);
 } else {
   p = await openPage(b, { ...size, theme, base });
   await startCast(); await p.waitForTimeout(300);

@@ -2,19 +2,19 @@
    Hierarchy is cartographic. Project names 15/600, works 14/520, sentences italic 14. Everything on it is DOM and rides its mark by transform only. */
 /* V7 type tiers. Bricolage at 95% width, optical size equal to pixel size. Tiers change at once, the field FLIPs a 180ms scale from the anchor side
    (field.js slot), so no font property is ever transitioned. Contrast is measured over the halo, against --paper. */
-#labels .wl { font: 560 15px/1.15 var(--display); font-stretch: 95%; font-variation-settings: "opsz" 15; letter-spacing: .004em; transform-origin: 0 50%; }
-#labels .wl.proj { font-size: 18px; font-weight: 620; font-variation-settings: "opsz" 18; letter-spacing: -.004em; }
-#labels .wl.fan { font-size: 16px; font-weight: 600; font-variation-settings: "opsz" 16; letter-spacing: 0; }
-#labels .wl.fan.proj { font-size: 18px; font-weight: 620; font-variation-settings: "opsz" 18; letter-spacing: -.004em; }
-#labels .wl.tgt { font-size: 19px; font-weight: 640; font-variation-settings: "opsz" 19; letter-spacing: -.004em; }
+#labels .wl { font: 560 16px/1.15 var(--display); font-stretch: 95%; font-variation-settings: "opsz" 16; letter-spacing: .004em; transform-origin: 0 50%; }
+#labels .wl.proj { font-size: 20px; font-weight: 620; font-variation-settings: "opsz" 20; letter-spacing: -.004em; }
+#labels .wl.fan { font-size: 17px; font-weight: 600; font-variation-settings: "opsz" 17; letter-spacing: 0; }
+#labels .wl.fan.proj { font-size: 20px; font-weight: 620; font-variation-settings: "opsz" 20; letter-spacing: -.004em; }
+#labels .wl.tgt { font-size: 20px; font-weight: 640; font-variation-settings: "opsz" 20; letter-spacing: -.004em; }
 #labels .wl.sel { font-size: 28px; font-weight: 700; font-stretch: 94%; font-variation-settings: "opsz" 28; letter-spacing: -.012em; }
 #labels .wl.dim, #labels .wl.fan.dim { font-size: 14px; font-weight: 540; font-variation-settings: "opsz" 14; letter-spacing: .01em; color: var(--ink-3); }
 #labels .xl { font: italic 400 14px/1.2 var(--serif); font-variation-settings: "opsz" 14; letter-spacing: 0; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 599px) {
-  #labels .wl { font-size: 14px; font-weight: 580; font-variation-settings: "opsz" 14; letter-spacing: .01em; }
-  #labels .wl.proj, #labels .wl.fan.proj { font-size: 16px; font-weight: 620; font-variation-settings: "opsz" 16; letter-spacing: -.004em; }
-  #labels .wl.fan { font-size: 15px; font-weight: 600; font-variation-settings: "opsz" 15; letter-spacing: 0; }
-  #labels .wl.tgt { font-size: 16px; font-variation-settings: "opsz" 16; }
+  #labels .wl { font-size: 15px; font-weight: 580; font-variation-settings: "opsz" 15; letter-spacing: .008em; }
+  #labels .wl.proj, #labels .wl.fan.proj { font-size: 18px; font-weight: 620; font-variation-settings: "opsz" 18; letter-spacing: -.004em; }
+  #labels .wl.fan { font-size: 16px; font-weight: 600; font-variation-settings: "opsz" 16; letter-spacing: 0; }
+  #labels .wl.tgt { font-size: 17px; font-variation-settings: "opsz" 17; }
   #labels .wl.sel { font-size: 22px; font-variation-settings: "opsz" 22; }
   #labels .wl.dim, #labels .wl.fan.dim { font-size: 14px; font-weight: 540; font-variation-settings: "opsz" 14; letter-spacing: .01em; }
 }

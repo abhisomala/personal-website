@@ -36,7 +36,7 @@ main { grid-column: 1 / 8; grid-row: 2; min-width: 0; }
 
 /* hero */
 .hero { padding: clamp(32px, 5.4vh, 56px) 0 clamp(32px, 5.4vh, 56px); }
-h1 { font: 620 clamp(36px, min(5.84vw, 10vh), 84px)/0.98 var(--display); font-stretch: 93%; font-variation-settings: "opsz" 96; letter-spacing: -0.022em; text-wrap: balance; max-width: 760px; margin-left: -0.045em; hanging-punctuation: first; }
+h1 { font: 620 clamp(36px, min(5.84vw, 10vh), 84px)/0.98 var(--display); font-stretch: 95%; font-variation-settings: "opsz" 96; letter-spacing: -0.012em; text-wrap: balance; max-width: 760px; margin-left: -0.045em; hanging-punctuation: first; }
 .tail { white-space: nowrap; }
 .tail .nb { font-size: 14px; margin-left: 14px; vertical-align: 0.42em; letter-spacing: 0; font-stretch: 100%; font-variation-settings: "opsz" 14; }
 
@@ -521,7 +521,7 @@ html.field .fig { display: none; }
 
 /* navigation pill, right */
 .pill { position: absolute; z-index: 5; right: 24px; top: 20px; height: 44px; display: flex; align-items: center; padding: 0 6px 0 4px; border: 1px solid var(--rule); border-radius: 22px; background: rgb(var(--paper-rgb) / 0.88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.pill a { position: relative; z-index: 1; padding: 0 14px; line-height: 42px; font: 520 14px/42px var(--display); font-variation-settings: "opsz" 14; text-decoration: none; transition: font-weight 0.2s; }
+.pill a { position: relative; z-index: 1; padding: 0 14px; line-height: 42px; font: 520 15px/42px var(--display); font-variation-settings: "opsz" 15; text-decoration: none; transition: font-weight 0.2s; }
 .pill a:hover, .pill a:focus-visible { font-weight: 600; }
 .pill a:active, .zoom button:active:not(:disabled), .find:active:not(:disabled) { transform: scale(0.97); transition: transform 80ms; }
 .pill .ul { position: absolute; left: 0; bottom: 8px; height: 2px; width: 0; background: var(--ink); border-radius: 1px; opacity: 0; transition: opacity 0.15s; pointer-events: none; }
@@ -533,10 +533,10 @@ html.field .fig { display: none; }
 /* the opening line, pinned at its own point. A paper knockout mutes whatever sits beneath it. */
 .statement { position: absolute; z-index: 3; left: 56px; bottom: calc(54vh + 16px); width: 440px; padding: 0; border-radius: 16px; background: rgb(var(--paper-rgb) / 0.92); box-shadow: 0 0 18px 18px rgb(var(--paper-rgb) / 0.92); will-change: transform; }
 html.field .statement.pinned { left: 0; top: 0; bottom: auto; }
-.statement .line { font: 620 clamp(34px, min(3.85vw, 6.6vh), 62px)/0.98 var(--display); font-stretch: 93%; font-variation-settings: "opsz" 96; letter-spacing: -0.022em; text-wrap: balance; color: var(--ink); margin: 0 0 0 -0.045em; hanging-punctuation: first; }
+.statement .line { font: 620 clamp(34px, min(3.85vw, 6.6vh), 62px)/1 var(--display); font-stretch: 95%; font-variation-settings: "opsz" 96; letter-spacing: -0.012em; text-wrap: balance; color: var(--ink); margin: 0 0 0 -0.045em; hanging-punctuation: first; }
 .eyebrow { margin: 0 0 14px; font: 500 14px/1 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); display: flex; align-items: center; gap: 10px; }
 .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--ink); }
-.statement .nearest { margin-top: 16px; font: 400 14px/1.5 var(--mono); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+.statement .nearest { margin-top: 16px; font: 400 15px/1.5 var(--mono); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
 .statement .nearest a { text-decoration: none; border-bottom: 1px solid var(--rule); color: var(--ink); }
 .statement .nearest a:hover { border-color: var(--ink); }
 .statement .nearest i { font-style: normal; color: var(--ink-3); }
@@ -546,7 +546,7 @@ html.field .statement.pinned { left: 0; top: 0; bottom: auto; }
 .zoom button { min-width: 32px; height: 32px; padding: 0 9px; border: 1px solid var(--rule); border-radius: 16px; background: rgb(var(--paper-rgb) / 0.8); color: var(--ink); font: 400 14px/1 var(--mono); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .zoom button:hover:not(:disabled) { border-color: var(--ink); }
 .zoom button:disabled { opacity: 0.4; cursor: default; }
-.figcap { position: absolute; z-index: 4; left: var(--m); bottom: 22px; max-width: 520px; font: 400 14px/1.5 var(--mono); color: var(--ink-3); pointer-events: none; }
+.figcap { position: absolute; z-index: 4; left: var(--m); bottom: 22px; max-width: 520px; font: 400 15px/1.5 var(--mono); color: var(--ink-3); pointer-events: none; }
 .figcap b { font-weight: 500; color: var(--ink); }
 .hint { display: block; margin-top: 2px; transition: opacity 0.3s; }
 .hint.gone { opacity: 0; }
@@ -583,7 +583,7 @@ html.field .statement.pinned { left: 0; top: 0; bottom: auto; }
   .chips a { flex: 1 1 0; justify-content: center; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 22px; font: 520 14px/1 var(--display); text-decoration: none; white-space: nowrap; }
   .chips .score { font-size: 14px; }
   .dock-nav { display: flex; justify-content: space-between; margin-top: 2px; }
-  .dock-nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 6px; font: 520 14px/1 var(--display); text-decoration: none; }
+  .dock-nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 6px; font: 520 15px/1 var(--display); text-decoration: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .terr, .wl, .xl, #field, .pill a, .pill .ul { transition: none; }

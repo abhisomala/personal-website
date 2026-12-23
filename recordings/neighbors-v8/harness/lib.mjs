@@ -2,7 +2,9 @@
 import { chromium } from 'playwright-core';
 import { homedir } from 'node:os';
 export const BASE = process.env.BASE || 'http://localhost:8741';
-export const URL0 = `${BASE}/neighbors/index.html`;
+// NNPATH is the page path under a base (default the prototype path). Production mirrors serve the app at '/': NNPATH=/ BASE=http://localhost:8750
+export const NNPATH = process.env.NNPATH || '/neighbors/index.html';
+export const URL0 = `${BASE}${NNPATH}`;
 export const launch = () => chromium.launch({
   executablePath: process.env.CHROME || `${homedir()}/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome`,
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
@@ -13,7 +15,7 @@ export async function open(b, { w = 1440, h = 900, theme = 'light', mobile = fal
   const p = await ctx.newPage();
   p.errs = [];
   p.on('pageerror', (e) => p.errs.push(e.message));
-  await p.goto(`${base}/neighbors/index.html` + hash);
+  await p.goto(`${base}${NNPATH}` + hash);
   await p.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(2600);
   return p;
