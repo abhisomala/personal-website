@@ -7,7 +7,8 @@ Rollback checkpoints: tags `v8-baseline` (f3c439b, before this pass), `v7-baseli
 - **Wildfire hit area.** A primary label that a close neighbour cuts short now takes the lost slop from the side with free room (it was 39 to 41 px at 320 wide in the case state). The same rule now covers the phone case sheet.
 - **Search deep link race.** `#search?q=...` asked the field for a ring before the first layout had placed any mark, and threw. It now waits for the positions (up to 2 s). The error was also in V7. It showed up on a fast server, which is what Vercel's CDN is.
 - **Production homepage.** `vercel.json` serves `/` and `/index.html` from `prototypes/neighbors/index.html`. The robots `noindex` is removed from that page only (the other prototypes and the archived homepage keep theirs). Canonical and Open Graph tags added (no `og:image`: no image asset exists). Asset paths in the page are absolute so it works from `/`, and the embeddings are fetched relative to the module, not the document. `.vercelignore` keeps `recordings/` and `.claude/` out of the deploy.
-- **Micro-interactions.** Hover, press, glass search, connection-line timing, evidence highlighting and case transitions were reviewed (V8 measurements below, same code) and left as they are: no defect found that a change would clearly improve. The only motion-adjacent fix is the deep-link race above.
+- **First-paint labels.** Work labels stay hidden until the field places them, so unpositioned labels no longer flash in the top-left corner in either motion mode.
+- **Micro-interactions.** Hover, press, glass search, connection-line timing, evidence highlighting and case transitions were reviewed (V8 measurements below) and left as they are.
 
 ## Verification (production mirror: the repo root served with the same rewrite, page at `/`; both themes)
 | Check | Result |
@@ -31,4 +32,3 @@ Rollback checkpoints: tags `v8-baseline` (f3c439b, before this pass), `v7-baseli
 - **Frame time** is unchanged from V8 and the 33 ms target is not met on this software-GL harness. No real device was available.
 - **Not verified on real hardware:** iOS keyboard and safe areas, Web Share, reduced-transparency, real touch.
 - **The preview is behind Vercel's login** (the project's default preview protection). I verified the same files through a local production mirror and confirmed the deployment is Ready with target preview. I did not fetch the preview over the network because the CLI's authenticated fetch creates a protection-bypass secret on the project, which is a project setting I did not change.
-- **After promotion, `main` still holds the old homepage.** The deployment can be promoted as is, but the next push to `main` would redeploy the old site unless PR #7 is merged first.

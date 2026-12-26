@@ -509,6 +509,7 @@ html.field .fig { display: none; }
 .wl { position: absolute; left: 0; top: 0; padding: 1px 2px; font: 600 20px/1.15 var(--display); font-stretch: 95%; font-variation-settings: "opsz" 20; letter-spacing: -0.005em; color: var(--c, var(--ink-2)); text-decoration: none; white-space: nowrap; will-change: transform; text-shadow: 0 0 5px var(--paper), 0 0 2px var(--paper), 0 0 9px var(--paper); transition: opacity 0.2s, color 0.15s; }
 .wl:hover { color: var(--ink); }
 .wl.fan { font-size: 23px; font-weight: 680; font-stretch: 94%; font-variation-settings: "opsz" 23; }
+#labels a.wl:not(.on) { visibility: hidden; }
 /* excerpts: real openings of his sentences, quiet and italic, lit by the hand */
 .xl { position: absolute; left: 0; top: 0; font: italic 400 14px/1.2 var(--serif); font-variation-settings: "opsz" 12; color: var(--xl); white-space: nowrap; will-change: transform; opacity: 0; transition: opacity 0.4s 0.24s; user-select: none; text-shadow: 0 0 5px var(--paper), 0 0 2px var(--paper); pointer-events: none; }
 .xl.on { opacity: 1; }

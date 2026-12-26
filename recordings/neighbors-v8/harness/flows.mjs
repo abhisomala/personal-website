@@ -119,6 +119,57 @@ if (dark) {
     await ctx.close();
   }
 }
+// Work labels may exist before the first canvas layout, but must not be visible until placed.
+for (const mobile of [false, true]) {
+  const viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+  for (const colorScheme of ['light', 'dark']) for (const reducedMotion of ['no-preference', 'reduce']) {
+    const ctx = await b.newContext({ viewport, colorScheme, reducedMotion, isMobile: mobile, hasTouch: mobile });
+    const p = await ctx.newPage();
+    const errors = { console: [], page: [], network: [] };
+    p.on('console', (msg) => { if (msg.type() === 'error') errors.console.push(msg.text()); });
+    p.on('pageerror', (err) => errors.page.push(err.message));
+    p.on('requestfailed', (req) => errors.network.push(`${req.url()} ${req.failure()?.errorText}`));
+    p.on('response', (res) => { if (res.status() >= 400) errors.network.push(`${res.url()} ${res.status()}`); });
+    await p.addInitScript(() => {
+      const result = window.__labelPaint = { unplaced: 0, overlapFrames: 0, settled: 0, done: false };
+      let start;
+      function sample(now) {
+        const root = document.documentElement;
+        if (root?.classList.contains('ready')) start ??= now;
+        let visible = 0;
+        let topLeft = 0;
+        for (const el of document.querySelectorAll('#labels a.wl')) {
+          const style = getComputedStyle(el), rect = el.getBoundingClientRect();
+          if (style.visibility !== 'visible' || +style.opacity <= 0.05 || !rect.width || !rect.height) continue;
+          visible++;
+          if (!el.classList.contains('on') || !el.style.transform) result.unplaced++;
+          if (rect.left < 1 && rect.top < 10) topLeft++;
+        }
+        if (topLeft > 1) result.overlapFrames++;
+        if (start !== undefined && now - start >= 2500) {
+          result.settled = visible;
+          result.done = true;
+        } else requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    });
+    const name = `${viewport.width}x${viewport.height} ${colorScheme} ${reducedMotion}`;
+    try {
+      await p.goto(URL0);
+      await p.waitForFunction(() => window.__labelPaint?.done, null, { timeout: 12000 });
+      const r = await p.evaluate(() => window.__labelPaint);
+      const counts = Object.entries(errors).map(([k, v]) => `${k}=${v.length}`).join(' ');
+      const detail = `${name}: overlapFrames=${r.overlapFrames} unplaced=${r.unplaced} settled=${r.settled} ${counts}`;
+      note(r.overlapFrames === 0 && r.unplaced === 0 && r.settled > 0, detail);
+      note(!Object.values(errors).some((v) => v.length), `${name}: ${JSON.stringify(errors)}`);
+      if (!JSON_OUT) console.log(`first-paint labels ${detail}`);
+    } catch (err) {
+      note(false, `first-paint labels ${name}: ${err.message}`);
+    } finally {
+      await ctx.close();
+    }
+  }
+}
 await b.close();
 if (!JSON_OUT) { for (const f of fails) console.log(`FAIL ${f}`); for (const n of notes) console.log(`note: ${n}`); }
 done(fails.length > 0, `${BASE} flows: ${fails.length} failures (${URLS.length} cold URLs, 8 history steps, appearance, first paint)`, { fails, notes });

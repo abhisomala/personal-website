@@ -1068,6 +1068,7 @@ export function createField(root, { P, E }) {
       if (l.tdx !== undefined) { l.dx = l.pdx + (l.tdx - l.pdx) * bl; l.dy = l.pdy + (l.tdy - l.pdy) * bl; }
       if (l.shown === false) continue;
       if (l.el.style.opacity === '0') L.put(l, sx[l.i] + l.dx, sy[l.i] + l.dy, snap); else put(l, sx[l.i] + l.dx, sy[l.i] + l.dy);
+      if (!l.el.classList.contains('on')) l.el.classList.add('on');
     }
     const mid2 = [W / 2, H / 2];
     nbs.forEach((n, k) => {
@@ -1161,7 +1162,6 @@ export function createField(root, { P, E }) {
     else { it.pdx = tdx; it.pdy = tdy; }
     it.i = i; it.tdx = tdx; it.tdy = tdy; it.dx = it.pdx; it.dy = it.pdy; it.shown = true;
     it.el.style.opacity = '';
-    it.el.classList.add('on');
     if (was && it.pw && it.w && L.W.includes(it) && Math.abs(it.pw / it.w - 1) > 0.03 && !reduced.matches && !byKey() && it.el.animate) {
       const cur = it.flip && it.flip.playState === 'running' ? parseFloat(getComputedStyle(it.el).scale) || 1 : 1; // animate from the current value
       it.flip?.cancel();
